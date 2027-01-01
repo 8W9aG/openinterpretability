@@ -59,6 +59,19 @@ OUT_SIMULATED = Path("docs/analyses/registry-coverage-simulated.jsonl")  # #3487
     " each VERIFIED pole at its simulated value.",
 )
 @click.option(
+    "--simulation-extra",
+    type=click.Path(exists=True, file_okay=False, path_type=Path),
+    multiple=True,
+    help="More answer folders for the same poles. With --simulation, the row also records"
+    " the share with the mean of all the answers.",
+)
+@click.option(
+    "--simulation-typical",
+    is_flag=True,
+    help="Also record the share when a token that the --simulation answer leaves out takes"
+    " the pole's median activation on the fit windows instead of 0.",
+)
+@click.option(
     "--out",
     type=click.Path(dir_okay=False, path_type=Path),
     help="Rows are appended here, one per layer. The default is"
@@ -69,7 +82,7 @@ OUT_SIMULATED = Path("docs/analyses/registry-coverage-simulated.jsonl")  # #3487
 @with_model_options
 def coverage(  # long-function: a click command; one loop writes one row per layer
     model_name, corpus, windows, window_tokens, batch, seed, layers, ablation,
-    emit_simulation, simulation, out, wiki_dir, device, dtype,
+    emit_simulation, simulation, simulation_extra, simulation_typical, out, wiki_dir, device, dtype,
 ):  # fmt: skip
     """Measure the share of each MLP layer's loss effect that the VERIFIED poles keep.
 
@@ -87,27 +100,42 @@ def coverage(  # long-function: a click command; one loop writes one row per lay
         ablation: Ablation method (``mean`` or ``resample``).
         emit_simulation: Destination folder for writing simulation prompts, or ``None``.
         simulation: Folder holding simulator answer files, or ``None``.
+        simulation_extra: More answer folders to average with ``simulation``.
+        simulation_typical: Whether to also fill left-out tokens with the pole's typical
+            activation.
         out: Output JSONL file path, or ``None`` for the mode default.
         wiki_dir: Registry wiki directory holding VERIFIED poles.
         device: Compute device for the model runner.
         dtype: Numeric precision for the model runner.
+
+    Raises:
+        click.UsageError: ``--simulation-extra`` or ``--simulation-typical`` is given without
+            ``--simulation``.
     """
     from openinterpretability import __version__
     from openinterpretability.cli import _load_runner
     from openinterpretability.cli.auditing.cli_evidence import read_corpus
-    from openinterpretability.coverage import layer_row, mean_loss, verified_poles
+    from openinterpretability.coverage import layer_row, mean_loss, verified_standings
     from openinterpretability.coverage import windows as draw_windows
     from openinterpretability.coverage_simulation import (
         emit_prompts,
         simulated_layer,
-        verified_explanations,
+        typical_activations,
     )
 
+    if (simulation_extra or simulation_typical) and not simulation:
+        raise click.UsageError("--simulation-extra and --simulation-typical need --simulation")
     out = out or (OUT_SIMULATED if simulation else OUT[ablation])
-    verified = verified_poles(model_name, wiki_dir)
-    explanations = (
-        verified_explanations(model_name, wiki_dir) if simulation or emit_simulation else {}
-    )
+    verified: dict[int, set] = {}
+    explanations = {}
+    for layer, idx, side, standing in verified_standings(model_name, wiki_dir):
+        verified.setdefault(layer, set()).add((idx, side))
+        if simulation or emit_simulation:
+            sub = standing.lead.record.submission
+            explanations[(layer, idx, side)] = (
+                sub.natural_language_explanation,
+                sub.max_activation,
+            )
     runner = _load_runner(model_name, device, dtype)
     texts, corpus_name, corpus_sha, _ = read_corpus(corpus)
     fit, test = draw_windows(runner, texts, windows, window_tokens, seed)
@@ -125,10 +153,21 @@ def coverage(  # long-function: a click command; one loop writes one row per lay
             "date": datetime.now(UTC).strftime("%Y-%m-%d")}  # fmt: skip
     out.parent.mkdir(parents=True, exist_ok=True)
     for i, layer in enumerate(chosen, 1):
-        sim = simulation and simulated_layer(simulation, layer, explanations,
-                                             (*test.shape, runner.mlp_width(layer)))  # fmt: skip
+        arms = None
+        if simulation:
+            shape = (*test.shape, runner.mlp_width(layer))
+            arms = {"simulated": simulated_layer(simulation, layer, explanations, shape)}
+            if simulation_extra:
+                arms["mean"] = simulated_layer(
+                    (simulation, *simulation_extra), layer, explanations, shape
+                )
+            if simulation_typical:
+                typical = typical_activations(runner, fit, layer, explanations, batch)
+                arms["typical"] = simulated_layer(
+                    simulation, layer, explanations, shape, typical=typical
+                )
         row = meta | layer_row(runner, fit, test, layer, verified.get(layer, set()), clean,
-                               batch, seed, ablation=ablation, simulated=sim)  # fmt: skip
+                               batch, seed, ablation=ablation, simulated=arms)  # fmt: skip
         with out.open("a") as fh:
             fh.write(json.dumps(row) + "\n")
         click.echo(f"[{i}/{len(chosen)}] L{layer}: {report(row)}", err=True)

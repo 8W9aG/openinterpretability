@@ -86,9 +86,9 @@ The shares are weighted by each layer's loss rise, as above. Under mean ablation
 
 **Limits.**
 
-- **One simulator, one pass.** Each pole has one answer from one model. A stronger simulator, or the mean of several answers, could predict more. Some answers say that their token numbers can be off by one.
+- **One simulator, one pass.** Each pole has one answer from one model. A stronger simulator, or the mean of several answers, could predict more. Some answers say that their token numbers can be off by one. The GPT-2 arms below test the mean of three answers and a typical-activation fill.
 - **The scale is fixed.** A value of 10 is the record's `max_activation`, and a token left out is 0. A pole whose real activation is often small and above 0 loses that part.
-- **16 windows, one seed, GPT-2 only.** Pythia-70m and Qwen2.5-0.5B need 349 and 407 more answers.
+- **16 windows, one seed, GPT-2 only.** At this run, Pythia-70m and Qwen2.5-0.5B needed 349 and 407 more answers. The run below covers both with their current VERIFIED poles.
 
 **What this means.** On GPT-2, the registry's explanations keep most of what the units keep, but almost all of that is in L0. In the deeper layers, the explanations keep a small part of the units' effect. This is the gap between "the unit matters" and "the explanation says why". It is the measure that a better explanation would raise.
 
@@ -130,3 +130,35 @@ On all 292 VERIFIED poles over 16 windows (resample), programs recover 5.25% ove
 - **The two nulls expose L10 as a position-insensitive effect.** Above, L10 looked like the lone deep-layer success (18.1% real, 14.1% judge). Programs recover 15.23% on 16 windows and 11.20% on 64 windows. Yet shuffled firings recover 12.02% and 10.96%, and random token sets recover 16.32% and 14.38%. L10's simulated gain comes mostly from shifting the layer's baseline activation, not from firing on the right tokens.
 
 **What this means.** Replacing the judge with deterministic prefix programs removes judge indexing error on L0 and recovers 98.5% of L0's unit coverage. In L1–L11, however, the judge is not the bottleneck. Deeper explanations are too coarse or semantic for prefix code to execute without over-firing. Even L10's apparent recovery does not beat a rate-matched random token set. Closing the L1–L11 gap needs better explanations and calibrated amplitudes, not just a deterministic simulator.
+
+## Simulated activations on three models and better simulator setups (#9131)
+
+Run on 2027-01-01 for issue #9131, with `open-interpretability coverage --emit-simulation` / `--simulation`. The #3487 run was GPT-2 only. It had one answer per pole and every token that the answer left out set to 0. This run adds Pythia-70m and Qwen2.5-0.5B. It also adds two GPT-2 arms. The first is the mean of three answers per pole (`--simulation-extra` twice). The second is the pole's median activation on the fit windows instead of 0 (`--simulation-typical`).
+
+- **Method.** The method matches #3487. The `explanation-judge` subagent (claude-haiku-5-5) answers one prompt per VERIFIED pole from the explanation alone. Its value from 1 to 10 scales by `max_activation` and the pole's sign. `coverage --simulation` gives each VERIFIED pole its simulated activation and ablates every other pole. The three GPT-2 answer sets are `registry-coverage-simulation/openai-community--gpt2/`, `registry-coverage-simulation/openai-community--gpt2-rep2/` and `registry-coverage-simulation/openai-community--gpt2-rep3/`. The first set holds the 251 answers from #3487 and 41 answers for the newer VERIFIED poles. The typical arm uses the median of the pole's magnitude over the 16 fit windows (2,048 token positions). The positive part applies to a positive pole, and the absolute negative part applies to a negative pole. The Pythia and Qwen answers are in `registry-coverage-simulation/EleutherAI--pythia-70m/` and `registry-coverage-simulation/Qwen--Qwen2.5-0.5B/`.
+- **Data.** 292 VERIFIED GPT-2 poles, 477 Qwen2.5-0.5B poles and 1,035 Pythia-70m poles. The rows sit in `registry-coverage-simulated.jsonl` with `date: 2027-01-01` and `ablation: resample`. Run settings: 16 test windows of 128 tokens, `seed=0`, `dtype=float32`, `corpus.jsonl`.
+
+| Model | VERIFIED poles | Real activations | Simulated activations | Random poles, same count |
+| --- | --- | --- | --- | --- |
+| GPT-2 | 292 | 6.47% | 5.55% | 0.27% |
+| Qwen2.5-0.5B | 477 | 0.82% | 0.51% | 0.20% |
+| Pythia-70m | 1,035 | 12.47% | 4.60% | 5.15% |
+
+| GPT-2 arm | Layers | Real activations | 0 fill, 1 answer | Mean of 3 answers | Median typical fill | Random poles |
+| --- | --- | --- | --- | --- | --- | --- |
+| All | 12 | 6.47% | 5.55% | 5.83% | 5.51% | 0.27% |
+| L0 | 1 | 7.76% | 7.21% | 7.26% | 7.15% | 0.27% |
+| L1–L11 | 11 | 2.63% | 0.62% | 1.59% | 0.64% | 0.27% |
+
+- **L0 carries almost all of the simulated recovery on all three models.** With real activations L0 keeps 7.76% (GPT-2), 0.52% (Qwen) and 17.19% (Pythia). With simulated activations it keeps 7.21%, 0.67% and 10.64%. Outside L0, real activations keep 2.63%, 1.03% and 8.82%. Simulated activations keep 0.62%, 0.40% and −0.06%.
+- **The simulated share falls below the random-pole share in most layers.** GPT-2 is below random in 9 of 12 layers (7 negative). Qwen is below random in 15 of 24 (10 negative), and Pythia in 5 of 6 (3 negative). Real activations are below random in 5 of 12 GPT-2 layers (4 negative). They are below random in 5 of 24 Qwen layers (0 negative) and 0 of 6 Pythia layers. On Pythia, the overall simulated share (4.60%) is below the random share (5.15%).
+- **The mean of three answers raises GPT-2, mostly outside L0.** Overall GPT-2 rises from 5.55% with one answer to 5.83% with three. L1–L11 rises from 0.62% to 1.59%. Negative layers fall from 7 to 6, and layers below random fall from 9 to 7. It still leaves L1–L11 below the real-activation share (2.63%).
+- **Typical fill does not explain the 0-fill gap.** On GPT-2 the typical-fill arm gives 5.51% overall and 0.64% on L1–L11, against 5.55% and 0.62% for the 0 fill. It leaves 7 negative layers and 9 layers below random, the same as the 0 fill. So the 0 at left-out tokens is not the cause of the below-random layers.
+
+**Limits.**
+
+- **One judge model.** 2,386 of 2,388 answers came from claude-haiku-5-5. Two prompts (one Qwen pole and one Pythia pole) contained biology terms. claude-haiku-5-5 refused them, and claude-sonnet-5-6 answered those two. Some answers used token index 128, which is outside a 128-token window. We dropped 39 such entries across 27 answers. We also removed one trailing tag line from another answer file before the run.
+- **Pole sets grew.** The #3487 limits named 349 Pythia and 407 Qwen answers. The current registry has 1,035 and 477 VERIFIED poles. This run uses all current VERIFIED poles, not the older sets.
+- **One seed and resample ablation.** The Pythia and Qwen runs have one answer per pole, and all arms use 16 windows and seed 0.
+
+**What this means.** The simulated share keeps most of the real-activation share in L0 on all three models, but not in deeper layers. The GPT-2 gap is not caused by the 0 fill. Averaging three answers closes only part of the L1–L11 gap. On Qwen2.5-0.5B and Pythia-70m, the simulated share is below the random-pole share in most layers. A better explanation that a simulator can apply would have to raise these deeper-layer numbers. The current explanations do not show the GPT-2 L0 pattern across models.
