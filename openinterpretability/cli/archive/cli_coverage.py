@@ -153,9 +153,9 @@ def coverage(  # long-function: a click command; one loop writes one row per lay
             "date": datetime.now(UTC).strftime("%Y-%m-%d")}  # fmt: skip
     out.parent.mkdir(parents=True, exist_ok=True)
     for i, layer in enumerate(chosen, 1):
-        shape = (*test.shape, runner.mlp_width(layer))
         arms = None
         if simulation:
+            shape = (*test.shape, runner.mlp_width(layer))
             arms = {"simulated": simulated_layer(simulation, layer, explanations, shape)}
             if simulation_extra:
                 arms["mean"] = simulated_layer(

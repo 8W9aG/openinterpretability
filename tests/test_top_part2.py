@@ -66,7 +66,9 @@ def test_cli_coverage_options_and_execution(tmp_path, monkeypatch):
     seen = {"verified": [], "runner": [], "corpus": [], "windows": [], "mean": [], "rows": []}
     fake_runner = SimpleNamespace(n_layers=2)
     monkeypatch.setattr(
-        cov_mod, "verified_poles", lambda m, w: seen["verified"].append((m, w)) or {0: {(1, "+")}}
+        cov_mod,
+        "verified_standings",
+        lambda m, w: seen["verified"].append((m, w)) or [(0, 1, "+", None)],
     )
     monkeypatch.setattr(
         cli_mod,
