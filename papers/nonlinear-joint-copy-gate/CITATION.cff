@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: If you use this paper, please cite it as below.
+type: article
+title: Non-linear and jointly tuned copy-bonus gates sharpen discrimination yet still stall on WikiText-2
+authors:
+- given-names: Will
+  family-names: Sackfield
+- name: Open Interpretability
+date-released: '2027-01-01'
+version: '1.0'
+url: https://open-interpretability.com/research/nonlinear-joint-copy-gate/index.html
+repository-code: https://github.com/8W9aG/openinterpretability
+license: CC-BY-4.0
+identifiers:
+- type: other
+  value: sha256:85f311b2d6de733bfa4ef566c84f9c208845d10a049a5a183612d7b0d513aef7
+  description: SHA-256 of the published text above its addenda, and of its results files

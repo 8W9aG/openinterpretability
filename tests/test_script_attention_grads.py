@@ -13,6 +13,8 @@ NO_ATTENTION = {
     "copy_gate.py": "a probe on stored activations",
     "copy_bonus_gate_stats.py": "a logistic fit on stored features",
     "copy_bonus_benefit_stats.py": "a shifted-NLL gate fit on stored features",
+    "copy_bonus_nonlinear_mlp.py": "a two-layer MLP gate fit on stored features",
+    "copy_bonus_nonlinear_stats.py": "a jointly scaled linear gate fit on stored features",
     "verify_predictor.py": "a logistic fit on stored rows",
     "addition_skill_parts.py": "a linear probe",
     "toy_superposition.py": "a toy model with no attention",

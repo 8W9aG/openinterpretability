@@ -1,0 +1,131 @@
+[[term]]
+name = 'copy bonus'
+pattern = '\bcopy bonus(?:es)?\b'
+definition = "Adding a single scalar copy bonus to the logits of *all* distinct prefix tokens recovers repeated words that a frozen language model misses."
+rivals = ['\bone-step copy bonus\b', '\blogit bonus\b', '\bscalar logit shift\b']
+
+[[term]]
+name = 'context gate'
+pattern = '\bcontext gates?\b'
+definition = "linear corpus-only context gates—scalar multipliers $g_\\theta(\\phi(x)) \\in [0, 1]$ applied to a positive bonus scale $\\hat{b}_0$"
+rivals = ['\bgate classifier\b', '\bcontext filters?\b']
+
+[[term]]
+name = 'bonus scale'
+pattern = '\bbonus scales?\b'
+definition = "applied to a positive bonus scale $\\hat{b}_0$"
+rivals = ['\bmissed-set scalar\b', '\beffective scale\b']
+
+[[term]]
+name = 'hard gate'
+pattern = '\bhard gates?\b'
+definition = "A hard gate applies $g(x) = \\mathbf{1}[g_\\theta(\\phi(x)) \\ge \\tau]$ at a scalar threshold $\\tau \\in [0, 1]$"
+rivals = ['\bbinary gate\b', '\bthreshold gate\b', '\bthresholded gates?\b']
+
+[[term]]
+name = 'soft gate'
+pattern = '\bsoft gat(?:e|es|ing)\b'
+definition = "a soft gate applies $g(x) = g_\\theta(\\phi(x))$ continuously."
+rivals = ['\bcontinuous gate\b', '\bprobability gate\b', '\bcontinuous multipliers?\b']
+
+[[term]]
+name = 'direct logit push'
+pattern = '\bdirect[- ]logit[- ]push(?:es)?\b'
+definition = "each attention head's direct logit push onto $v_{\\text{in}}^*$ relative to the vocabulary mean $\\bar{w}_U$"
+rivals = ['\bprefix logit shift\b', '\bhead copy push\b', '\b(?:attention-head|per-head) writes\b', '\bhead pushes\b']
+
+[[term]]
+name = 'flip band'
+pattern = '\bflip[- ]band\b'
+definition = "proximity to the flip band ($-b_0 < \\Delta_{\\mathrm{io}} \\le 0$, where a scalar bonus $b_0$ can flip the greedy top-1 token)"
+rivals = ['\bflip zone\b']
+
+[[term]]
+name = 'leading prefix token'
+pattern = '\bleading prefix tokens?\b'
+definition = "leading prefix token ($v_{\\text{in}}^* = \\mathrm{argmax}_{v \\in S} s(v)$)"
+rivals = ['\bsingle winning prefix token\b']
+
+[[term]]
+name = 'gain'
+pattern = '(?<!\bnet )\bgains?\b'
+definition = "Here a gain is a previously wrong item that becomes right under the gated bonus"
+rivals = []
+
+[[term]]
+name = 'loss'
+pattern = '\bloss(?:es)?\b'
+definition = "a loss is the reverse"
+rivals = []
+
+[[term]]
+name = 'net gain'
+pattern = '\bnet gains?\b'
+definition = "net gain is gains less losses."
+rivals = ['\bnet answer changes?\b', '\bnet changes?\b', '\bnet accuracy points\b', '\bnet items\b']
+
+[[term]]
+name = 'copyable'
+pattern = '\bcopyable\b'
+definition = "A copyable item has its first target token in the prefix"
+rivals = []
+
+[[term]]
+name = 'non-copyable'
+pattern = '\bnon-copyable\b'
+definition = "all other items are non-copyable."
+rivals = []
+
+[[term]]
+name = 'missed copy'
+pattern = '\bmissed[- ]cop(?:y|ies)\b'
+definition = "Here missed copies are positions whose true next token appears in the prefix yet misses the frozen model's greedy top-1 prediction."
+rivals = []
+
+[[term]]
+name = 'open rate'
+pattern = '\bopen rates?\b'
+definition = "open rate (the share of items with $g_\\theta(\\phi(x)) \\ge \\tau$)"
+rivals = ['\bfiring rate\b', '\bactivation rate\b']
+
+[[term]]
+name = 'KL divergence'
+pattern = '\bKL divergence\b'
+definition = "corpus KL divergence (the mean next-token Kullback–Leibler divergence between the frozen model and the gated model on ordinary corpus text)"
+rivals = ['\bcorpus KL\b']
+
+[[term]]
+name = 'random-gate null'
+pattern = '\brandom-gate nulls?\b'
+definition = "where a random-gate null draws 100 independent Bernoulli masks matching a hard gate's exact benchmark open rate."
+rivals = ['\brandom coin null\b', '\brandom coin flips?\b', '\brandom controls?\b', '\brandom-gate controls?\b', '\brandom[- ]nulls?\b']
+
+[[term]]
+name = 'mean-matched constant control'
+pattern = '\bmean-matched constant controls?\b'
+definition = "Here a mean-matched constant control applies the uniform scalar $\\bar{g}_B \\hat{b}_0$, where $\\bar{g}_B$ is that soft gate's mean probability on benchmark $B$."
+rivals = ['(?<!mean-matched )\bconstant controls?\b', '\buniform constant baseline\b', '\buniform mean-matched (?:constant )?bonus\b', '\bmean-matched constants\b']
+
+[[term]]
+name = 'base prefix probability mass'
+pattern = '\bbase prefix probability mass\b'
+definition = "high base prefix probability mass ($p(S) = \\sum_{v \\in S} p(v)$)"
+rivals = ['(?<!base )(?<!local-window )(?<!Local-window )\bprefix mass\b', '\bbase prefix mass\b']
+
+[[term]]
+name = 'top-1 probability'
+pattern = '\btop-1 probability\b'
+definition = "$p_{\\max} = \\max_{v \\in V} p(v)$ top-1 probability"
+rivals = ['\btop-1 confidence\b']
+
+[[term]]
+name = 'shifted NLL change'
+pattern = '\bshifted NLL change\b'
+definition = "direct minimisation of the shifted NLL change relative to the frozen base model"
+rivals = ['\bshifted NLL delta\b', '\bshifted NLL improvement\b']
+
+[[term]]
+name = 'combined scope classifier'
+pattern = '\bcombined scope classifier\b'
+definition = "gives the combined scope classifier (`combined_scope`, $d + L H + 11$ features: 571 on Pythia-70m, 923 on GPT-2, and 1,243 on Qwen2.5-0.5B)."
+rivals = ['\bcombined features\b']

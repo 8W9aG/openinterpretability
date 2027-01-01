@@ -240,6 +240,29 @@ def decisions(tok, model, records, rule):
     return batch, scores, switches
 
 
+def switched(model, batch, mask, active):
+    """Run one attention switch per question in bounded batches on Metal.
+
+    Args:
+        model: Decoder.
+        batch: Aligned inputs.
+        mask: Frozen heads.
+        active: Boolean vector in prompt order.
+
+    Yields:
+        Logits and corresponding answer pairs.
+    """
+    if active.shape != (len(batch[0]),):
+        raise ValueError("Need one switch per question")
+    for i in range(0, len(active), 24):
+        part = tuple(x[i : i + 24] for x in batch)
+        gates = mask[:, None, None, :] * active[None, i : i + 24, None, None]
+        logits = h.forward(model, part, gates.to(model.device)).cpu()
+        if not logits.isfinite().all():
+            raise ValueError("Nonfinite logit")
+        yield logits, part[2]
+
+
 def predict(model, tok, batch, mask, opened):
     """Apply the switches inside attention before computing logits.
 
@@ -255,14 +278,8 @@ def predict(model, tok, batch, mask, opened):
     """
     active = opened.repeat_interleave(3)
     flat = []
-    # Bound the four-lane working set on Metal and share each decision across all tasks.
-    for i in range(0, len(active), 24):
-        part = tuple(x[i : i + 24] for x in batch)
-        gates = mask[:, None, None, :] * active[None, i : i + 24, None, None]
-        logits = h.forward(model, part, gates.to(model.device)).cpu()
-        if not logits.isfinite().all():
-            raise ValueError("Nonfinite logit")
-        for v, (a, b) in zip(logits, h.ids(tok, part[2]), strict=True):
+    for logits, labels in switched(model, batch, mask, active):
+        for v, (a, b) in zip(logits, h.ids(tok, labels), strict=True):
             top = int(v.argmax())
             flat.append(dict(top=top, old=top == a, new=top == b, gap=float(v[b] - v[a])))
     return [flat[i : i + 3] for i in range(0, len(flat), 3)]
