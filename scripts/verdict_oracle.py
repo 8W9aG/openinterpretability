@@ -75,38 +75,32 @@ def chance(label: int, auc: float, base: float, rng: random.Random) -> float:
     return min(max(odds / (1 + odds), 0.001), 0.999)
 
 
-def eventual_chances(rows: list[dict]) -> dict[str, list[list[float]]]:
+def eventual_chances(rows: list[dict]) -> dict[str, list[float]]:
     """Chances of a perfect eventual oracle: 0.999 until the unit passes, else 0.001.
 
     An attempt's chance is 0.999 when its unit verifies at that attempt or a later one,
-    and 0.001 otherwise, with the Beta concentration of :data:`CONCENTRATION`.
+    and 0.001 otherwise.
 
     Args:
         rows: ``replay_draws.py outcomes``'s rows.
 
     Returns:
-        ``{slug: [[p, alpha, beta], ...]}``, one per counted attempt.
+        ``{slug: [p, ...]}``, one per counted attempt.
 
     Examples:
         >>> eventual_chances([{"slug": "u", "status": "NEEDS_REVISION"},
         ...                   {"slug": "u", "status": "VERIFIED"},
-        ...                   {"slug": "v", "status": "REJECTED"}])["u"][0][0]
-        0.999
-        >>> eventual_chances([{"slug": "v", "status": "REJECTED"}])["v"][0][0]
-        0.001
+        ...                   {"slug": "v", "status": "REJECTED"}])["u"]
+        [0.999, 0.999]
+        >>> eventual_chances([{"slug": "v", "status": "REJECTED"}])["v"]
+        [0.001]
     """
     labels = attempts(rows)
     result = {}
     for slug, ys in labels.items():
         first = next((i for i, y in enumerate(ys) if y), None)
         result[slug] = [
-            [
-                p,
-                round(CONCENTRATION * p, 3),
-                round(CONCENTRATION * (1 - p), 3),
-            ]
-            for i in range(len(ys))
-            for p in [0.999 if first is not None and i <= first else 0.001]
+            0.999 if first is not None and i <= first else 0.001 for i in range(len(ys))
         ]
     return result
 

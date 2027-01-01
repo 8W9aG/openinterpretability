@@ -572,6 +572,40 @@ def _units(world_: dict, rows: list, prior: dict) -> list[Unit]:
     return list(units.values())
 
 
+def _unit_from_slug(slug: str) -> tuple[int, int, str] | None:
+    """The unit tuple of a pole or head slug, or None when the slug is not one.
+
+    Args:
+        slug: A unit slug, such as ``m/L5/N907-positive`` or ``m/L2/H3``.
+
+    Returns:
+        ``(layer, index, pole)``, or None.
+
+    Examples:
+        >>> _unit_from_slug("m/L5/N907-positive")
+        (5, 907, 'positive')
+        >>> _unit_from_slug("m/L2/H3")
+        (2, 3, 'head')
+        >>> _unit_from_slug("m/circuits/C4") is None
+        True
+    """
+    parts = slug.rsplit("/", 2)
+    if len(parts) != 3 or len(parts[1]) < 2 or not parts[1].startswith("L"):
+        return None
+    try:
+        layer = int(parts[1][1:])
+    except ValueError:
+        return None
+    last = parts[2]
+    if last.startswith("H") and last[1:].isdigit():
+        return layer, int(last[1:]), "head"
+    if last.startswith("N") and last.endswith(("-positive", "-negative")):
+        index, pole = last[1:].rsplit("-", 1)
+        if index.isdigit():
+            return layer, int(index), pole
+    return None
+
+
 def joint_coverage(world_: dict, scorers: list) -> Callable:
     """The lowest prompt's coverage of the world's start state, plus verified targets.
 
@@ -587,6 +621,17 @@ def joint_coverage(world_: dict, scorers: list) -> Callable:
     where = {t["slug"]: set(t.get("prompts", [])) for t in world_["targets"]}
     cache: dict = {}  # a replay meets the same set many times
 
+    def lookup(slug: str) -> tuple[list, set[int]]:
+        """The unit or units of ``slug`` and the prompts whose coverage they can change.
+
+        Args:
+            slug: A target slug, or a run target that the world does not plan.
+        """
+        if slug in units:
+            return units[slug], where[slug]
+        unit = _unit_from_slug(slug)
+        return ([unit] if unit is not None else []), set(range(len(scorers)))
+
     def coverage(verified: frozenset) -> float:
         """The lowest prompt's coverage with ``verified`` explained too.
 
@@ -599,8 +644,8 @@ def joint_coverage(world_: dict, scorers: list) -> Callable:
                 extra = [
                     unit
                     for slug in sorted(verified)
-                    if i in where.get(slug, ())
-                    for unit in units.get(slug, [])
+                    if i in lookup(slug)[1]
+                    for unit in lookup(slug)[0]
                 ]
                 raw = sc.raw([extra])[0]
                 shares.append(0.0 if raw is None else min(raw, 1.0))
@@ -673,11 +718,28 @@ def _coverage(world_: dict, wiki: Path) -> Callable:
     return coverage
 
 
+def _rules(no_expected: bool) -> tuple[str, ...]:
+    """The ranking rules that ``replay`` runs.
+
+    Args:
+        no_expected: Whether to skip the expected-gain rule.
+
+    Returns:
+        The rule names, in order.
+
+    Examples:
+        >>> _rules(False), _rules(True)
+        (('first', 'expected'), ('first',))
+    """
+    return ("first",) if no_expected else ("first", "expected")
+
+
 @cli.command()
 @click.option("--world", "world_file", type=click.Path(path_type=Path), required=True)
 @click.option("--outcomes", "outcomes_file", type=click.Path(path_type=Path), required=True)
 @click.option("--wiki", type=click.Path(path_type=Path), required=True)
 @click.option("--until", default=None, help="The pilot's end, as an ISO time in UTC.")
+@click.option("--no-expected", is_flag=True, help="Skip the expected-gain rule.")
 @click.option("--seeds", type=int, default=200, show_default=True)
 @click.option(
     "--odds", type=click.Choice(["registry", "pilot"]), default="registry", show_default=True,
@@ -706,7 +768,8 @@ def _coverage(world_: dict, wiki: Path) -> Callable:
               help="--calibrated: the Kelly rules to replay; all with none.")  # fmt: skip
 @click.option("--out", type=click.Path(path_type=Path))
 def replay(  # long-function: one argument per option, then one replay per rule
-    world_file: Path, outcomes_file: Path, wiki: Path, until: str | None, seeds: int,
+    world_file: Path, outcomes_file: Path, wiki: Path, until: str | None, no_expected: bool,
+    seeds: int,
            odds: str, chances: Path | None, skip_below: tuple[float, ...],
            calibrated: Path | None, rate: tuple[float, ...], cost: float,
            variants: tuple[str, ...], out: Path | None) -> None:  # fmt: skip
@@ -718,6 +781,7 @@ def replay(  # long-function: one argument per option, then one replay per rule
         wiki: The registry as it stood when the pilot started, for the odds.
         until: The pilot's end: the draws before it are the pilot's. Not needed for a
             joint world, whose outcomes are all the run's draws.
+        no_expected: Skip the expected-gain rule.
         seeds: Seeds for the attempts that the pilot didn't make.
         odds: ``registry`` or ``pilot``: what the odds are counted from. ``pilot`` is a
             check of what better-fitted odds would give, and it uses the outcomes that it
@@ -749,14 +813,20 @@ def replay(  # long-function: one argument per option, then one replay per rule
     prior = pilot_histories(rows) if odds == "pilot" else registry
     pilot_units = _units(world_, pilot, registry)
     reached = {u.slug for u in pilot_units if any(o[0] == "VERIFIED" and o[2] for o in u.observed)}
+    if joint:  # a run target that today's planner leaves out still counts in the run's coverage
+        reached |= {
+            row.get("target") or row["slug"]
+            for row in pilot
+            if row["status"] == "VERIFIED"
+        }
     goal = coverage(frozenset(reached))
-    spent = sum(len(u.observed) for u in pilot_units)
+    spent = len(pilot) if joint else sum(len(u.observed) for u in pilot_units)
     click.echo(f"start {coverage(frozenset()):.3f}; the {'run' if joint else 'pilot'}'s "
                f"{spent} experiments on targets reach {goal:.3f} "
                f"({len(reached)} targets verified)")  # fmt: skip
     result = {"goal": goal, "start": coverage(frozenset()), "pilot": spent, "odds": odds,
               "rules": {}}  # fmt: skip
-    for rule in ("first", "expected"):
+    for rule in _rules(no_expected):
         counts, traces = [], []
         for seed in range(seeds):
             units = _units(world_, rows, registry)
@@ -779,6 +849,8 @@ def replay(  # long-function: one argument per option, then one replay per rule
             **rules: ``rule``, ``skip``, ``score`` and ``stop``.
         """
         units = _units(world_, rows, registry)
+        if rules.get("rule") == "score":  # a target without a gain has no positive stake
+            units = [u for u in units if (u.gain or 0.0) > 0]
         return simulate(units, rules.pop("rule", "first"), coverage, goal, prior,
                         random.Random(seed), learn=False, **rules)  # fmt: skip
 

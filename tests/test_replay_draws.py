@@ -184,6 +184,6 @@ def test_eventual_oracle_sets_the_chance_until_the_pass():
         {"slug": "w", "status": None, "accuracy": None},
     ]
     found = eventual_chances(rows)
-    assert [chance[0] for chance in found["u"]] == [0.999, 0.999]
-    assert [chance[0] for chance in found["v"]] == [0.001]
+    assert found["u"] == [0.999, 0.999]
+    assert found["v"] == [0.001]
     assert "w" not in found
