@@ -29,7 +29,12 @@
   text: >-
     A hazard model of each unit, ranked by Kelly with the expected cost to a pass as the
     stake, needed 50 experiments in all 10 seeds, against the plan's 54 and the oracle's 49.
+- section: Does the hazard rule hold on a joint run?
+  text: >-
+    On a joint run of eight prompts, a hazard model ranked by Kelly needed a median of 119
+    experiments, against 127.5 for the plan's order and 111.5 for a perfect unit-level
+    oracle.
 - section: Conclusion
   text: >-
     A prediction saves experiments only when it judges a unit's whole cost, not one attempt.
-    On this run that was worth 4 of 54 experiments. {link}
+    On one run that was worth 4 of 54 experiments, and on a joint run 8.5 of 127.5. {link}

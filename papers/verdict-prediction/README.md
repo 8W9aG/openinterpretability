@@ -1,8 +1,8 @@
 # Predicting which neuron explanations will pass saves few experiments in an explanation run
 
-Testing a neuron explanation costs a corpus scan and two language-model agents, and most attempts fail. We asked whether a model trained on values known before the agents run can predict which attempts will pass, and whether ranking experiments by that prediction saves experiments. On 4,400 attempts on four language models, gradient boosting predicts a pass with an AUC of 0.764 on units it never trained on, against 0.556 for a rate by the unit's history. Venn–ABERS calibration and tuning bring its Brier score on the newest attempts down to the base rate's. More data helps slowly: about 0.015 AUC for each doubling. But in replays of a real explanation run, no rule built on a prediction of the next attempt needed fewer experiments than the plan's own order of 54. Even a perfect predictor of the next attempt needed 79, because most units pass only after a failed attempt. A perfect predictor of whether a unit ever passes needed 49. A hazard model of each unit, ranked by the Kelly criterion with the expected cost to a pass as the stake, needed 50. The prediction is accurate, but on this run it could save at most about 9% of the experiments, all of them in units that never pass.
+Testing a neuron explanation costs a corpus scan and two language-model agents, and most attempts fail. We asked whether a model trained on values known before the agents run can predict which attempts will pass, and whether ranking experiments by that prediction saves experiments. On 4,400 attempts on four language models, gradient boosting predicts a pass with an AUC of 0.764 on units it never trained on, against 0.556 for a rate by the unit's history. Venn–ABERS and tuning bring its Brier score on the newest attempts to the base rate's. More data helps slowly: about 0.015 AUC for each doubling. But in replays of a real explanation run, no rule built on a prediction of the next attempt needed fewer experiments than the plan's own order of 54. Even a perfect predictor of the next attempt needed 79, because most units pass only after a failed attempt. A perfect predictor of whether a unit ever passes needed 49. A hazard model of each unit, staking the expected cost to a pass under the Kelly criterion, needed 50 experiments on one prompt and 119 on a joint run of eight prompts, against 127.5 for the plan's order. The prediction is accurate, but it saved only about 9% of the experiments, all in units that never pass.
 
-**Status:** Preprint. Work left: #8049 (a replay of a joint run of many prompts).
+**Status:** Published 2027-01-01. Changes since are in the addenda at the end.
 
 ## Introduction
 
@@ -22,6 +22,7 @@ The paper's contributions are these:
 - A comparison of gradient boosting, logistic regression and three baselines on units, models and periods held out from training. It includes text embeddings, epistemic uncertainty, Venn–ABERS calibration, tuning and feature selection.
 - A learning curve that estimates how much more data would sharpen the predictor.
 - Replays of one explanation run under rules that use the prediction. They include a stop rule, the Kelly criterion at four exchange rates of dollars per unit of coverage, and oracles of fixed quality.
+- A replay of a joint run of eight prompts. Kelly on the unit-level hazard saved 8.5 of 127.5 experiments, and a perfect unit-level oracle saved 16.
 - A decomposition of that run's experiments into the attempts that led to a pass and the attempts on units that never passed. It sets the ceiling for any prediction.
 
 The paper bears on research question 0, *How much of each model does our set of tested explanations explain?* ([research questions](../../docs/research-questions.md)), because the cost of an experiment limits how much of a model can be explained.
@@ -69,6 +70,8 @@ where $H$ is the binary entropy and $\bar q$ the members' mean (Malinin et al., 
 **Tuning and feature selection.** In each fold, Optuna runs 30 trials on an inner split by unit. It tunes depth, learning rate, L2 regularisation, random strength, bagging temperature and border count, with early stopping on log loss. Before the trials, CatBoost's recursive feature selection, which ranks features by their contribution to the model's predictions, drops features in 8 steps on the same split. It keeps the set with the lowest loss.
 
 **The replays.** A pilot run explained one answer of pythia-70m, to the prompt "A square has four sides and a foot has five", with two frontier models as agents. Each target is a unit, ranked by the coverage that it would add to the answer. The coverage is the share of the answer's log-probability that the explained units bring back when every other unit is ablated to its mean. A replay draws targets under a rule and gives each attempt the pilot's own outcome. An attempt that the pilot never made draws its outcome from the history strata. Every rule allows 5 attempts per target, as the pilot did. A replay ends when it reaches 0.562, the coverage that the pilot's first 53 experiments on targets reached. Section *Is the limit the predictor or the decision?* gives the pilot's attempts.
+
+**The joint replay.** The second replay uses the joint run of eight prompts of pythia-70m. That run planned the prompts together and ran five targets at once, with at most 5 attempts per target. It paused after 96 experiments, before its 90% target, at a lowest prompt coverage of 0.296. We rebuild the joint plan on the recorded explanations at the run's start. The plan has 107 joint picks among 21,634 targets. The coverage is the lowest of the eight prompts. An attempt without a recorded outcome draws from the history strata. The hazard model is fitted only on records that ended before 2026-11-29T22:07:44Z.
 
 **The rules.** The *plan's order* takes the first target, in the plan's order, that still needs work. A *stop rule* drops a target before its next attempt when the predicted chance is below a threshold $\tau$. The *Kelly rule* stakes an experiment's cost $c$ on a target whose pass returns $v$, its coverage gain times an exchange rate of dollars per unit of coverage. With net odds $b = (v - c)/c$ and a pass probability $p$, the Kelly fraction is
 
@@ -205,6 +208,25 @@ The hazard model's calibration is hard to check, because the outcome of most uni
 
 The #7005 joint run gives a cleaner check, because it pursued each of its targets to 5 attempts. Of the 30 units that it settled, 26 passed and 4 failed 5 times. Fitted before the run began, the hazard model scores an AUC of 0.663 on them, and two of the four failures have two of its three lowest chances. Most units that a run pursues pass in the end, so the attempts worth saving lie in a few units. That favours a rule that pays for a unit's whole cost over one that skips single attempts.
 
+## Does the hazard rule hold on a joint run?
+
+The pilot explains one prompt. The joint run explains eight prompts together and checks the rule on a larger plan. The run paused after 96 experiments, at a lowest prompt coverage of 0.296, with 27 targets passed. We replay it with the joint plan on the recorded explanations at the run's start (Table 6).
+
+**Table 6.** Experiments to reach the joint run's final lowest coverage under the hazard rules, over 10 seeds.
+
+| Rule | Experiments (median) | Range | Seeds that reach it |
+| --- | --- | --- | --- |
+| The plan's order | 127.5 | 117 to 171 | 10 of 10 |
+| Kelly on the hazard, \$1,120 per unit of coverage | 119 | 94 to 179 | 10 of 10 |
+| Kelly on the hazard, \$560 | 144.5 | 94 to 201 | 10 of 10 |
+| Stop when $P < 0.5$ | 123.5 | 113 to 167 | 10 of 10 |
+| Stop when $P < 0.7$ | 123.5 | 111 to 156 | 10 of 10 |
+| A perfect unit-level oracle | 111.5 | 92 to 146 | 10 of 10 |
+
+Kelly on the hazard at \$1,120 per unit of coverage needs a median of 119 experiments, 8.5 fewer than the plan's order (Table 6). At \$560 it needs 144.5, which is 17 more than the plan's order. The stop rules on $P$ need 123.5 at both thresholds, 4 fewer than the plan's order. The perfect unit-level oracle needs 111.5, the lowest count in the table.
+
+The saving is small against the spread over seeds. The plan's order ranges from 117 to 171 experiments, while Kelly on the hazard at \$1,120 ranges from 94 to 179. Today's plan orders the targets differently from the plan of the run and leaves out two targets that the run passed, so the plan's order needs 127.5 experiments, above the run's 96. The replay also draws attempts that the run never made from the history strata. Kelly at \$1,120 beats the plan's order in 7 of 10 seeds, and the oracle beats it in every seed.
+
 ## Discussion
 
 The results separate two questions that the companion paper joins: whether an outcome can be predicted, and whether the prediction can save experiments. The first answer is yes. A model trained on the scan, the history and the agents' identity predicts a pass far better than the history alone, and carries to a held-out model. Over time, calibration brings its Brier score to the base rate's, but no further. The second answer, for this run, is barely. The plan ranks targets by the coverage that each would add. The best of them are worth retrying, and in the pilot the retries after a large miss passed about as often as fresh units ([expected-gain replay](../../docs/analyses/expected-gain-replay.md)). So a rule that skips likely failures gives up gains that it cannot replace.
@@ -213,12 +235,15 @@ The companion paper estimates that a threshold could skip 26% of attempts while 
 
 The headroom that remains lies in units that never pass. In the pilot, 19 of 53 attempts went to them. A predictor at the unit level, rather than at the attempt, aims at those attempts. The hazard model of Section *Does a unit-level hazard model close the gap?* aims at those attempts, and with Kelly's stake it saves 4 of them on this run. A run that takes each unit to its attempt limit also produces the uncensored outcomes that such a model needs.
 
+The joint run repeats the pattern on a larger plan. Kelly on the hazard at \$1,120 saved 8.5 of the plan's 127.5 experiments, and the perfect unit-level oracle saved 16. The stop rules saved only 4, and Kelly at \$560 cost 17 more than the plan, because a low exchange rate stops before it reaches the goal. The saving remains small next to the spread of the plan's order over seeds, so the joint run supports the same conclusion as the pilot.
+
 The data suggest that the identity of the agent is a lever. A Claude attempt in the harness costs about \$1.57 and passed 44.6% of the time. A Muse attempt, which runs without the harness, costs about \$0.03 in its priced calls and passed 9.5% to 14% of the time. This comparison is confounded, because the agents worked on different units, with different protocols and at different times. It suggests that choosing the agent for each unit may save more than choosing the unit. That claim needs a test in which the same units go to each agent.
 
 ## Limitations
 
-- **One run, one prompt and one model.** The replays use the 53 experiments of one pilot on pythia-70m. A prompt with more units that never pass would leave more headroom.
-- **Simulated outcomes.** An attempt that the pilot never made draws its outcome from the history strata. Rules that reach untried targets rest partly on that draw.
+- **Few runs and one model.** The replays use 53 experiments of one pilot prompt and 96 experiments of one joint run of eight prompts, all on pythia-70m. A prompt with more units that never pass would leave more headroom.
+- **Simulated outcomes.** An attempt that a run never made draws its outcome from the history strata. Rules that reach untried targets rest partly on that draw.
+- **Joint run and changed plan.** The joint run paused at a lowest prompt coverage of 0.296, below its 90% target. Its replay uses today's joint plan at the run's start, because the planner now excludes exhausted units. That plan leaves out two targets that the run passed and orders the targets differently, so its plan-order count (127.5) is above the run's 96.
 - **Static gains.** Every rule uses the plan's gains, measured once at the start. A unit's real gain changes as other units are explained.
 - **Labels from one review.** A pass is the outcome of one adversarial review under one protocol version, and the protocol changed over the data's period.
 - **Confounded agent effects.** The agents worked on different units at different times, so their pass rates are not a controlled comparison.
@@ -227,7 +252,7 @@ The data suggest that the identity of the agent is a lever. A Claude attempt in 
 
 ## Conclusion
 
-Values known before review predict which attempts on a neuron explanation will pass, with an AUC of 0.764 on held-out units, and calibration brings their Brier score over time to the base rate's. But on a real explanation run, no rule built on a prediction of the next attempt needed fewer experiments than the plan's own order, and even a perfect predictor of the next attempt needed more. Most failed attempts are steps toward a pass. The waste is in units that never pass, which make up at most about 9% of this run. A hazard model of each unit, with Kelly's stake set to the expected cost to a pass, recovered 4 of those 5 experiments. So a prediction helps when it judges a unit's whole cost, not one attempt.
+Values known before review predict which attempts on a neuron explanation will pass, with an AUC of 0.764 on held-out units, and calibration brings their Brier score over time to the base rate's. But on a real explanation run, no rule built on a prediction of the next attempt needed fewer experiments than the plan's own order, and even a perfect predictor of the next attempt needed more. Most failed attempts are steps toward a pass. The waste is in units that never pass, which make up at most about 9% of this run. A hazard model of each unit, with Kelly's stake set to the expected cost to a pass, recovered 4 of those 5 experiments on the pilot and 8.5 of 127.5 on a joint run of eight prompts. So a prediction helps when it judges a unit's whole cost, not one attempt.
 
 ## References
 
@@ -289,6 +314,25 @@ uv run python scripts/replay_draws.py replay $A --seeds 10 --chances $R/hazard-p
   --skip-below 0.5 --skip-below 0.6 --skip-below 0.7 --skip-below 0.8 --out $R/replay-hazard-skip.json
 uv run python scripts/replay_draws.py replay $A --seeds 10 --calibrated $R/hazard.json --rate 140 --rate 280 \
   --rate 560 --rate 1120 --variant kelly --variant kelly_order --out $R/replay-hazard-kelly.json
+# The joint run (#8049), on the recorded explanations at its start (2026-11-29T22:07:44Z).
+mkdir $R/joint-start && git archive 57e72bcfe wiki | tar -x -C $R/joint-start
+uv run python scripts/replay_draws.py outcomes --run logs/explain-run-20261129T220746Z \
+  --wiki wiki --out $R/joint-outcomes.json
+uv run python scripts/replay_draws.py world --prompts docs/analyses/joint-replay-prompts.txt \
+  --target 0.9 --wiki $R/joint-start/wiki --out $R/joint-world.json
+uv run python scripts/verdict_hazard.py chances --rows $R/verdicts.jsonl \
+  --before 2026-11-29T22:07:44Z --out $R/joint-hazard.json
+python3 -c "import json;d=json.load(open('$R/joint-hazard.json'));json.dump({u:[c[0] for c in v] for u,v in d.items()},open('$R/joint-hazard-p.json','w'))"
+uv run python scripts/verdict_oracle.py --outcomes $R/joint-outcomes.json --eventual \
+  --out $R/joint-eventual.json
+uv run python scripts/replay_draws.py replay --world $R/joint-world.json \
+  --outcomes $R/joint-outcomes.json --wiki $R/joint-start/wiki --no-expected --no-first \
+  --seeds 10 --chances $R/joint-eventual.json --skip-below 0.5 --out $R/replay-joint-oracle.json
+uv run python scripts/replay_draws.py replay --world $R/joint-world.json \
+  --outcomes $R/joint-outcomes.json --wiki $R/joint-start/wiki --no-expected --seeds 10 \
+  --chances $R/joint-hazard-p.json --skip-below 0.5 --skip-below 0.7 \
+  --calibrated $R/joint-hazard.json --rate 560 --rate 1120 --variant kelly \
+  --out $R/replay-joint-hazard.json
 uv run python scripts/verdict_results.py --runs $R --wiki wiki --out papers/verdict-prediction/results.jsonl
 uv run python scripts/paper_figures.py
 ```
@@ -297,7 +341,7 @@ The oracle loop needs `bash`, which splits `$spec` and `$A` into words. The cost
 
 ### The pilot's attempts
 
-**Table 6.** The pilot's attempts on its targets before the replays' window ends.
+**Table 7.** The pilot's attempts on its targets before the replays' window ends.
 
 | Measure | Value |
 | --- | --- |

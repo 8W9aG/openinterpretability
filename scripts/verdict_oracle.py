@@ -131,21 +131,25 @@ def main(outcomes: Path, auc: float | None, eventual: bool, seed: int, out: Path
     Raises:
         click.UsageError: Neither or both of ``--auc`` and ``--eventual`` are given.
     """
-    if (auc is None) == (not eventual):
-        raise click.UsageError("give --auc or --eventual")
-    labels = attempts(json.loads(outcomes.read_text()))
     if eventual:
+        # The eventual oracle gives a pass chance until the unit's pass, else a fail chance.
+        if auc is not None:
+            raise click.UsageError("give --auc or --eventual")
         result = eventual_chances(json.loads(outcomes.read_text()))
         out.write_text(json.dumps(result, indent=1) + "\n", encoding="utf-8")
         click.echo(f"{sum(map(len, result.values()))} eventual chances -> {out}")
         return
-    assert auc is not None  # --auc or --eventual, checked above
+    if auc is None:
+        raise click.UsageError("give --auc or --eventual")
+    # One score per attempt, calibrated at the base rate over every attempt.
+    labels = attempts(json.loads(outcomes.read_text()))
     every = [y for ys in labels.values() for y in ys]
     base = sum(every) / len(every)
     rng = random.Random(seed)
     result = {}
     for slug, ys in labels.items():
         ps = [chance(y, auc, base, rng) for y in ys]
+        # Carry the Beta concentration of the calibrated chances, as replay_rules reads it.
         result[slug] = [
             [round(p, 4), round(CONCENTRATION * p, 3), round(CONCENTRATION * (1 - p), 3)]
             for p in ps
