@@ -87,6 +87,21 @@ def test_verified_poles_are_the_standing_verified_ones_of_the_model(tmp_path, re
     assert verified_poles("no/such-model", tmp_path) == {}
 
 
+def test_verified_poles_read_only_the_model_folder_when_it_exists(tmp_path, record):
+    from openinterpretability.coverage import verified_poles
+    from tests.test_compiler import experiment
+
+    folder = tmp_path / "experiments" / "Qwen--Qwen2.5-0.5B"
+    folder.mkdir(parents=True)
+    (folder / "a.json").write_text(
+        experiment(record, idx=7, status="VERIFIED", counts=(10, 0, 5, 0)).model_dump_json()
+    )
+    other = tmp_path / "experiments" / "other--model"
+    other.mkdir()
+    (other / "bad.json").write_text("not a record")
+    assert verified_poles("Qwen/Qwen2.5-0.5B", tmp_path) == {3: {(7, "positive")}}
+
+
 def test_resample_poles_take_rows_from_the_fit_set_and_keep_the_named_parts():
     rows = torch.tensor([[1.0, -2.0], [-3.0, 4.0]])
     act = torch.tensor([[[5.0, -6.0], [-7.0, 8.0], [9.0, 10.0]]])

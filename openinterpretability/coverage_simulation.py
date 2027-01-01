@@ -10,13 +10,16 @@ This run replaces them with what a simulator predicts from the explanation alone
    The answer lists each token where the pole fires, with a value from 1 to 10.
 3. ``coverage --simulation DIR`` reads the answers. A pole's simulated value at a token is
    ``value / 10 * max_activation``, with the pole's sign. It is 0 at every token that the
-   answer does not list. Then each VERIFIED pole gets its simulated value, and every other pole is
+   answer does not list, unless ``--simulation-typical`` gives it the pole's median activation
+   on the fit windows. ``--simulation-extra DIR`` adds answer folders and averages them
+   per token. Then each VERIFIED pole gets its simulated value, and every other pole is
    ablated as in the real-activation run.
 """
 
 from __future__ import annotations
 
 import json
+from collections.abc import Sequence
 from pathlib import Path
 
 import torch
@@ -182,24 +185,73 @@ def read_answer(path: Path, windows: int, tokens: int) -> torch.Tensor:
     return out
 
 
-def simulated_layer(folder: Path, layer: int, explanations: dict, shape) -> torch.Tensor:
+def typical_activations(runner, fit: torch.Tensor, layer: int, explanations: dict, batch: int):
+    """The median activation magnitude of each pole over the fit windows.
+
+    A positive pole's magnitude is the positive part of its activations, and a negative
+    pole's magnitude is the absolute value of its negative part. The median includes every
+    token position of the fit windows.
+
+    Args:
+        runner: Model hook runner used to record MLP activations.
+        fit: Fit-split token windows of shape ``[windows, tokens]``.
+        layer: Zero-based MLP layer index to measure.
+        explanations: The output of :func:`verified_explanations`.
+        batch: Number of windows per forward pass.
+
+    Returns:
+        ``{(layer, neuron_idx, pole): median_activation}`` for the poles of ``layer``.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> acts = torch.tensor([[[1.0, -2.0], [3.0, -4.0]]])
+        >>> runner = SimpleNamespace(layer_activations=lambda ids, layers: {0: acts})
+        >>> found = {(0, 0, "positive"): ("", 1.0), (0, 1, "negative"): ("", 1.0)}
+        >>> typical_activations(runner, torch.tensor([[5, 6]]), 0, found, 1)
+        {(0, 0, 'positive'): 2.0, (0, 1, 'negative'): 3.0}
+    """
+    from openinterpretability.coverage import fit_rows
+
+    rows = fit_rows(runner, fit, layer, batch)
+    out = {}
+    for lay, idx, pole in sorted(explanations):
+        if lay != layer:
+            continue
+        column = rows[:, idx]
+        magnitude = column.clamp(min=0) if pole == "positive" else -column.clamp(max=0)
+        out[(lay, idx, pole)] = float(torch.quantile(magnitude, 0.5))
+    return out
+
+
+def simulated_layer(
+    folder: Path | Sequence[Path],
+    layer: int,
+    explanations: dict,
+    shape,
+    typical: dict | None = None,
+) -> torch.Tensor:
     """The simulated value of each VERIFIED pole of ``layer``, as ``[windows, tokens, width]``.
 
+    When ``folder`` is a sequence, each token value is the mean over the answer folders.
     A neuron with no VERIFIED pole is 0. A neuron with both poles VERIFIED has the sum.
 
     Args:
-        folder: The folder of the answers.
+        folder: The folder of the answers, or one folder for each answer to average.
         layer: The layer.
         explanations: The output of :func:`verified_explanations`.
         shape: ``(windows, tokens, width)``.
+        typical: Optional output of :func:`typical_activations`. A token that an answer
+            leaves out takes this magnitude instead of 0.
 
     Returns:
         A ``[windows, tokens, width]`` float tensor. A positive pole adds its value and a
         negative pole subtracts it.
 
     Raises:
-        ValueError: An answer is missing or bad, or a pole's record has no max_activation.
+        ValueError: An answer is missing or bad, a pole's record has no max_activation, or
+            ``typical`` has no value for a pole.
     """
+    folders = [folder] if isinstance(folder, (str, Path)) else list(folder)
     windows, tokens, width = shape
     out = torch.zeros(windows, tokens, width)
     for (lay, idx, pole), (_, peak) in sorted(explanations.items()):
@@ -208,7 +260,19 @@ def simulated_layer(folder: Path, layer: int, explanations: dict, shape) -> torc
         name = pole_name(lay, idx, pole)
         if peak is None:
             raise ValueError(f"{name}: the record has no max_activation")
-        values = read_answer(folder / f"{name}.json", windows, tokens) / SCALE * peak
+        fill = None
+        if typical is not None:
+            if (lay, idx, pole) not in typical:
+                raise ValueError(f"{name}: no typical activation")
+            fill = typical[(lay, idx, pole)]
+        values = None
+        for answer_folder in folders:
+            raw = read_answer(Path(answer_folder) / f"{name}.json", windows, tokens)
+            magnitude = raw / SCALE * peak
+            if fill is not None:
+                magnitude = torch.where(raw > 0, magnitude, torch.full_like(magnitude, fill))
+            values = magnitude if values is None else values + magnitude
+        values = values / len(folders)
         out[..., idx] += values if pole == "positive" else -values
     return out
 

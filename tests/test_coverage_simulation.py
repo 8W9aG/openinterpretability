@@ -14,6 +14,7 @@ from openinterpretability.coverage_simulation import (
     show_window,
     simulated_layer,
     simulation_prompt,
+    typical_activations,
     verified_explanations,
     with_simulated,
 )
@@ -97,6 +98,38 @@ def test_simulated_layer_scales_signs_and_sums_the_poles(tmp_path):
         simulated_layer(tmp_path, 0, found, (1, 2, 3))
 
 
+def test_typical_activations_medians_the_magnitude_of_each_pole():
+    from types import SimpleNamespace
+
+    acts = torch.tensor([[[1.0, -2.0], [3.0, -4.0]]])
+    runner = SimpleNamespace(layer_activations=lambda ids, layers: {0: acts})
+    found = {
+        (0, 0, "positive"): ("", 1.0),
+        (0, 1, "negative"): ("", 1.0),
+        (1, 0, "positive"): ("", 1.0),
+    }
+    got = typical_activations(runner, torch.tensor([[5, 6]]), 0, found, 1)
+    assert got == {(0, 0, "positive"): 2.0, (0, 1, "negative"): 3.0}
+
+
+def test_simulated_layer_averages_answers_and_fills_the_typical_value(tmp_path):
+    found = {(1, 0, "positive"): ("", 2.0), (1, 1, "negative"): ("", 4.0)}
+    first, second = tmp_path / "a", tmp_path / "b"
+    first.mkdir()
+    second.mkdir()
+    answer(first / "L1-N0-positive.json", [{"text": 0, "token": 0, "value": 4}])
+    answer(second / "L1-N0-positive.json", [{"text": 0, "token": 0, "value": 8}])
+    answer(first / "L1-N1-negative.json", [{"text": 0, "token": 0, "value": 5}])
+    answer(second / "L1-N1-negative.json", [{"text": 0, "token": 0, "value": 5}])
+    got = simulated_layer([first, second], 1, found, (1, 2, 2))
+    assert torch.allclose(got[0], torch.tensor([[1.2, -2.0], [0.0, 0.0]]))
+    typical = {(1, 0, "positive"): 0.5, (1, 1, "negative"): 0.3}
+    got = simulated_layer(first, 1, found, (1, 2, 2), typical=typical)
+    assert torch.allclose(got[0], torch.tensor([[0.8, -2.0], [0.5, -0.3]]))
+    with pytest.raises(ValueError, match="L1-N0-positive: no typical activation"):
+        simulated_layer(first, 1, found, (1, 2, 2), typical={(1, 1, "negative"): 0.3})
+
+
 def test_with_simulated_sets_the_kept_poles_and_ablates_the_rest():
     means = (torch.tensor([0.5, 0.5]), torch.tensor([-0.5, -0.5]))
     keep = {(0, "positive")}
@@ -133,6 +166,18 @@ def test_simulating_every_pole_with_its_real_value_recovers_everything(toy_runne
     assert zero["loss_kept_simulated"] != pytest.approx(clean, abs=1e-5)
     plain = layer_row(toy_runner, fit, test, 1, everything, clean, 2, 0, draws=1)
     assert "recovered_simulated" not in plain
+
+
+def test_layer_row_keeps_each_named_simulation_arm(toy_runner):
+    fit, test = windows(toy_runner, TEXTS, 4, 16, seed=0)
+    keep = {(0, "positive")}
+    real = toy_runner.layer_activations(test, [1])[1].float().cpu()
+    clean = mean_loss(toy_runner, test, batch=2)
+    row = layer_row(toy_runner, fit, test, 1, keep, clean, 2, 0, draws=1,
+                    ablation="mean", simulated={"simulated": real, "mean": real,
+                                                "typical": torch.zeros_like(real)})  # fmt: skip
+    assert row["loss_kept_simulated"] == pytest.approx(row["loss_kept_simulated_mean"])
+    assert row["loss_kept_simulated_typical"] != pytest.approx(row["loss_kept_simulated"])
 
 
 def test_verified_explanations_come_from_the_lead_record(tmp_path, record):

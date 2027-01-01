@@ -88,6 +88,24 @@ def test_coverage_emits_simulation_prompts_then_reads_the_answers(
         assert "[2/2] L1: 1 VERIFIED poles, recovered" in result.output
         assert f", simulated {share:.3f}" in result.output
     assert ", simulated" not in result.output.splitlines()[1]
+    extra = tmp_path / "extra"
+    extra.mkdir()
+    (extra / "L1-N2-positive.json").write_text(
+        json.dumps({"activations": [{"text": 0, "token": 4, "value": 5}]})
+    )
+    arms = tmp_path / "docs/analyses/arms.jsonl"
+    result = CliRunner().invoke(cli, [*base, "--simulation", str(sim),
+                                     "--simulation-extra", str(extra),
+                                     "--simulation-typical", "--out", str(arms)])  # fmt: skip
+    assert result.exit_code == 0, result.output
+    arm_rows = [json.loads(line) for line in arms.read_text().splitlines()]
+    assert "recovered_simulated" not in arm_rows[0]
+    assert "recovered_simulated" in arm_rows[1]
+    assert "recovered_simulated_mean" in arm_rows[1]
+    assert "recovered_simulated_typical" in arm_rows[1]
+    result = CliRunner().invoke(cli, [*base, "--simulation-extra", str(extra)])
+    assert result.exit_code == 2
+    assert "--simulation-extra and --simulation-typical need --simulation" in result.output
 
 
 def test_the_progress_line_shows_each_share_it_has():

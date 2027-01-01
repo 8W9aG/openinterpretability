@@ -61,9 +61,12 @@ def verified_standings(model_name: str, wiki_dir: Path = DEFAULT_WIKI_DIR):
     from openinterpretability.builder.compiler import load_records
     from openinterpretability.builder.registry.tree import build_tree
     from openinterpretability.core.errata import load_errata
+    from openinterpretability.core.identifiers import model_slug
     from openinterpretability.core.paths import experiments_dir
 
-    records = load_records(experiments_dir(Path(wiki_dir)))
+    folder = experiments_dir(Path(wiki_dir))
+    model_folder = folder / model_slug(model_name)
+    records = load_records(model_folder if model_folder.is_dir() else folder)
     for model in build_tree(records, load_errata(wiki_dir)):
         if model.name != model_name:
             continue
@@ -370,7 +373,8 @@ def layer_row(runner, fit, test, layer: int, verified: set, clean: float, batch:
     ``"mean"`` or ``"resample"`` (module docstring). When ``simulated`` is given, the row also
     has the loss and share with each VERIFIED pole at its simulated value
     (``coverage_simulation.py``). ``simulated`` is a ``[windows, tokens, width]`` tensor over
-    ``test``.
+    ``test``, or a mapping from an arm name to such a tensor. The arm ``"simulated"`` writes
+    unsuffixed fields; other arm names add the suffix ``_<name>``.
 
     Args:
         runner: Model hook runner for activations and forward passes.
@@ -383,7 +387,8 @@ def layer_row(runner, fit, test, layer: int, verified: set, clean: float, batch:
         seed: Base random seed for resample draws and random-pole baselines.
         draws: Number of random-pole baseline draws to average.
         ablation: Ablation method, ``"mean"`` or ``"resample"``.
-        simulated: Optional ``[windows, tokens, width]`` simulated activations over ``test``.
+        simulated: Optional ``[windows, tokens, width]`` simulated activations over ``test``,
+            or a mapping from an arm name to such a tensor.
 
     Returns:
         The row: the losses and the recovered shares by name.
@@ -423,8 +428,11 @@ def layer_row(runner, fit, test, layer: int, verified: set, clean: float, batch:
         if simulated is not None:
             from openinterpretability.coverage_simulation import with_simulated
 
-            sim = mean_loss(runner, test, batch, {layer: with_simulated(
-                ablate(verified), simulated, verified, width)})  # fmt: skip
-            row |= {"loss_kept_simulated": sim,
-                    "recovered_simulated": recovered(clean, ablated, sim)}  # fmt: skip
+            arms = simulated if isinstance(simulated, dict) else {"simulated": simulated}
+            for arm, tensor in arms.items():
+                sim = mean_loss(runner, test, batch, {layer: with_simulated(
+                    ablate(verified), tensor, verified, width)})  # fmt: skip
+                suffix = "" if arm == "simulated" else f"_{arm}"
+                row |= {f"loss_kept_simulated{suffix}": sim,
+                        f"recovered_simulated{suffix}": recovered(clean, ablated, sim)}  # fmt: skip
     return row
