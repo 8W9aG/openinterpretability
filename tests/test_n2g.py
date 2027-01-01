@@ -205,7 +205,7 @@ def test_the_command_builds_each_graph_once_and_scores_the_stored_windows(
                     _record(record, neuron=3))  # fmt: skip
     args = ["n2g-baseline", "--wiki-dir", wiki, "--work-dir", wiki / "work",
             "--out", wiki / "out" / "n2g"]  # fmt: skip
-    (wiki / "work" / "toy" / "L1" / "N2-positive").mkdir(parents=True)
+    (wiki / "work" / "graphs" / "toy" / "L1" / "N2-positive").mkdir(parents=True)
 
     def run():
         result = CliRunner().invoke(cli, [str(a) for a in args])
