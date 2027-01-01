@@ -312,7 +312,8 @@ def fine_tuned(
 @click.option("--only", multiple=True, help="Run only this edit, such as fine_tune. Repeatable.")
 @click.option("--limit", type=int, default=None, help="Only the first N poles: a timing test.")
 def main(base_name: str, wiki_dir: Path, corpus: str, cache: Path, out: Path, device: str,
-         seed: int, train_only: bool, only: tuple[str, ...], limit: int | None) -> None:  # pragma: no cover  # fmt: skip
+         seed: int, train_only: bool, only: tuple[str, ...],
+         limit: int | None) -> None:  # pragma: no cover  # fmt: skip
     """Fine-tune the base model on SST-2, then measure every edit of the weight change.
 
     Args:
