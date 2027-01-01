@@ -168,11 +168,12 @@ def test_a_fresh_corpus_is_built_from_the_draws_seed_before_the_scan(tmp_path, m
     assert "open-interpretability corpus --" not in _text(plan)  # only when asked
 
 
-def test_cli_next_refuses_two_corpora(tmp_path):
+def test_cli_next_refuses_two_corpora(tmp_path, monkeypatch):
     from click.testing import CliRunner
 
     from openinterpretability.cli import cli
 
+    monkeypatch.setattr(draw_steps, "model_dims", lambda model: (24, 4864))
     args = ["next", "--wiki-dir", str(tmp_path), "--no-claims", "--steps"]
     both = CliRunner().invoke(cli, [*args, "--fresh-corpus", "--corpus", "c.jsonl"])
     assert both.exit_code != 0 and "both set" in both.output
