@@ -10,10 +10,10 @@ This run replaces them with what a simulator predicts from the explanation alone
    The answer lists each token where the pole fires, with a value from 1 to 10.
 3. ``coverage --simulation DIR`` reads the answers. A pole's simulated value at a token is
    ``value / 10 * max_activation``, with the pole's sign. It is 0 at every token that the
-   answer does not list, unless ``--simulation-typical`` gives it the pole's median activation
-   on the fit windows. ``--simulation-extra DIR`` adds answer folders and averages them
-   per token. Then each VERIFIED pole gets its simulated value, and every other pole is
-   ablated as in the real-activation run.
+   answer does not list. With ``--simulation-typical``, a left-out token takes the pole's
+   median activation on the fit windows instead. ``--simulation-extra DIR`` adds answer
+   folders and averages them per token. Then each VERIFIED pole gets its simulated value,
+   and every other pole is ablated as in the real-activation run.
 """
 
 from __future__ import annotations
@@ -188,9 +188,9 @@ def read_answer(path: Path, windows: int, tokens: int) -> torch.Tensor:
 def typical_activations(runner, fit: torch.Tensor, layer: int, explanations: dict, batch: int):
     """The median activation magnitude of each pole over the fit windows.
 
-    A positive pole's magnitude is the positive part of its activations, and a negative
-    pole's magnitude is the absolute value of its negative part. The median includes every
-    token position of the fit windows.
+    A positive pole's magnitude is the positive part of its activations. A negative pole's
+    magnitude is the absolute value of its negative part. The median includes every token
+    position of the fit windows.
 
     Args:
         runner: Model hook runner used to record MLP activations.
@@ -265,6 +265,7 @@ def simulated_layer(
             if (lay, idx, pole) not in typical:
                 raise ValueError(f"{name}: no typical activation")
             fill = typical[(lay, idx, pole)]
+        # Each answer scales its values, fills what it leaves out, and the folders average.
         values = None
         for answer_folder in folders:
             raw = read_answer(Path(answer_folder) / f"{name}.json", windows, tokens)

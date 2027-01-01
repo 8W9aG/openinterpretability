@@ -107,6 +107,10 @@ def coverage(  # long-function: a click command; one loop writes one row per lay
         wiki_dir: Registry wiki directory holding VERIFIED poles.
         device: Compute device for the model runner.
         dtype: Numeric precision for the model runner.
+
+    Raises:
+        click.UsageError: ``--simulation-extra`` or ``--simulation-typical`` is given without
+            ``--simulation``.
     """
     from openinterpretability import __version__
     from openinterpretability.cli import _load_runner

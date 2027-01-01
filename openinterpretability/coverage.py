@@ -365,8 +365,10 @@ def recovered(clean: float, ablated: float, kept: float) -> float | None:
     return None if rise <= 0 else (ablated - kept) / rise
 
 
-def layer_row(runner, fit, test, layer: int, verified: set, clean: float, batch: int, seed: int,
-              draws: int = 5, ablation: str = "mean", simulated=None):  # fmt: skip
+def layer_row(  # long-function: one row records the verified, random and simulated shares
+    runner, fit, test, layer: int, verified: set, clean: float, batch: int, seed: int,
+    draws: int = 5, ablation: str = "mean", simulated=None,
+):  # fmt: skip
     """Measure one layer: ablated, kept-VERIFIED and kept-random losses, and shares.
 
     The random baseline is the mean over ``draws`` random sets of poles. ``ablation`` is

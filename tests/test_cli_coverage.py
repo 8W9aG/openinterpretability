@@ -106,6 +106,9 @@ def test_coverage_emits_simulation_prompts_then_reads_the_answers(
     result = CliRunner().invoke(cli, [*base, "--simulation-extra", str(extra)])
     assert result.exit_code == 2
     assert "--simulation-extra and --simulation-typical need --simulation" in result.output
+    result = CliRunner().invoke(cli, [*base, "--simulation-typical"])
+    assert result.exit_code == 2
+    assert "--simulation-extra and --simulation-typical need --simulation" in result.output
 
 
 def test_the_progress_line_shows_each_share_it_has():
