@@ -79,6 +79,7 @@ def _run_rows(run_dir: Path) -> list[dict]:
     rows = []
     for path in sorted(run_dir.glob("slot-*.out")):
         label, attempt = None, None
+        # Pair each experiment line with the RESULT line that follows it.
         for line in path.read_text(encoding="utf-8").splitlines():
             found = ATTEMPT.search(line)
             if found:
@@ -106,6 +107,7 @@ def _run_rows(run_dir: Path) -> list[dict]:
                     accuracy=None,
                 )
             )
+    # Attempt order keeps each unit's observed outcomes in sequence.
     rows.sort(key=lambda row: row["attempt"])
     return rows
 
@@ -245,6 +247,7 @@ def joint_world(  # long-function: builds each prompt's start state and each tar
 
     units_by_slug: dict[str, list] = {}
     where: dict[str, set[int]] = defaultdict(set)
+    # Map each unit slug to its tuple and the prompts whose order holds it.
     for i, found in enumerate(founds):
         seen: set[str] = set()
         for unit, _, _, _ in found.result.order:
@@ -260,12 +263,14 @@ def joint_world(  # long-function: builds each prompt's start state and each tar
         )
         for g in founds[0].groups
     }
+    # A planned group keeps all of its member units on the prompts that planned it.
     for i, found in enumerate(founds):
         for e in found.planned.groups:
             if e.target in group_defs:
                 slug, units = group_defs[e.target]
                 units_by_slug.setdefault(slug, units)
                 where[slug].add(i)
+    # Each prompt's start state: its token, position and explained units.
     prompts = [
         dict(
             prompt=ask.prompt,
@@ -275,6 +280,7 @@ def joint_world(  # long-function: builds each prompt's start state and each tar
         )
         for found, ask in zip(founds, asks, strict=True)
     ]
+    # The plan's targets, in its order, with the units and prompts each one changes.
     targets = [
         dict(
             slug=t.slug,
