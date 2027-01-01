@@ -14,7 +14,8 @@ Rows count as the same runner when the OS, the architecture, the CPU count, the 
 the host are the same. The host is the kernel's flavour, such as ``aws`` or ``azure``.
 GitHub runs ``ubuntu-latest`` on both, and AWS hosts run about 1.6 times as fast as Azure
 hosts (issue #14222). The kernel's version and the runner's image change often, so they
-don't count.
+don't count. Each row also records the runner's CPU model, but it isn't a runner key yet
+(issue #14233).
 
     python scripts/benchmark_ledger.py check --memory memory.json --perf perf.json
     python scripts/benchmark_ledger.py append --memory memory.json --perf perf.json \\
@@ -83,7 +84,9 @@ def measures(memory: dict, perf: dict) -> dict[str, float]:
     return out
 
 
-def row(memory: dict, perf: dict, commit: str, run: str, when: datetime) -> dict:
+def row(
+    memory: dict, perf: dict, commit: str, run: str, when: datetime, cpu_model: str = ""
+) -> dict:
     """The ledger row of one run.
 
     Args:
@@ -92,11 +95,12 @@ def row(memory: dict, perf: dict, commit: str, run: str, when: datetime) -> dict
         commit: The git commit SHA for the run.
         run: The workflow run identifier.
         when: The UTC timestamp of the run.
+        cpu_model: The runner's CPU model, or "" when it is unknown.
     """
     return {
         "date": when.strftime("%Y-%m-%dT%H:%M:%SZ"), "commit": commit, "run": run,
         "runner": runner(perf), "machine": perf["machine"], "metric": memory.get("metric"),
-        "measures": measures(memory, perf),
+        "cpu_model": cpu_model, "measures": measures(memory, perf),
     }  # fmt: skip
 
 
@@ -159,10 +163,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--ledger", type=Path, default=LEDGER)
     parser.add_argument("--commit", default="")
     parser.add_argument("--run", default="")
+    parser.add_argument("--cpu-model", default="", help="The runner's CPU model.")
     args = parser.parse_args(argv)
     memory = json.loads(args.memory.read_text())
     perf = json.loads(args.perf.read_text())
-    now = row(memory, perf, args.commit, args.run, datetime.now(UTC))
+    now = row(memory, perf, args.commit, args.run, datetime.now(UTC), args.cpu_model)
     if args.action == "append":
         with args.ledger.open("a", encoding="utf-8") as f:
             f.write(json.dumps(now, sort_keys=True) + "\n")
