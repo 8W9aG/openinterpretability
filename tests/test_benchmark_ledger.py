@@ -35,6 +35,13 @@ def test_a_row_flattens_every_measure_and_names_the_runner():
     assert r["runner"] == {"system": "Linux", "arch": "x86_64", "cpus": 4, "device": "cpu",
                            "host": ""}  # fmt: skip
     assert r["date"] == "2026-11-15T00:00:00Z"
+    assert r["cpu_model"] == ""
+
+
+def test_a_row_records_the_cpu_model():
+    model = "Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz"
+    r = ledger.row(*_run(), "abc", "1", datetime(2026, 11, 15, tzinfo=UTC), cpu_model=model)
+    assert r["cpu_model"] == model
 
 
 def test_check_waits_for_history_then_compares_with_the_median():
@@ -83,6 +90,14 @@ def test_a_row_stored_before_the_host_field_matches_by_its_machine():
     assert "median of 3 runs" in notes[0] and len(regressions) == 1
 
 
+def test_a_row_stored_before_the_cpu_model_field_still_counts():
+    old = _row()
+    del old["cpu_model"]
+    history = [old] * 3
+    regressions, notes = ledger.check(_row(wall_s=200.0), history)
+    assert "median of 3 runs" in notes[0] and len(regressions) == 1
+
+
 def test_an_azure_run_isnt_compared_with_aws_runs_in_its_window():
     """Run 50180167070: 25 s on Azure failed against a median that AWS rows pulled down."""
     times = [21.7, 16.2, 14.6, 21.5, 13.3, 22.5, 15.9]
@@ -103,4 +118,16 @@ def test_append_adds_one_sorted_line(tmp_path):
         assert ledger.main(["append", *args, "--ledger", str(out), "--commit", "c"]) == 0
     rows = ledger.read(out)
     assert len(rows) == 2 and rows[0]["commit"] == "c"
+    assert rows[0]["cpu_model"] == ""
     assert ledger.main(["check", *args, "--ledger", str(out)]) == 0
+
+
+def test_append_records_the_cpu_model(tmp_path):
+    memory, perf = _run()
+    (tmp_path / "m.json").write_text(json.dumps(memory))
+    (tmp_path / "p.json").write_text(json.dumps(perf))
+    out = tmp_path / "ledger.jsonl"
+    args = ["--memory", str(tmp_path / "m.json"), "--perf", str(tmp_path / "p.json")]
+    assert ledger.main(["append", *args, "--ledger", str(out),
+                        "--cpu-model", "AMD EPYC 7763"]) == 0  # fmt: skip
+    assert ledger.read(out)[0]["cpu_model"] == "AMD EPYC 7763"
