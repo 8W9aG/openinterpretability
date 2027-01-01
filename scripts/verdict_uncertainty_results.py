@@ -1,9 +1,9 @@
 """Gather #8225's runs into papers/independent-verdict-ensembles/results.jsonl.
 
 The inputs are the JSON files of ``verdict_calibration.py`` and ``sweep_predict.py
---weight-knowledge``. The output has one row per number of the paper: the ternary Brier
-scores and Spearman correlations, the seconds per fold, the sweep scores and the
-knowledge-weighting rows.
+--weight-knowledge``. The output has one row per number of the paper. It records the
+tercile Brier scores, the Spearman correlations, the seconds per fold, the sweep scores
+and the weighting rows.
 
     uv run python scripts/verdict_uncertainty_results.py \\
         --calibration runs/calibration.json --weighting runs/sweep-weight.json \\
@@ -22,7 +22,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from verdict_results import dataset_rows  # noqa: E402
 
 
-def rows_from(calibration: dict, weighting: dict | None = None) -> list[dict]:
+def rows_from(  # long-function: one row per number
+    calibration: dict,
+    weighting: dict | None = None,
+) -> list[dict]:
     """The paper's result rows from ``verdict_calibration.py`` and ``sweep_predict.py``.
 
     Args:
@@ -33,6 +36,7 @@ def rows_from(calibration: dict, weighting: dict | None = None) -> list[dict]:
         One row per number, each with a ``table`` field.
     """
     rows: list[dict] = []
+    # Both estimates score the same squared error, and the cost rows keep every fold.
     for split, found in calibration.items():
         for estimate, field, spread_field in (
             ("virtual", "knowledge", "spread"),

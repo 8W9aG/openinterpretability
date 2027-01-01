@@ -103,11 +103,59 @@ def test_main_writes_jsonl(tmp_path):
 
     calibration = tmp_path / "calibration.json"
     calibration.write_text(json.dumps(_calibration()), encoding="utf-8")
+    weighting = tmp_path / "weighting.json"
+    weighting.write_text(
+        json.dumps(
+            {
+                "poles": 100,
+                "labelled": 20,
+                "stopped": 0,
+                "scores": {
+                    "sweep": {"auc": 0.7, "brier": 0.1, "ece": 0.02, "n": 20, "verified": 5}
+                },
+                "weighting": {
+                    "knowledge": {"mean": 0.02, "median": 0.01, "max": 0.05},
+                    "scores": [
+                        {
+                            "mode": "none",
+                            "strength": 0.0,
+                            "auc": 0.7,
+                            "top_decile_rate": 0.5,
+                            "top_decile_knowledge": 0.01,
+                            "top_decile_chance": 0.4,
+                            "top_decile_n": 2,
+                            "n": 20,
+                            "verified": 5,
+                        }
+                    ],
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+    rows_file = tmp_path / "verdicts.jsonl"
+    rows_file.write_text('{"unit": "u", "after_verified": 0, "verified": 1}\n', encoding="utf-8")
     out = tmp_path / "results.jsonl"
     result = CliRunner().invoke(
-        results.main, ["--calibration", str(calibration), "--out", str(out)]
+        results.main,
+        [
+            "--calibration",
+            str(calibration),
+            "--weighting",
+            str(weighting),
+            "--rows",
+            str(rows_file),
+            "--out",
+            str(out),
+        ],
     )
     assert result.exit_code == 0, result.output
     rows = [json.loads(line) for line in out.read_text(encoding="utf-8").splitlines()]
-    assert len(rows) == 4
-    assert {row["table"] for row in rows} == {"uncertainty", "cost"}
+    assert {row["table"] for row in rows} == {
+        "uncertainty",
+        "cost",
+        "sweep_scores",
+        "weighting_knowledge",
+        "weighting",
+        "dataset",
+    }

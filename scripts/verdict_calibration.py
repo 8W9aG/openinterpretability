@@ -408,7 +408,12 @@ def report(rows: list[dict]) -> dict:  # long-function: one report, a block per 
 @click.option("--out", type=click.Path(path_type=Path), required=True, help="The scores, as JSON.")
 @click.option("--predictions", type=click.Path(path_type=Path), help="Each held-out row, as JSONL.")
 @click.option("--threads", default=4, show_default=True)
-def main(rows: Path, out: Path, predictions: Path | None, threads: int) -> None:
+def main(  # long-function: both splits and their reports
+    rows: Path,
+    out: Path,
+    predictions: Path | None,
+    threads: int,
+) -> None:
     """Score raw, ensemble and Venn–ABERS probabilities on the unit and time splits.
 
     \f

@@ -14,10 +14,11 @@ if str(SCRIPTS) not in sys.path:
     sys.path.insert(0, str(SCRIPTS))
 
 import sweep_predict as sp  # noqa: E402
+import sweep_weight as sw  # noqa: E402
 
 
 def test_weighted_lifts_chance_with_knowledge():
-    assert sp.weighted([0.2, 0.2, 0.2], [0.0, 0.5, 1.0], 0.2) == pytest.approx([0.2, 0.22, 0.24])
+    assert sw.weighted([0.2, 0.2, 0.2], [0.0, 0.5, 1.0], 0.2) == pytest.approx([0.2, 0.22, 0.24])
 
 
 def test_weight_results_reports_baseline_and_weighted_scores():
@@ -26,7 +27,7 @@ def test_weight_results_reports_baseline_and_weighted_scores():
     frame = SimpleNamespace(verified=np.array([0, 0, 1, 1, 1, 1, 0, 1, 1, 0]))
     chance = [0.1 + 0.08 * i for i in range(10)]
     knowledge = [0.5, 0.4, 0.3, 0.2, 0.1, 0.0, 0.6, 0.05, 0.01, 0.02]
-    got = sp.weight_results(frame, chance, knowledge)
+    got = sw.weight_results(frame, chance, knowledge)
     assert got["knowledge"] == pytest.approx({"mean": 0.218, "median": 0.15, "max": 0.6})
     modes = [(r["mode"], r["strength"]) for r in got["scores"]]
     assert modes == [
@@ -88,12 +89,12 @@ def test_knowledge_of_fits_an_independent_ensemble_per_fold(monkeypatch):
         return FakeModel(seed)
 
     monkeypatch.setitem(sys.modules, "catboost", SimpleNamespace(Pool=FakePool))
-    monkeypatch.setattr(sp, "regularised_model", fake_regularised)
-    got = sp.knowledge_of(frame, 2)
+    monkeypatch.setattr(sw, "regularised_model", fake_regularised)
+    got = sw.knowledge_of(frame, 2)
     assert len(got) == len(frame)
     assert all(value > 0 for value in got)
-    assert len(seeds) == 5 * sp.MEMBERS
-    assert {seed for seed, _ in seeds} == {sp.SEED + 1 + k for k in range(sp.MEMBERS)}
+    assert len(seeds) == 5 * sw.MEMBERS
+    assert {seed for seed, _ in seeds} == {sp.SEED + 1 + k for k in range(sw.MEMBERS)}
 
 
 def test_weight_knowledge_flag_adds_weighting(monkeypatch, tmp_path):
@@ -133,8 +134,8 @@ def test_weight_knowledge_flag_adds_weighting(monkeypatch, tmp_path):
     monkeypatch.setattr(sp, "load", fake_load)
     monkeypatch.setattr(sp, "held_out", fake_held_out)
     monkeypatch.setattr(sp, "deciles", lambda frame, chance: [])
-    monkeypatch.setattr(sp, "knowledge_of", fake_knowledge)
-    monkeypatch.setattr(sp, "weight_results", fake_weight)
+    monkeypatch.setattr(sw, "knowledge_of", fake_knowledge)
+    monkeypatch.setattr(sw, "weight_results", fake_weight)
     monkeypatch.setattr(sp, "rank", lambda poles, labelled, threads: [])
 
     runner = CliRunner()

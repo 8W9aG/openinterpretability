@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import json
 import math
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -116,3 +118,136 @@ def test_report_includes_both_uncertainty_estimates():
     assert "independent_spread" in result["uncertainty_vs_error"]
     assert "width" in result["uncertainty_vs_error"]
     assert not math.isnan(result["uncertainty_vs_error"]["independent_knowledge"])
+
+
+def test_fit_fold_records_independent_ensemble_and_seconds(monkeypatch):
+    np = pytest.importorskip("numpy")
+    pytest.importorskip("pandas")
+    pytest.importorskip("sklearn")
+    import pandas as pd
+
+    seeds = []
+    classifiers = []
+    pools = []
+
+    class FakePool:
+        def __init__(self, data, labels=None, cat_features=None):
+            self.data = data
+
+    class FakeClassifier:
+        def __init__(self, **kwargs):
+            self.seed = kwargs["random_seed"]
+            self.posterior = kwargs.get("posterior_sampling", False)
+            self.member_values = {}
+            classifiers.append(self)
+
+        def fit(self, pool):
+            self.fit_rows = len(pool.data)
+
+        def predict_proba(self, pool):
+            n = len(pool.data)
+            if self.posterior:
+                values = np.linspace(0.2, 0.6, n) if n else np.array([])
+            else:
+                values = np.full(n, 0.1 + (self.seed % 5) * 0.1)
+            return np.stack([1 - values, values], axis=1) if n else np.zeros((0, 2))
+
+        def virtual_ensembles_predict(self, pool, prediction_type, virtual_ensembles_count):
+            n = len(pool.data)
+            logits = np.zeros((n, virtual_ensembles_count, 2))
+            for k in range(virtual_ensembles_count):
+                logits[:, k, 0] = -1.0 + 0.1 * k
+            return logits
+
+    class FakeIndependent:
+        def __init__(self, seed):
+            self.seed = seed
+
+        def fit(self, pool):
+            self.rows = len(pool.data)
+
+        def predict_proba(self, pool):
+            n = len(pool.data)
+            value = 0.2 + 0.05 * (self.seed - vc.SEED)
+            values = np.full(n, value)
+            return np.stack([1 - values, values], axis=1)
+
+    def fake_pool(data, labels=None, cat_features=None):
+        pool = FakePool(data, labels, cat_features)
+        pools.append(pool)
+        return pool
+
+    def fake_regularised(seed, threads):
+        seeds.append((seed, threads))
+        return FakeIndependent(seed)
+
+    monkeypatch.setitem(
+        sys.modules,
+        "catboost",
+        SimpleNamespace(CatBoostClassifier=FakeClassifier, Pool=fake_pool),
+    )
+    monkeypatch.setattr(vc, "regularised_model", fake_regularised)
+
+    rows = []
+    categories = {
+        "model": "m",
+        "kind": "pole",
+        "protocol": "1",
+        "proposer": "p",
+        "reviewer": "r",
+        "selection": "draw",
+        "prev_status": "none",
+    }
+    for i in range(20):
+        rows.append(
+            {
+                **categories,
+                "x": float(i),
+                "unit": f"u{i // 2}",
+                "verified": i % 2,
+            }
+        )
+    frame = pd.DataFrame(rows)
+    out, seconds = vc.fit_fold(frame, list(range(16)), list(range(16, 20)), 1)
+    assert len(out) == 4
+    assert all(math.isfinite(r["independent_knowledge"]) for r in out)
+    assert all(0.0 <= r["independent_ensemble"] <= 1.0 for r in out)
+    assert "virtual_seconds" in seconds and "independent_seconds" in seconds
+    assert seconds["virtual_seconds"] >= 0 and seconds["independent_seconds"] >= 0
+    assert [c.posterior for c in classifiers] == [True]
+    assert seeds == [(vc.SEED + 1 + k, 1) for k in range(vc.MEMBERS)]
+
+
+def test_main_records_fold_seconds(monkeypatch, tmp_path):
+    from click.testing import CliRunner
+
+    class Frame:
+        unit = type("S", (), {"iloc": staticmethod(lambda rows: [])})()
+        path = unit
+
+    def fake_fit_fold(frame, train, test, threads):
+        return [{"row": 0}], {"virtual_seconds": 1.5, "independent_seconds": 4.5}
+
+    def fake_report(rows):
+        return {
+            "n": len(rows),
+            "verified": 1,
+            "scores": {},
+            "uncertainty_vs_error": {},
+            "brier_by_knowledge_tercile": [0.1, 0.2, 0.3],
+            "brier_by_independent_knowledge_tercile": [0.15, 0.2, 0.25],
+            "beta_bins": [{"inside": True}],
+        }
+
+    monkeypatch.setattr(vc, "load", lambda rows: Frame())
+    monkeypatch.setattr(vc, "splits", lambda frame: {"unit": [([], [])], "time": [([], [])]})
+    monkeypatch.setattr(vc, "fit_fold", fake_fit_fold)
+    monkeypatch.setattr(vc, "report", fake_report)
+    rows_file = tmp_path / "rows.jsonl"
+    rows_file.write_text("{}\n", encoding="utf-8")
+    out = tmp_path / "calibration.json"
+    result = CliRunner().invoke(vc.main, ["--rows", str(rows_file), "--out", str(out)])
+    assert result.exit_code == 0, result.output
+    found = json.loads(out.read_text(encoding="utf-8"))
+    assert found["unit"]["fold_seconds"] == [{"virtual_seconds": 1.5, "independent_seconds": 4.5}]
+    assert found["time"]["brier_by_independent_knowledge_tercile"] == [0.15, 0.2, 0.25]

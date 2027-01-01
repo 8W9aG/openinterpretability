@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 433" width="760" height="433" role="img">
+<title>A three-panel line chart. As the relative weight rises from 0 to 4, the top-decile mean knowledge rises from 0.0061 to 0.0089, while the top-decile pass rate falls from 0.491 to 0.467 and the AUC from 0.736 to 0.721.</title>
+<style>:root{--surface:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#6b6a66;--neutral:#8a8985;--wash:#d9d8d2;--grid:#e8e7e2;--axis:#bdbcb5;--c1:#2a78d6;--c2:#eb6834;--c3:#1baf7a}@media (prefers-color-scheme: dark){:root{--surface:#1a1a19;--ink:#f0efec;--ink2:#c3c2b7;--muted:#a3a299;--neutral:#8f8e86;--wash:#3f3f3b;--grid:#2c2c2a;--axis:#55554f;--c1:#3987e5;--c2:#d95926;--c3:#199e70}}
+.bg{fill:var(--surface)}
+text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;fill:var(--ink2);font-size:12px}
+.title{fill:var(--ink);font-size:17px;font-weight:600}
+.sub{font-size:13px}
+.head{fill:var(--ink);font-size:13px;font-weight:600}
+.ink{fill:var(--ink)}
+.small{fill:var(--muted);font-size:11px}
+.grid{stroke:var(--grid);stroke-width:1}
+.axis{stroke:var(--axis);stroke-width:1}
+.dip{stroke:var(--neutral);stroke-width:1}
+.curve{fill:none;stroke:var(--ink);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.line{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.range{stroke-width:2;stroke-linecap:round}
+.ring{stroke:var(--surface);stroke-width:2}
+.open{fill:var(--surface);stroke-width:2}
+.soft{opacity:.25}
+.ridge path{vector-effect:non-scaling-stroke}
+@media (prefers-reduced-motion: reduce){*{animation:none!important}}
+.bg2{fill:var(--surface)}
+.mesh{fill:none;stroke:var(--surface);stroke-width:.7;stroke-opacity:.8}
+.contour{stroke:var(--ink);stroke-width:2;stroke-linecap:round}
+.dipfloor{stroke:var(--ink);stroke-width:1.4;stroke-opacity:.75}
+.fc1{fill:var(--c1)}.fc2{fill:var(--c2)}.fc3{fill:var(--c3)}
+.fneutral{fill:var(--neutral)}.fwash{fill:var(--wash)}
+.sc1{stroke:var(--c1)}.sc2{stroke:var(--c2)}.sc3{stroke:var(--c3)}
+.sneutral{stroke:var(--neutral)}.swash{stroke:var(--wash)}
+</style>
+<rect class="bg" width="760" height="433" rx="10"/>
+<text x="20.0" y="30.0" class="title">Weighting the sweep ranking by knowledge uncertainty sends experiments</text>
+<text x="20.0" y="53.0" class="title">to less certain poles but lowers held-out precision</text>
+<text x="20.0" y="73.0" class="sub">Held-out scores as chance is multiplied by one plus the weight strength times</text>
+<text x="20.0" y="91.0" class="sub">knowledge divided by its median. The grey line is the unweighted ranking.</text>
+<path class="grid" d="M85.0 149.0L85.0 339.0"/>
+<text x="85.0" y="354.0" class="small" text-anchor="middle">0</text>
+<path class="grid" d="M127.5 149.0L127.5 339.0"/>
+<text x="127.5" y="354.0" class="small" text-anchor="middle">1</text>
+<path class="grid" d="M170.0 149.0L170.0 339.0"/>
+<text x="170.0" y="354.0" class="small" text-anchor="middle">2</text>
+<path class="grid" d="M212.5 149.0L212.5 339.0"/>
+<text x="212.5" y="354.0" class="small" text-anchor="middle">3</text>
+<path class="grid" d="M255.0 149.0L255.0 339.0"/>
+<text x="255.0" y="354.0" class="small" text-anchor="middle">4</text>
+<path class="grid" d="M85.0 311.9L255.0 311.9"/>
+<text x="78.0" y="315.9" class="small" text-anchor="end">0.45</text>
+<path class="grid" d="M85.0 257.6L255.0 257.6"/>
+<text x="78.0" y="261.6" class="small" text-anchor="end">0.47</text>
+<path class="grid" d="M85.0 203.3L255.0 203.3"/>
+<text x="78.0" y="207.3" class="small" text-anchor="end">0.49</text>
+<path class="grid" d="M85.0 149.0L255.0 149.0"/>
+<text x="78.0" y="153.0" class="small" text-anchor="end">0.51</text>
+<path class="dip" d="M85.0 200.5L255.0 200.5"/>
+<text x="85.0" y="141.0" class="head">top-decile pass rate</text>
+<path class="curve sc1" d="M85.0 200.5L106.2 233.0"/>
+<path class="curve sc1" d="M106.2 233.0L127.5 249.3"/>
+<path class="curve sc1" d="M127.5 249.3L170.0 265.5"/>
+<path class="curve sc1" d="M170.0 265.5L255.0 265.5"/>
+<circle class="fc1" cx="85.0" cy="200.5" r="4"/>
+<circle class="fc1" cx="106.2" cy="233.0" r="4"/>
+<circle class="fc1" cx="127.5" cy="249.3" r="4"/>
+<circle class="fc1" cx="170.0" cy="265.5" r="4"/>
+<circle class="fc1" cx="255.0" cy="265.5" r="4"/>
+<text x="260.0" y="269.5" class="small">0.467</text>
+<path class="grid" d="M315.0 149.0L315.0 339.0"/>
+<text x="315.0" y="354.0" class="small" text-anchor="middle">0</text>
+<path class="grid" d="M357.5 149.0L357.5 339.0"/>
+<text x="357.5" y="354.0" class="small" text-anchor="middle">1</text>
+<path class="grid" d="M400.0 149.0L400.0 339.0"/>
+<text x="400.0" y="354.0" class="small" text-anchor="middle">2</text>
+<path class="grid" d="M442.5 149.0L442.5 339.0"/>
+<text x="442.5" y="354.0" class="small" text-anchor="middle">3</text>
+<path class="grid" d="M485.0 149.0L485.0 339.0"/>
+<text x="485.0" y="354.0" class="small" text-anchor="middle">4</text>
+<path class="grid" d="M315.0 339.0L485.0 339.0"/>
+<text x="308.0" y="343.0" class="small" text-anchor="end">0.71</text>
+<path class="grid" d="M315.0 275.7L485.0 275.7"/>
+<text x="308.0" y="279.7" class="small" text-anchor="end">0.72</text>
+<path class="grid" d="M315.0 212.3L485.0 212.3"/>
+<text x="308.0" y="216.3" class="small" text-anchor="end">0.73</text>
+<path class="grid" d="M315.0 149.0L485.0 149.0"/>
+<text x="308.0" y="153.0" class="small" text-anchor="end">0.74</text>
+<path class="dip" d="M315.0 176.4L485.0 176.4"/>
+<text x="315.0" y="141.0" class="head">AUC</text>
+<text x="400.0" y="370.0" class="small" text-anchor="middle">weight strength (multiples of median knowledge)</text>
+<path class="curve sc1" d="M315.0 176.4L336.2 203.3"/>
+<path class="curve sc1" d="M336.2 203.3L357.5 226.3"/>
+<path class="curve sc1" d="M357.5 226.3L400.0 248.2"/>
+<path class="curve sc1" d="M400.0 248.2L485.0 267.9"/>
+<circle class="fc1" cx="315.0" cy="176.4" r="4"/>
+<circle class="fc1" cx="336.2" cy="203.3" r="4"/>
+<circle class="fc1" cx="357.5" cy="226.3" r="4"/>
+<circle class="fc1" cx="400.0" cy="248.2" r="4"/>
+<circle class="fc1" cx="485.0" cy="267.9" r="4"/>
+<text x="490.0" y="271.9" class="small">0.721</text>
+<path class="grid" d="M545.0 149.0L545.0 339.0"/>
+<text x="545.0" y="354.0" class="small" text-anchor="middle">0</text>
+<path class="grid" d="M587.5 149.0L587.5 339.0"/>
+<text x="587.5" y="354.0" class="small" text-anchor="middle">1</text>
+<path class="grid" d="M630.0 149.0L630.0 339.0"/>
+<text x="630.0" y="354.0" class="small" text-anchor="middle">2</text>
+<path class="grid" d="M672.5 149.0L672.5 339.0"/>
+<text x="672.5" y="354.0" class="small" text-anchor="middle">3</text>
+<path class="grid" d="M715.0 149.0L715.0 339.0"/>
+<text x="715.0" y="354.0" class="small" text-anchor="middle">4</text>
+<path class="grid" d="M545.0 339.0L715.0 339.0"/>
+<text x="538.0" y="343.0" class="small" text-anchor="end">0.000</text>
+<path class="grid" d="M545.0 244.0L715.0 244.0"/>
+<text x="538.0" y="248.0" class="small" text-anchor="end">0.005</text>
+<path class="grid" d="M545.0 149.0L715.0 149.0"/>
+<text x="538.0" y="153.0" class="small" text-anchor="end">0.010</text>
+<path class="dip" d="M545.0 223.6L715.0 223.6"/>
+<text x="545.0" y="141.0" class="head">top-decile mean knowledge</text>
+<path class="curve sc1" d="M545.0 223.6L566.2 181.7"/>
+<path class="curve sc1" d="M566.2 181.7L587.5 173.3"/>
+<path class="curve sc1" d="M587.5 173.3L630.0 170.7"/>
+<path class="curve sc1" d="M630.0 170.7L715.0 169.7"/>
+<circle class="fc1" cx="545.0" cy="223.6" r="4"/>
+<circle class="fc1" cx="566.2" cy="181.7" r="4"/>
+<circle class="fc1" cx="587.5" cy="173.3" r="4"/>
+<circle class="fc1" cx="630.0" cy="170.7" r="4"/>
+<circle class="fc1" cx="715.0" cy="169.7" r="4"/>
+<text x="720.0" y="173.7" class="small">0.0089</text>
+</svg>

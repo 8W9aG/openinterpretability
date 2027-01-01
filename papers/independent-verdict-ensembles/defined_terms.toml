@@ -1,0 +1,29 @@
+[[term]]
+name = 'attempt'
+pattern = '\battempts?\b'
+definition = "An *attempt* is one explanation of a unit with its adversarial review."
+rivals = []
+
+[[term]]
+name = 'pole'
+pattern = '\bpoles?\b'
+definition = "a *pole* is one sign of a neuron's activation, positive or negative"
+rivals = []
+
+[[term]]
+name = 'knowledge uncertainty'
+pattern = '\bknowledge uncertainty\b'
+definition = "the knowledge uncertainty is the mutual information"
+rivals = ['\bepistemic uncertainty\b']
+
+[[term]]
+name = 'virtual ensemble'
+pattern = '\bvirtual ensemble\b'
+definition = "The virtual ensemble sets posterior sampling on and takes ten predictions from the one fitted model."
+rivals = ['\bvirtual members?\b', '\bvirtual estimate\b']
+
+[[term]]
+name = 'independent ensemble'
+pattern = '\bindependent ensemble\b'
+definition = "The independent ensemble fits ten separate regularised CatBoost models on the same fit rows, with seeds 3961 to 3970."
+rivals = ['\bindependent members?\b', '\bindependent estimate\b']

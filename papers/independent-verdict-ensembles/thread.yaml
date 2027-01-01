@@ -1,0 +1,27 @@
+# The paper's X thread (labinacan/social/thread.py, #5833). Each blurb gives
+# numbers from the paper only. {link} is the paper's URL.
+- section: Introduction
+  text: >-
+    Virtual ensembles of one CatBoost model barely marked errors on held-out neuron
+    explanations. Ten independent models mark them better, at about four times the
+    compute. {link}
+- section: Does independent knowledge uncertainty mark errors better?
+  text: >-
+    We found the independent estimate raised Brier across its terciles from 0.119 to
+    0.199 on held-out attempts, against 0.148 to 0.180 for the virtual one, and Spearman
+    with squared error from 0.151 to 0.363.
+  media: [uncertainty]
+- section: What does the independent ensemble cost?
+  text: >-
+    The independent ensemble cost a median of 44.1 seconds per fold on held-out units,
+    against 12.2 for the virtual one. A fold of ten regularised models is 3.6 times one
+    virtual model.
+- section: Does weighting the sweep ranking by uncertainty help?
+  text: >-
+    Weighting the sweep ranking by knowledge uncertainty sent experiments to less certain
+    poles. It lowered the top decile's pass rate from 0.491 to 0.467 and AUC from 0.736
+    to 0.721.
+- section: Conclusion
+  text: >-
+    Independent ensembles sharpen the estimate of which predictions are wrong, but
+    weighting a ranking by uncertainty did not improve the choice of experiments. {link}
