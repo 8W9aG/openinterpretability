@@ -31,7 +31,6 @@ from scripts.copy_bonus_nonlinear_mlp import (  # noqa: F401 - re-exported for c
 )
 from scripts.copy_bonus_stats import TokenStats
 
-NL_OBJECTIVES = ("missed_copy", "shifted_nll")
 LOCAL_WINDOW_LEN = 16
 BONUS_SCALE_MULTIPLIERS = (0.25, 0.5, 0.75, 1.0, 1.5, 2.0)
 
