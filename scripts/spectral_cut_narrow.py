@@ -245,6 +245,23 @@ def done_edits(lines: list[dict]) -> set[str]:
     return {row["condition"] for row in lines if row["table"] == "summary"}
 
 
+def remaining(lines: list[dict], only: tuple[str, ...] = ()) -> list[Edit]:
+    """The edits that a sweep still has to run, in the order of :func:`plan`.
+
+    Args:
+        lines: The rows of the results file so far.
+        only: The names of the edits to run, or every edit when empty.
+
+    Raises:
+        ValueError: ``only`` holds a name that the plan does not.
+    """
+    unknown = set(only) - {edit.name for edit in plan()}
+    if unknown:
+        raise ValueError(f"not in the plan: {sorted(unknown)}")
+    done = done_edits(lines)
+    return [e for e in plan() if e.name not in done and (not only or e.name in only)]
+
+
 def fine_tuned(
     base_name: str, seed: int, device: str, cache: Path, started: float
 ) -> dict:  # pragma: no cover - trains a model
@@ -292,9 +309,10 @@ def fine_tuned(
 @click.option("--device", default="mps", show_default=True)
 @click.option("--seed", default=0, show_default=True)
 @click.option("--train-only", is_flag=True, help="Write the fine-tuned weights and stop.")
+@click.option("--only", multiple=True, help="Run only this edit, such as fine_tune. Repeatable.")
 @click.option("--limit", type=int, default=None, help="Only the first N poles: a timing test.")
 def main(base_name: str, wiki_dir: Path, corpus: str, cache: Path, out: Path, device: str,
-         seed: int, train_only: bool, limit: int | None) -> None:  # pragma: no cover  # fmt: skip
+         seed: int, train_only: bool, only: tuple[str, ...], limit: int | None) -> None:  # pragma: no cover  # fmt: skip
     """Fine-tune the base model on SST-2, then measure every edit of the weight change.
 
     Args:
@@ -306,6 +324,7 @@ def main(base_name: str, wiki_dir: Path, corpus: str, cache: Path, out: Path, de
         device: The device of the models.
         seed: The training seed.
         train_only: Stop after training.
+        only: The names of the edits to run, or every edit when empty.
         limit: Read only this many poles, or every pole when None.
     """
     import spectral_cut_keep as keep
@@ -373,7 +392,7 @@ def main(base_name: str, wiki_dir: Path, corpus: str, cache: Path, out: Path, de
 
     apply_edit(model, base, Edit("fine_tune"), delta, factors)
     tuned_logp = keep.batched_log_probs(model, kl_batch)
-    todo = [edit for edit in plan() if edit.name not in done_edits(lines)]
+    todo = remaining(lines, only)
     for i, edit in enumerate(todo, 1):
         norm = apply_edit(model, base, edit, delta, factors)["change_norm"]
         fields = {"model": base_name, "condition": edit.name, "seed": seed}

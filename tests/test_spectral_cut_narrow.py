@@ -153,3 +153,17 @@ def test_sst2_accuracy_reads_each_prompt_at_its_own_last_token():
     tokenizer = SimpleNamespace(encode=lambda text, add_special_tokens: words[text])
     pairs = [("a", "positive"), ("b", "positive"), ("c", "negative"), ("a", "negative")]
     assert scn.sst2_accuracy(Toy(), tokenizer, pairs) == {"sst2_correct": 3, "sst2_items": 4}
+
+
+def test_remaining_skips_done_edits_and_keeps_only_the_named_ones():
+    """A sweep runs what is left, and ``--only`` narrows it."""
+    done = [{"table": "summary", "condition": "fine_tune"}]
+    assert [e.name for e in scn.remaining(done)] == [e.name for e in scn.plan()[1:]]
+    assert [e.name for e in scn.remaining([], ("bulk", "fine_tune"))] == ["fine_tune", "bulk"]
+    assert scn.remaining(done, ("fine_tune",)) == []
+
+
+def test_remaining_refuses_an_unknown_edit():
+    """A misspelt edit stops the sweep, because it would otherwise run nothing."""
+    with pytest.raises(ValueError, match="finetune"):
+        scn.remaining([], ("finetune",))
