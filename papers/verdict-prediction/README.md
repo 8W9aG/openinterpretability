@@ -351,3 +351,9 @@ The oracle loop needs `bash`, which splits `$spec` and `$A` into words. The cost
 | Attempts on targets that never passed | 19 |
 | Failed attempts before a target's pass | 17 |
 | Targets that passed at attempt 1, 2, 3 and 5 | 6, 7, 3 and 1 |
+
+## Addenda
+
+### 2027-01-01
+
+Independent CatBoost ensembles mark the verdict predictor's errors better than its virtual ensemble ([independent-verdict-ensembles](../independent-verdict-ensembles/README.md), #8225). On the same 4,400 kept attempts, the independent knowledge uncertainty raised Brier across its terciles from 0.119 to 0.199 on held-out units, against 0.148 to 0.180 for the virtual one. Its Spearman correlation with squared error rose from 0.151 to 0.363 on held-out units and from 0.273 to 0.397 on the newest 20%. The independent ensemble cost a median of 44.1 seconds per fold against 12.2 for the virtual one. Weighting the sweep ranking of pythia-70m and GPT-2 by this uncertainty sent experiments to less certain poles, but lowered the top decile's held-out pass rate from 0.491 to 0.467 and AUC from 0.736 to 0.721.

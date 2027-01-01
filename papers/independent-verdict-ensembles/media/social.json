@@ -1,0 +1,17 @@
+{
+ "source": "media/uncertainty.svg",
+ "sha256": "1cc7f0c3a5f916caa3e7093c5db383c2052194bbfdaf32ccaa4fe59dfc7b9340",
+ "files": [
+  "social.mp4",
+  "social.png"
+ ],
+ "figures": {
+  "uncertainty": {
+   "sha256": "1cc7f0c3a5f916caa3e7093c5db383c2052194bbfdaf32ccaa4fe59dfc7b9340",
+   "files": [
+    "social-uncertainty.mp4",
+    "social-uncertainty.png"
+   ]
+  }
+ }
+}

@@ -24,7 +24,7 @@ from pathlib import Path
 import click
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from verdict_calibration import ece, merged, venn_abers  # noqa: E402
+from verdict_calibration import ece, merged, regularised_model, venn_abers  # noqa: E402
 
 SWEEP = (
     "max_activation",
@@ -185,18 +185,7 @@ def model_of(threads: int):
     Returns:
         The unfitted model.
     """
-    from catboost import CatBoostClassifier
-
-    return CatBoostClassifier(
-        iterations=300,
-        depth=5,
-        learning_rate=0.05,
-        random_strength=8.0,
-        l2_leaf_reg=3.0,
-        random_seed=SEED,
-        thread_count=threads,
-        verbose=False,
-    )
+    return regularised_model(SEED, threads)
 
 
 def _training_frame(frame):
@@ -392,13 +381,19 @@ def rank(poles, labelled, threads: int) -> list[dict]:
 @click.option(
     "--ranking", type=click.Path(path_type=Path), required=True, help="Each pole's chance."
 )
+@click.option(
+    "--weight-knowledge",
+    is_flag=True,
+    help="Test knowledge-uncertainty weighting on held-out units (#8225).",
+)
 @click.option("--threads", default=4, show_default=True)
-def main(
+def main(  # long-function: three feature sets and the ranking
     sweeps: tuple[Path, ...],
     rows: Path,
     draws: tuple[Path, ...],
     out: Path,
     ranking: Path,
+    weight_knowledge: bool,
     threads: int,
 ) -> None:
     """Score the sweep's features on held-out units, and rank every pole.
@@ -410,6 +405,7 @@ def main(
         draws: Optional draw/stop directories whose dead/default-on poles join as negative labels.
         out: The scores.
         ranking: The ranking, one JSON row per pole and family.
+        weight_knowledge: Whether to test knowledge-uncertainty weighting on held-out units.
         threads: CatBoost's threads.
     """
     poles, labelled = load(sweeps, rows, draws)
@@ -429,10 +425,27 @@ def main(
         scores = held_out(labelled, kind, threads)
         if kind == "sweep":
             result["deciles"] = deciles(labelled, scores["chance"])
+            if weight_knowledge:
+                from sweep_weight import knowledge_of, weight_results
+
+                knowledge = knowledge_of(labelled, threads)
+                result["weighting"] = weight_results(labelled, scores["chance"], knowledge)
         result["scores"][kind] = {k: v for k, v in scores.items() if k != "chance"}
         click.echo(
             f"{kind}: AUC {scores['auc']:.3f}, Brier {scores['brier']:.4f}, ECE {scores['ece']:.4f}"
         )
+        if kind == "sweep" and weight_knowledge:
+            click.echo(
+                "  knowledge median "
+                f"{result['weighting']['knowledge']['median']:.4f}, "
+                f"max {result['weighting']['knowledge']['max']:.4f}"
+            )
+            for row in result["weighting"]["scores"]:
+                click.echo(
+                    f"  weight {row['mode']} {row['strength']}: AUC {row['auc']:.3f}, "
+                    f"top-decile rate {row['top_decile_rate']:.3f}, "
+                    f"top-decile knowledge {row['top_decile_knowledge']:.4f}"
+                )
     ranked = rank(poles, labelled, threads)
     with ranking.open("w", encoding="utf-8") as fh:
         for row in ranked:

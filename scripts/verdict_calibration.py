@@ -5,7 +5,9 @@ calibration over time. This script tests three fixes, at the maintainer's reques
 
 - **Epistemic uncertainty.** CatBoost's virtual ensembles (``posterior_sampling``) give
   each experiment 10 predictions. Their knowledge uncertainty is the mutual information:
-  the entropy of the mean prediction less the mean of the members' entropies.
+  the entropy of the mean prediction less the mean of the members' entropies. An
+  independent ensemble of 10 regularised CatBoost models, with different seeds, gives the
+  same measure at a higher cost (#8225).
 - **Venn–ABERS calibration.** An inductive Venn–ABERS predictor fits isotonic regression
   on a held-out calibration fold twice. One fit labels the test point 0, and the other 1. The
   two fits give ``[p0, p1]``, and the merged probability is ``p1 / (1 - p0 + p1)``.
@@ -23,7 +25,9 @@ from __future__ import annotations
 
 import json
 import math
+import statistics
 import sys
+import time
 from pathlib import Path
 
 import click
@@ -31,7 +35,7 @@ import click
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from verdict_predict import CATEGORIES, SEED, load, numeric_columns, splits  # noqa: E402
 
-MEMBERS = 10  # virtual ensemble members
+MEMBERS = 10  # members of the virtual and independent ensembles
 BINS = 10  # bins of the expected calibration error and the coverage check
 
 
@@ -50,6 +54,84 @@ def entropy(p: float) -> float:
     if p <= 0 or p >= 1:
         return 0.0
     return -p * math.log(p) - (1 - p) * math.log(1 - p)
+
+
+def ensemble_summary(members: list[float]) -> dict[str, float]:
+    """The mean, spread and knowledge uncertainty of ensemble member chances.
+
+    The spread is the population variance of the members. The knowledge uncertainty is the
+    mutual information: the entropy of the mean less the mean of the members' entropies.
+
+    Args:
+        members: One predicted chance for each member.
+
+    Returns:
+        The ``mean``, ``spread`` and ``knowledge`` of the ensemble.
+
+    >>> summary = ensemble_summary([0.2, 0.4])
+    >>> round(summary["mean"], 3), round(summary["spread"], 3), round(summary["knowledge"], 4)
+    (0.3, 0.01, 0.0242)
+    """
+    mean = sum(members) / len(members)
+    spread = sum((q - mean) ** 2 for q in members) / len(members)
+    knowledge = entropy(mean) - sum(map(entropy, members)) / len(members)
+    return {"mean": mean, "spread": spread, "knowledge": knowledge}
+
+
+def brier_by_tercile(
+    rows: list[dict], uncertainty: str, probability: str = "venn_abers"
+) -> list[float]:
+    """The Brier score in each tercile of an uncertainty field, least to most.
+
+    Args:
+        rows: The held-out rows.
+        uncertainty: The row field that orders the terciles.
+        probability: The row field that gives the probability.
+
+    Returns:
+        Three Brier scores, from the lowest to the highest uncertainty tercile.
+
+    >>> rows = [
+    ...     {"u": 0.0, "p": 0.1, "y": 0},
+    ...     {"u": 0.1, "p": 0.2, "y": 0},
+    ...     {"u": 0.2, "p": 0.9, "y": 1},
+    ...     {"u": 0.3, "p": 0.8, "y": 1},
+    ...     {"u": 0.4, "p": 0.7, "y": 1},
+    ...     {"u": 0.5, "p": 0.6, "y": 1},
+    ... ]
+    >>> [round(x, 3) for x in brier_by_tercile(rows, "u", "p")]
+    [0.025, 0.025, 0.125]
+    """
+    by = sorted(rows, key=lambda r: r[uncertainty])
+    third = len(by) // 3
+    return [
+        sum((r["y"] - r[probability]) ** 2 for r in part) / len(part)
+        for part in (by[:third], by[third : 2 * third], by[2 * third :])
+    ]
+
+
+def regularised_model(seed: int, threads: int):
+    """A regularised CatBoost classifier, as #3960's tuning chose.
+
+    Args:
+        seed: The model's random seed.
+        threads: CatBoost's threads.
+
+    Returns:
+        The unfitted classifier.
+    """
+    from catboost import CatBoostClassifier
+
+    return CatBoostClassifier(
+        iterations=300,
+        depth=5,
+        learning_rate=0.05,
+        random_strength=8.0,
+        l2_leaf_reg=3.0,
+        random_seed=seed,
+        thread_count=threads,
+        verbose=False,
+    )
 
 
 def venn_abers(cal_scores, cal_labels, scores) -> list[tuple[float, float]]:
@@ -155,8 +237,31 @@ def ece(y, p, bins: int = BINS) -> float:
     return total / len(order)
 
 
+def independent_members(fit_pool, test_pool, threads: int) -> list[list[float]]:
+    """Each independent member's predicted chance for every test row.
+
+    Args:
+        fit_pool: The CatBoost pool of the fit rows.
+        test_pool: The CatBoost pool of the test rows.
+        threads: CatBoost's threads.
+
+    Returns:
+        One list of chances for each member, in seed order.
+    """
+    out = []
+    for k in range(MEMBERS):
+        # Different seeds make the models independent draws, unlike one model's virtual members.
+        model = regularised_model(SEED + 1 + k, threads)
+        model.fit(fit_pool)
+        out.append(model.predict_proba(test_pool)[:, 1].tolist())
+    return out
+
+
 def fit_fold(frame, train, test, threads: int):  # long-function: one fold, step by step
     """Fit on 80% of ``train``'s units, calibrate on the rest, and predict ``test``.
+
+    The virtual ensemble comes from one CatBoost model with posterior sampling. The
+    independent ensemble fits 10 regularised CatBoost models with different seeds.
 
     Args:
         frame: The rows.
@@ -165,8 +270,9 @@ def fit_fold(frame, train, test, threads: int):  # long-function: one fold, step
         threads: CatBoost's threads.
 
     Returns:
-        One dict for each test row: the raw score, the ensemble's mean, spread and
-        knowledge uncertainty, the Venn–ABERS interval and probability, and the Beta.
+        ``(rows, seconds)``: one dict for each test row, with the raw score, both
+        ensembles' mean, spread and knowledge uncertainty, the Venn–ABERS interval and
+        probability, and the Beta. ``seconds`` gives each ensemble's fit and predict time.
     """
     import numpy as np
 
@@ -189,6 +295,8 @@ def fit_fold(frame, train, test, threads: int):  # long-function: one fold, step
         """
         return Pool(x.iloc[rows], y.iloc[rows] if labelled else None, cat_features=list(CATEGORIES))
 
+    fit_pool, test_pool = pool(fit_rows), pool(test, False)
+    started = time.perf_counter()
     model = CatBoostClassifier(
         iterations=600,
         depth=6,
@@ -198,32 +306,40 @@ def fit_fold(frame, train, test, threads: int):  # long-function: one fold, step
         posterior_sampling=True,
         verbose=False,
     )
-    model.fit(pool(fit_rows))
+    model.fit(fit_pool)
     cal_scores = model.predict_proba(pool(cal_rows))[:, 1]
-    raw = model.predict_proba(pool(test, False))[:, 1]
+    raw = model.predict_proba(test_pool)[:, 1]
     logits = np.asarray(
         model.virtual_ensembles_predict(
-            pool(test, False), prediction_type="VirtEnsembles", virtual_ensembles_count=MEMBERS
+            test_pool, prediction_type="VirtEnsembles", virtual_ensembles_count=MEMBERS
         )
     )[:, :, 0]
     members = 1 / (1 + np.exp(-logits))
+    virtual_seconds = time.perf_counter() - started
+
+    started = time.perf_counter()
+    independent = independent_members(fit_pool, test_pool, threads)
+    independent_seconds = time.perf_counter() - started
+
     intervals = venn_abers(cal_scores, y.iloc[cal_rows].tolist(), raw.tolist())
     out = []
     for k, row in enumerate(test):
-        ps = members[k].tolist()
-        mean = sum(ps) / len(ps)
-        spread = sum((q - mean) ** 2 for q in ps) / len(ps)
+        virtual = ensemble_summary(members[k].tolist())
+        separate = ensemble_summary([float(chances[k]) for chances in independent])
         p0, p1 = intervals[k]
         p = merged(p0, p1)
-        a, b = beta_of(p, ((p1 - p0) / 4) ** 2 + spread)
+        a, b = beta_of(p, ((p1 - p0) / 4) ** 2 + virtual["spread"])
         out.append(
             {
                 "row": int(row),
                 "y": int(y.iloc[row]),
                 "raw": float(raw[k]),
-                "ensemble": mean,
-                "spread": spread,
-                "knowledge": entropy(mean) - sum(map(entropy, ps)) / len(ps),
+                "ensemble": virtual["mean"],
+                "spread": virtual["spread"],
+                "knowledge": virtual["knowledge"],
+                "independent_ensemble": separate["mean"],
+                "independent_spread": separate["spread"],
+                "independent_knowledge": separate["knowledge"],
                 "p0": p0,
                 "p1": p1,
                 "venn_abers": p,
@@ -231,7 +347,7 @@ def fit_fold(frame, train, test, threads: int):  # long-function: one fold, step
                 "beta": b,
             }
         )
-    return out
+    return out, {"virtual_seconds": virtual_seconds, "independent_seconds": independent_seconds}
 
 
 def report(rows: list[dict]) -> dict:  # long-function: one report, a block per score
@@ -241,8 +357,8 @@ def report(rows: list[dict]) -> dict:  # long-function: one report, a block per 
         rows: ``fit_fold``'s rows.
 
     Returns:
-        The scores of each probability, the error by uncertainty tercile, and the Beta's
-        coverage in bins.
+        The scores of each probability, the error by each uncertainty and its terciles,
+        and the Beta's coverage in bins.
     """
     from scipy.stats import beta as beta_dist
     from scipy.stats import spearmanr
@@ -259,14 +375,11 @@ def report(rows: list[dict]) -> dict:  # long-function: one report, a block per 
         }
     errors = [(r["y"] - r["venn_abers"]) ** 2 for r in rows]
     out["uncertainty_vs_error"] = {
-        key: spearmanr([r[key] for r in rows], errors).statistic for key in ("knowledge", "spread")
+        key: spearmanr([r[key] for r in rows], errors).statistic
+        for key in ("knowledge", "independent_knowledge", "spread", "independent_spread")
     } | {"width": spearmanr([r["p1"] - r["p0"] for r in rows], errors).statistic}
-    by = sorted(rows, key=lambda r: r["knowledge"])
-    third = len(by) // 3
-    out["brier_by_knowledge_tercile"] = [
-        sum((r["y"] - r["venn_abers"]) ** 2 for r in part) / len(part)
-        for part in (by[:third], by[third : 2 * third], by[2 * third :])
-    ]
+    out["brier_by_knowledge_tercile"] = brier_by_tercile(rows, "knowledge")
+    out["brier_by_independent_knowledge_tercile"] = brier_by_tercile(rows, "independent_knowledge")
     covered = []  # does each bin's observed rate fall in its mean Beta's 80% interval?
     by = sorted(rows, key=lambda r: r["venn_abers"])
     size = max(1, len(by) // BINS)
@@ -295,7 +408,12 @@ def report(rows: list[dict]) -> dict:  # long-function: one report, a block per 
 @click.option("--out", type=click.Path(path_type=Path), required=True, help="The scores, as JSON.")
 @click.option("--predictions", type=click.Path(path_type=Path), help="Each held-out row, as JSONL.")
 @click.option("--threads", default=4, show_default=True)
-def main(rows: Path, out: Path, predictions: Path | None, threads: int) -> None:
+def main(  # long-function: both splits and their reports
+    rows: Path,
+    out: Path,
+    predictions: Path | None,
+    threads: int,
+) -> None:
     """Score raw, ensemble and Venn–ABERS probabilities on the unit and time splits.
 
     \f
@@ -310,12 +428,13 @@ def main(rows: Path, out: Path, predictions: Path | None, threads: int) -> None:
     every = splits(frame)
     result = {}
     for split in ("unit", "time"):
-        held = [
-            r
-            for train, test in every[split]
-            for r in fit_fold(frame, list(train), list(test), threads)
-        ]
+        held, seconds = [], []
+        for train, test in every[split]:
+            rows, timing = fit_fold(frame, list(train), list(test), threads)
+            held += rows
+            seconds.append(timing)
         result[split] = report(held)
+        result[split]["fold_seconds"] = seconds
         s = result[split]["scores"]
         click.echo(
             f"{split}: "
@@ -327,7 +446,18 @@ def main(rows: Path, out: Path, predictions: Path | None, threads: int) -> None:
         click.echo(
             f"  uncertainty vs squared error (Spearman): {result[split]['uncertainty_vs_error']}"
         )
-        click.echo(f"  Brier by knowledge tercile: {result[split]['brier_by_knowledge_tercile']}")
+        click.echo(
+            f"  Brier by knowledge tercile, virtual: {result[split]['brier_by_knowledge_tercile']}"
+        )
+        click.echo(
+            f"  Brier by knowledge tercile, independent: "
+            f"{result[split]['brier_by_independent_knowledge_tercile']}"
+        )
+        click.echo(
+            "  seconds per fold (median): "
+            f"virtual {statistics.median(t['virtual_seconds'] for t in seconds):.1f}, "
+            f"independent {statistics.median(t['independent_seconds'] for t in seconds):.1f}"
+        )
         inside = sum(b["inside"] for b in result[split]["beta_bins"])
         bins = len(result[split]["beta_bins"])
         click.echo(f"  Beta 80% intervals that hold their bin's rate: {inside} of {bins}")

@@ -75,6 +75,7 @@ import figures_toy_superposition
 import figures_traffic_map
 import figures_traffic_size
 import figures_transfer
+import figures_uncertainty_ensembles
 import figures_unseen_types
 import figures_verdict
 import figures_verdict_reliability
@@ -323,6 +324,9 @@ def build_all() -> dict[str, str]:  # long-function: one entry for each paper
             _rows("wrapper-prune"), _rows("wrapper-prune", "results-l1-n671.jsonl")
         ),
         "what-predicts-verification": figures_verify.build(_rows("what-predicts-verification")),
+        "independent-verdict-ensembles": figures_uncertainty_ensembles.build(
+            _rows("independent-verdict-ensembles")
+        ),
         "verdict-prediction": figures_verdict.build(_rows("verdict-prediction")),
         "verdict-reliability": figures_verdict_reliability.build(_rows("verdict-reliability")),
         "sequential-tuning": {
