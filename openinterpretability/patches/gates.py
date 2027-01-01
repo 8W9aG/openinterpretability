@@ -74,7 +74,7 @@ def _score(function: dict, values: dict[str, torch.Tensor], load: Load) -> torch
     """
     kind = function["kind"]
     if kind == "token_match":
-        tokens = values["hook_tokens"]
+        tokens = _recorded(values, "hook_tokens")
         return torch.isin(tokens, _like(function["tokens"], tokens)).float()
     if kind == "attention_score":
         return _attention(function, values)
@@ -125,7 +125,7 @@ def _attention(function: dict, values: dict[str, torch.Tensor]) -> torch.Tensor:
         function: Attention gate spec with ``heads`` and ``key_tokens``.
         values: Recorded token ids and attention patterns from the forward pass.
     """
-    tokens = values["hook_tokens"]
+    tokens = _recorded(values, "hook_tokens")
     keys = torch.isin(tokens, _like(function["key_tokens"], tokens))
     scores = []
     for layer, head in function["heads"]:
