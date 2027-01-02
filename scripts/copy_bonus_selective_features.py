@@ -212,6 +212,7 @@ def collect_corpus_split_selective(  # pragma: no cover - full model MPS run
     all_scope: list[torch.Tensor] = []
     stats_out: list[TokenStats] = []
     sel_out: list[SelectivePosition] = []
+    # Skip eager attention on train splits that only need scope features.
     for start in range(0, len(windows), CORPUS_BATCH_SIZE):
         batch = windows[start : start + CORPUS_BATCH_SIZE]
         ids_cpu = torch.tensor(batch, dtype=torch.long)

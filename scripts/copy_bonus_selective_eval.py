@@ -229,6 +229,7 @@ def eval_selective_kl(
         else [float(b) for b in bonuses]
     )
     total = 0.0
+    # Compute exact KL from non-prefix mass plus shifted per-token prefix weights.
     for pos, b in zip(kl_positions, b_list, strict=True):
         if b == 0.0:
             continue
@@ -292,6 +293,7 @@ def summarize_benchmark_bits(
         Dictionary of overall, copyable, and non-copyable counts.
     """
     overall = paired_counts(base_bits, new_bits)
+    # Separate copyable and non-copyable flips to expose prose error trade-offs.
     cp_base = subset_bits(base_bits, copy_flags)
     cp_new = subset_bits(new_bits, copy_flags)
     nc_flags = [not c for c in copy_flags]

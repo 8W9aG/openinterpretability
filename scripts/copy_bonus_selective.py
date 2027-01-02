@@ -123,7 +123,7 @@ def write_selective_evaluations(  # long-function: writes all study result table
         kl_gate_probs: ``dist_scope`` soft-gate probabilities on corpus KL positions.
         file: Open output JSONL file handle.
     """
-    # 1. Scale sweep across all mechanisms (and corpus-val NLL).
+    # Evaluate the full bonus-scale sweep across all mechanisms and corpus-val NLL.
     for mech in MECHANISMS:
         for scale in SCALE_GRID:
             b = scale * bonus
@@ -145,7 +145,7 @@ def write_selective_evaluations(  # long-function: writes all study result table
                         **counts,
                     },
                 )
-        # 2. Corpus-calibrated scale (strictly from corpus-val shifted NLL).
+        # Select corpus-calibrated scale strictly from corpus-val shifted NLL.
         best_scale, best_nll, val_net = calibrate_mechanism_scale(val_sel, mech, bonus)
         eff_b = best_scale * bonus
         kl_cal = eval_selective_kl(kl_positions, mech, eff_b)
@@ -171,7 +171,7 @@ def write_selective_evaluations(  # long-function: writes all study result table
             f"KL={kl_cal:.4f}"
         )
 
-    # 3. Soft dist_scope gate paired with each token-selective mechanism at b_0 and calibrated b*.
+    # Pair the soft dist_scope gate with each mechanism at b_0 and calibrated b*.
     for mech in GATED_MECHANISMS:
         cal_scale, _, _ = calibrate_mechanism_scale(val_sel, mech, bonus)
         for tag, scale in (("fixed_b0", 1.0), ("calibrated", cal_scale)):
@@ -197,7 +197,7 @@ def write_selective_evaluations(  # long-function: writes all study result table
                     },
                 )
 
-    # 4. Random 4-head null across greedy benchmarks and corpus KL at b_0 and 2.00x / 4.00x b_0.
+    # Compute the 20-seed random 4-head null on greedy benchmarks and corpus KL.
     for scale in (1.00, 2.00, 4.00):
         b = scale * bonus
         kl_draws = [
@@ -228,7 +228,7 @@ def write_selective_evaluations(  # long-function: writes all study result table
                 },
             )
 
-    # 5. Uniform oracle vs single-token target oracle across scales on greedy benchmarks.
+    # Record uniform oracle and single-token target oracle trajectories across scales.
     for oracle_kind in ("uniform", "token"):
         for scale in SCALE_GRID:
             b = scale * bonus
@@ -277,6 +277,7 @@ def run_model_selective(  # long-function: orchestrates one model end to end
     tok = runner.tokenizer
     cfg = runner.model.config
     n_heads = int(cfg.num_attention_heads)
+    # Discover induction heads strictly on corpus-train to prevent benchmark leakage.
     click.echo(f"[{model_name}] discovering induction heads on corpus-train (b0={bonus:.4f})...")
     train_win, val_win, dropped = _slice_corpus_windows(tok, corpus_texts, all_contexts)
     ranked_heads, repeat_positions = discover_induction_heads(runner, train_win)
@@ -387,6 +388,7 @@ def main(  # pragma: no cover - CLI entrypoint
         "arc-easy": ("choice", read_items(ARC_EASY)),
         "wikitext-fresh": ("greedy", load_wikitext()),
     }
+    # Pass all benchmark contexts so corpus splitting filters any substring overlap.
     all_contexts = [q.context for _, items in benchmarks.values() for q in items]
     corpus_texts, _, _, _ = read_corpus(corpus)
     out.parent.mkdir(parents=True, exist_ok=True)

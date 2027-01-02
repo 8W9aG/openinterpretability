@@ -85,6 +85,7 @@ def selective_tradeoff(rows: list[dict]) -> Figure:  # long-function: 3x2 grid +
     panel_h = 172
     bot_y = top_y + panel_h + 44
     n_arms = len(TRADEOFF_ARMS)
+    # Pair ungated and gated KL bars above the 20-seed random-head null panels.
     for col, (model, mlabel) in enumerate(MODEL_LABELS):
         ora = _find(
             rows,
@@ -210,6 +211,7 @@ def induction_and_recency(rows: list[dict]) -> Figure:  # long-function: 3x2 KL 
     bot_y = top_y + top_h + 46
     bot_h = 112
     n_kl = len(KL_ARMS)
+    # Pair ungated and gated KL bars above the 20-seed random-head null panels.
     for col, (model, mlabel) in enumerate(MODEL_LABELS):
         kp = Panel(
             fig,
@@ -334,6 +336,7 @@ def scale_trajectory(rows: list[dict]) -> Figure:  # long-function: animated 3-p
             "end",
         )
 
+    # Pair ungated and gated KL bars above the 20-seed random-head null panels.
     for col, (model, mlabel) in enumerate(MODEL_LABELS):
         panel = Panel(
             fig,

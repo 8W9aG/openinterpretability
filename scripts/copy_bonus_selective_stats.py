@@ -123,6 +123,7 @@ def build_mechanism_weights(
     n_tok = len(prefix_logits)
     lead_idx = max(range(n_tok), key=lambda i: (prefix_logits[i], -i))
     lead_w = tuple(1.0 if i == lead_idx else 0.0 for i in range(n_tok))
+    # Normalise induction weights only when at least one prefix token receives mass.
     top4_max = max(ind_top4) if ind_top4 else 0.0
     if top4_max > 0.0:
         ind_norm = tuple(val / top4_max for val in ind_top4)
