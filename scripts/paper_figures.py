@@ -22,6 +22,7 @@ import figures_copy_bonus_benefit
 import figures_copy_bonus_confirm
 import figures_copy_bonus_gate
 import figures_copy_bonus_nonlinear
+import figures_copy_bonus_pointer
 import figures_copy_bonus_selective
 import figures_copy_first_unit
 import figures_copy_heads
@@ -229,6 +230,9 @@ def build_all() -> dict[str, str]:  # long-function: one entry for each paper
         ),
         "token-selective-copy-bonus": figures_copy_bonus_selective.build(
             _rows("token-selective-copy-bonus")
+        ),
+        "pointer-head-copy-bonus": figures_copy_bonus_pointer.build(
+            _rows("pointer-head-copy-bonus")
         ),
         "fisher-keep": figures_fisher_keep.build(
             _rows("fisher-keep"),

@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 424" width="760" height="424" role="img">
+<title>Animated three-panel chart (Pythia-70m, GPT-2, Qwen2.5-0.5B) stepping through six measured inference-time strength multipliers from 0.25x to 2.00x. Across all 36 evaluated strength settings, both Sentinel dual and Logit dual remain at or below zero on fresh WikiText-2, never approaching the +4 target.</title>
+<style>:root{--surface:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#6b6a66;--neutral:#8a8985;--wash:#d9d8d2;--grid:#e8e7e2;--axis:#bdbcb5;--c1:#2a78d6;--c2:#eb6834;--c3:#1baf7a}@media (prefers-color-scheme: dark){:root{--surface:#1a1a19;--ink:#f0efec;--ink2:#c3c2b7;--muted:#a3a299;--neutral:#8f8e86;--wash:#3f3f3b;--grid:#2c2c2a;--axis:#55554f;--c1:#3987e5;--c2:#d95926;--c3:#199e70}}
+.bg{fill:var(--surface)}
+text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;fill:var(--ink2);font-size:12px}
+.title{fill:var(--ink);font-size:17px;font-weight:600}
+.sub{font-size:13px}
+.head{fill:var(--ink);font-size:13px;font-weight:600}
+.ink{fill:var(--ink)}
+.small{fill:var(--muted);font-size:11px}
+.grid{stroke:var(--grid);stroke-width:1}
+.axis{stroke:var(--axis);stroke-width:1}
+.dip{stroke:var(--neutral);stroke-width:1}
+.curve{fill:none;stroke:var(--ink);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.line{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.range{stroke-width:2;stroke-linecap:round}
+.ring{stroke:var(--surface);stroke-width:2}
+.open{fill:var(--surface);stroke-width:2}
+.soft{opacity:.25}
+.ridge path{vector-effect:non-scaling-stroke}
+@media (prefers-reduced-motion: reduce){*{animation:none!important}}
+.bg2{fill:var(--surface)}
+.mesh{fill:none;stroke:var(--surface);stroke-width:.7;stroke-opacity:.8}
+.contour{stroke:var(--ink);stroke-width:2;stroke-linecap:round}
+.dipfloor{stroke:var(--ink);stroke-width:1.4;stroke-opacity:.75}
+.fc1{fill:var(--c1)}.fc2{fill:var(--c2)}.fc3{fill:var(--c3)}
+.fneutral{fill:var(--neutral)}.fwash{fill:var(--wash)}
+.sc1{stroke:var(--c1)}.sc2{stroke:var(--c2)}.sc3{stroke:var(--c3)}
+.sneutral{stroke:var(--neutral)}.swash{stroke:var(--wash)}
+.dash{stroke-dasharray:6 4}.dot{stroke-dasharray:2 4}.open{fill:none;stroke-width:1.6}.thin{stroke-width:1;opacity:.55}.bold{stroke-width:2.2}@keyframes st0{0%{opacity:0}0.0%{opacity:1}16.0%{opacity:0}100%{opacity:0}}.st0{animation:st0 8s step-end infinite;opacity:0}@keyframes st1{0%{opacity:0}16.0%{opacity:1}32.0%{opacity:0}100%{opacity:0}}.st1{animation:st1 8s step-end infinite;opacity:0}@keyframes st2{0%{opacity:0}32.0%{opacity:1}48.0%{opacity:0}100%{opacity:0}}.st2{animation:st2 8s step-end infinite;opacity:0}@keyframes st3{0%{opacity:0}48.0%{opacity:1}64.0%{opacity:0}100%{opacity:0}}.st3{animation:st3 8s step-end infinite;opacity:0}@keyframes st4{0%{opacity:0}64.0%{opacity:1}80.0%{opacity:0}100%{opacity:0}}.st4{animation:st4 8s step-end infinite;opacity:0}@keyframes st5{0%{opacity:0}80.0%{opacity:1}100%{opacity:1}}.st5{animation:st5 8s step-end infinite;opacity:1}@keyframes p0s0{0.0%{transform:translate(71.9px,204.2px)}16.0%{transform:translate(96.7px,215.4px)}32.0%{transform:translate(121.4px,215.4px)}48.0%{transform:translate(146.1px,215.4px)}64.0%{transform:translate(195.7px,215.4px)}80.0%{transform:translate(245.2px,204.2px)}100%{transform:translate(245.2px,204.2px)}}.p0s0{animation:p0s0 8s step-end infinite;transform:translate(245.2px,204.2px)}@keyframes p0s1{0.0%{transform:translate(71.9px,193.1px)}16.0%{transform:translate(96.7px,193.1px)}32.0%{transform:translate(121.4px,193.1px)}48.0%{transform:translate(146.1px,193.1px)}64.0%{transform:translate(195.7px,193.1px)}80.0%{transform:translate(245.2px,193.1px)}100%{transform:translate(245.2px,193.1px)}}.p0s1{animation:p0s1 8s step-end infinite;transform:translate(245.2px,193.1px)}@keyframes p1s0{0.0%{transform:translate(291.9px,193.1px)}16.0%{transform:translate(316.6px,204.2px)}32.0%{transform:translate(341.4px,204.2px)}48.0%{transform:translate(366.1px,215.4px)}64.0%{transform:translate(415.6px,204.2px)}80.0%{transform:translate(465.1px,215.4px)}100%{transform:translate(465.1px,215.4px)}}.p1s0{animation:p1s0 8s step-end infinite;transform:translate(465.1px,215.4px)}@keyframes p1s1{0.0%{transform:translate(291.9px,193.1px)}16.0%{transform:translate(316.6px,226.6px)}32.0%{transform:translate(341.4px,248.9px)}48.0%{transform:translate(366.1px,260.1px)}64.0%{transform:translate(415.6px,260.1px)}80.0%{transform:translate(465.1px,293.6px)}100%{transform:translate(465.1px,293.6px)}}.p1s1{animation:p1s1 8s step-end infinite;transform:translate(465.1px,293.6px)}@keyframes p2s0{0.0%{transform:translate(511.9px,193.1px)}16.0%{transform:translate(536.6px,193.1px)}32.0%{transform:translate(561.4px,193.1px)}48.0%{transform:translate(586.1px,193.1px)}64.0%{transform:translate(635.6px,193.1px)}80.0%{transform:translate(685.1px,193.1px)}100%{transform:translate(685.1px,193.1px)}}.p2s0{animation:p2s0 8s step-end infinite;transform:translate(685.1px,193.1px)}@keyframes p2s1{0.0%{transform:translate(511.9px,193.1px)}16.0%{transform:translate(536.6px,193.1px)}32.0%{transform:translate(561.4px,193.1px)}48.0%{transform:translate(586.1px,193.1px)}64.0%{transform:translate(635.6px,193.1px)}80.0%{transform:translate(685.1px,193.1px)}100%{transform:translate(685.1px,193.1px)}}.p2s1{animation:p2s1 8s step-end infinite;transform:translate(685.1px,193.1px)}</style>
+<rect class="bg" width="760" height="424" rx="10"/>
+<text x="20.0" y="30.0" class="title">Strength sweeps keep fresh WikiText-2 at or below zero across both heads</text>
+<text x="20.0" y="50.0" class="sub">Fresh WikiText-2 net gain across 6 measured strengths (0.25x to 2.00x): Sentinel</text>
+<text x="20.0" y="68.0" class="sub">dual (bold) vs Logit dual (dashed) against +4 target (dotted).</text>
+<text x="700.0" y="112.0" class="small st0" text-anchor="end">Strength: 0.25×</text>
+<text x="700.0" y="112.0" class="small st1" text-anchor="end">Strength: 0.50×</text>
+<text x="700.0" y="112.0" class="small st2" text-anchor="end">Strength: 0.75×</text>
+<text x="700.0" y="112.0" class="small st3" text-anchor="end">Strength: 1.00×</text>
+<text x="700.0" y="112.0" class="small st4" text-anchor="end">Strength: 1.50×</text>
+<text x="700.0" y="112.0" class="small st5" text-anchor="end">Strength: 2.00×</text>
+<text x="62.0" y="118.0" class="head">Pythia-70m</text>
+<path class="grid" d="M96.7 126.0L96.7 316.0"/>
+<text x="96.7" y="331.0" class="small" text-anchor="middle">0.5x</text>
+<path class="grid" d="M146.1 126.0L146.1 316.0"/>
+<text x="146.1" y="331.0" class="small" text-anchor="middle">1.0x</text>
+<path class="grid" d="M195.7 126.0L195.7 316.0"/>
+<text x="195.7" y="331.0" class="small" text-anchor="middle">1.5x</text>
+<path class="grid" d="M245.2 126.0L245.2 316.0"/>
+<text x="245.2" y="331.0" class="small" text-anchor="middle">2.0x</text>
+<path class="grid" d="M62.0 304.8L260.0 304.8"/>
+<text x="54.0" y="308.8" class="small" text-anchor="end">-10</text>
+<path class="grid" d="M62.0 248.9L260.0 248.9"/>
+<text x="54.0" y="252.9" class="small" text-anchor="end">-5</text>
+<path class="line" d="M62.0 193.1L260.0 193.1"/>
+<text x="54.0" y="197.1" class="small" text-anchor="end">0</text>
+<path class="line sneutral dot" d="M62.0 148.4L260.0 148.4"/>
+<text x="54.0" y="152.4" class="small" text-anchor="end">+4</text>
+<path class="curve bold" d="M71.9 204.2L96.7 215.4L121.4 215.4L146.1 215.4L195.7 215.4L245.2 204.2"/>
+<path class="line sneutral dash" d="M71.9 193.1L96.7 193.1L121.4 193.1L146.1 193.1L195.7 193.1L245.2 193.1"/>
+<circle class="ink p0s0" cx="0.0" cy="0.0" r="4.4"/>
+<circle class="sneutral open p0s1" cx="0.0" cy="0.0" r="3.8"/>
+<text x="282.0" y="118.0" class="head">GPT-2</text>
+<path class="grid" d="M316.6 126.0L316.6 316.0"/>
+<text x="316.6" y="331.0" class="small" text-anchor="middle">0.5x</text>
+<path class="grid" d="M366.1 126.0L366.1 316.0"/>
+<text x="366.1" y="331.0" class="small" text-anchor="middle">1.0x</text>
+<path class="grid" d="M415.6 126.0L415.6 316.0"/>
+<text x="415.6" y="331.0" class="small" text-anchor="middle">1.5x</text>
+<path class="grid" d="M465.1 126.0L465.1 316.0"/>
+<text x="465.1" y="331.0" class="small" text-anchor="middle">2.0x</text>
+<path class="grid" d="M282.0 304.8L480.0 304.8"/>
+<path class="grid" d="M282.0 248.9L480.0 248.9"/>
+<path class="line" d="M282.0 193.1L480.0 193.1"/>
+<path class="line sneutral dot" d="M282.0 148.4L480.0 148.4"/>
+<path class="curve bold" d="M291.9 193.1L316.6 204.2L341.4 204.2L366.1 215.4L415.6 204.2L465.1 215.4"/>
+<path class="line sneutral dash" d="M291.9 193.1L316.6 226.6L341.4 248.9L366.1 260.1L415.6 260.1L465.1 293.6"/>
+<circle class="ink p1s0" cx="0.0" cy="0.0" r="4.4"/>
+<circle class="sneutral open p1s1" cx="0.0" cy="0.0" r="3.8"/>
+<text x="502.0" y="118.0" class="head">Qwen2.5-0.5B</text>
+<path class="grid" d="M536.6 126.0L536.6 316.0"/>
+<text x="536.6" y="331.0" class="small" text-anchor="middle">0.5x</text>
+<path class="grid" d="M586.1 126.0L586.1 316.0"/>
+<text x="586.1" y="331.0" class="small" text-anchor="middle">1.0x</text>
+<path class="grid" d="M635.6 126.0L635.6 316.0"/>
+<text x="635.6" y="331.0" class="small" text-anchor="middle">1.5x</text>
+<path class="grid" d="M685.1 126.0L685.1 316.0"/>
+<text x="685.1" y="331.0" class="small" text-anchor="middle">2.0x</text>
+<path class="grid" d="M502.0 304.8L700.0 304.8"/>
+<path class="grid" d="M502.0 248.9L700.0 248.9"/>
+<path class="line" d="M502.0 193.1L700.0 193.1"/>
+<path class="line sneutral dot" d="M502.0 148.4L700.0 148.4"/>
+<path class="curve bold" d="M511.9 193.1L536.6 193.1L561.4 193.1L586.1 193.1L635.6 193.1L685.1 193.1"/>
+<path class="line sneutral dash" d="M511.9 193.1L536.6 193.1L561.4 193.1L586.1 193.1L635.6 193.1L685.1 193.1"/>
+<circle class="ink p2s0" cx="0.0" cy="0.0" r="4.4"/>
+<circle class="sneutral open p2s1" cx="0.0" cy="0.0" r="3.8"/>
+<text x="685.1" y="142.4" class="small" text-anchor="end">+4 target</text>
+<path class="curve bold" d="M120.0 354.0L144.0 354.0"/>
+<text x="150.0" y="358.0" class="small">Sentinel dual (mixture)</text>
+<path class="line sneutral dash" d="M316.0 354.0L340.0 354.0"/>
+<text x="346.0" y="358.0" class="small">Logit dual (additive shift)</text>
+<path class="line sneutral dot" d="M520.0 354.0L544.0 354.0"/>
+<text x="550.0" y="358.0" class="small">+4 target</text>
+</svg>

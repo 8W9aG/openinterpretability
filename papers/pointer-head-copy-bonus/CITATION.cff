@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: If you use this paper, please cite it as below.
+type: article
+title: Lightweight token-level pointer heads over frozen residual states stall at or below zero on fresh WikiText-2
+authors:
+- given-names: Will
+  family-names: Sackfield
+- name: Open Interpretability
+date-released: '2027-01-02'
+version: '1.0'
+url: https://open-interpretability.com/research/pointer-head-copy-bonus/index.html
+repository-code: https://github.com/8W9aG/openinterpretability
+license: CC-BY-4.0
+identifiers:
+- type: other
+  value: sha256:b2faa1e5a97cd5f9ccb2eb920169c6bb7e1530372887fe7fb923255c0de63e0a
+  description: SHA-256 of the published text above its addenda, and of its results files

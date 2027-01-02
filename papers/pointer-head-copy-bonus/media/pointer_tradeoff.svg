@@ -1,0 +1,171 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 544" width="760" height="544" role="img">
+<title>Six panels across Pythia-70m, GPT-2, and Qwen2.5-0.5B comparing five corpus-trained token-level pointer heads on held-out LAMBADA (top row) and fresh WikiText-2 (bottom row). Across all 15 primary architecture runs, fresh WikiText-2 net gain stays at or below zero (−5 to 0 on Pythia-70m, −6 to 0 on GPT-2, and 0 on Qwen2.5-0.5B), while held-out LAMBADA spans −17 to +6.</title>
+<style>:root{--surface:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#6b6a66;--neutral:#8a8985;--wash:#d9d8d2;--grid:#e8e7e2;--axis:#bdbcb5;--c1:#2a78d6;--c2:#eb6834;--c3:#1baf7a}@media (prefers-color-scheme: dark){:root{--surface:#1a1a19;--ink:#f0efec;--ink2:#c3c2b7;--muted:#a3a299;--neutral:#8f8e86;--wash:#3f3f3b;--grid:#2c2c2a;--axis:#55554f;--c1:#3987e5;--c2:#d95926;--c3:#199e70}}
+.bg{fill:var(--surface)}
+text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;fill:var(--ink2);font-size:12px}
+.title{fill:var(--ink);font-size:17px;font-weight:600}
+.sub{font-size:13px}
+.head{fill:var(--ink);font-size:13px;font-weight:600}
+.ink{fill:var(--ink)}
+.small{fill:var(--muted);font-size:11px}
+.grid{stroke:var(--grid);stroke-width:1}
+.axis{stroke:var(--axis);stroke-width:1}
+.dip{stroke:var(--neutral);stroke-width:1}
+.curve{fill:none;stroke:var(--ink);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.line{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.range{stroke-width:2;stroke-linecap:round}
+.ring{stroke:var(--surface);stroke-width:2}
+.open{fill:var(--surface);stroke-width:2}
+.soft{opacity:.25}
+.ridge path{vector-effect:non-scaling-stroke}
+@media (prefers-reduced-motion: reduce){*{animation:none!important}}
+.bg2{fill:var(--surface)}
+.mesh{fill:none;stroke:var(--surface);stroke-width:.7;stroke-opacity:.8}
+.contour{stroke:var(--ink);stroke-width:2;stroke-linecap:round}
+.dipfloor{stroke:var(--ink);stroke-width:1.4;stroke-opacity:.75}
+.fc1{fill:var(--c1)}.fc2{fill:var(--c2)}.fc3{fill:var(--c3)}
+.fneutral{fill:var(--neutral)}.fwash{fill:var(--wash)}
+.sc1{stroke:var(--c1)}.sc2{stroke:var(--c2)}.sc3{stroke:var(--c3)}
+.sneutral{stroke:var(--neutral)}.swash{stroke:var(--wash)}
+.dash{stroke-dasharray:6 4}.dot{stroke-dasharray:2 4}.open{fill:none;stroke-width:1.6}.thin{stroke-width:1;opacity:.55}.bold{stroke-width:2.2}</style>
+<rect class="bg" width="760" height="544" rx="10"/>
+<text x="20.0" y="30.0" class="title">Corpus-trained pointer heads stall at or below zero on fresh WikiText-2</text>
+<text x="20.0" y="50.0" class="sub">Top: held-out LAMBADA net gain (seed 16465 dot, 3-seed dual range bar).</text>
+<text x="20.0" y="68.0" class="sub">Bottom: fresh WikiText-2 net gain against the 0 baseline (solid) and +4 target (dashed).</text>
+<text x="128.0" y="112.0" class="head">Pythia-70m (LAMBADA)</text>
+<path class="grid" d="M137.9 120.0L137.9 256.0"/>
+<text x="137.9" y="270.0" class="small" text-anchor="middle">-20</text>
+<path class="grid" d="M187.4 120.0L187.4 256.0"/>
+<text x="187.4" y="270.0" class="small" text-anchor="middle">-10</text>
+<path class="line" d="M236.8 120.0L236.8 256.0"/>
+<text x="236.8" y="270.0" class="small" text-anchor="middle">0</text>
+<path class="grid" d="M286.3 120.0L286.3 256.0"/>
+<text x="286.3" y="270.0" class="small" text-anchor="middle">+10</text>
+<text x="128.0" y="294.0" class="head">Pythia-70m (WikiText-2)</text>
+<path class="grid" d="M154.9 302.0L154.9 438.0"/>
+<text x="154.9" y="452.0" class="small" text-anchor="middle">-6</text>
+<path class="grid" d="M195.1 302.0L195.1 438.0"/>
+<text x="195.1" y="452.0" class="small" text-anchor="middle">-3</text>
+<path class="line" d="M235.4 302.0L235.4 438.0"/>
+<text x="235.4" y="452.0" class="small" text-anchor="middle">0</text>
+<path class="line sneutral dash" d="M289.1 302.0L289.1 438.0"/>
+<text x="289.1" y="452.0" class="small" text-anchor="middle">+4</text>
+<text x="120.0" y="139.7" class="small" text-anchor="end">Sentinel prev</text>
+<text x="120.0" y="321.7" class="small" text-anchor="end">Sentinel prev</text>
+<path class="line thin" d="M236.8 135.7L266.5 135.7"/>
+<path class="line thin" d="M235.4 317.7L235.4 317.7"/>
+<circle class="ink" cx="266.5" cy="135.7" r="4.0"/>
+<circle class="ink" cx="235.4" cy="317.7" r="4.0"/>
+<text x="120.0" y="165.8" class="small" text-anchor="end">Sentinel curr</text>
+<text x="120.0" y="347.8" class="small" text-anchor="end">Sentinel curr</text>
+<path class="line thin" d="M236.8 161.8L241.8 161.8"/>
+<path class="line thin" d="M235.4 343.8L235.4 343.8"/>
+<circle class="ink" cx="241.8" cy="161.8" r="4.0"/>
+<circle class="ink" cx="235.4" cy="343.8" r="4.0"/>
+<text x="120.0" y="192.0" class="small" text-anchor="end">Sentinel dual</text>
+<text x="120.0" y="374.0" class="small" text-anchor="end">Sentinel dual</text>
+<path class="line thin" d="M236.8 188.0L217.1 188.0"/>
+<path class="line thin" d="M235.4 370.0L208.6 370.0"/>
+<rect class="sneutral open" x="217.1" y="184.0" width="69.3" height="8.0" rx="1.5"/>
+<rect class="sneutral open" x="181.7" y="366.0" width="67.1" height="8.0" rx="1.5"/>
+<circle class="ink" cx="217.1" cy="188.0" r="4.0"/>
+<circle class="ink" cx="208.6" cy="370.0" r="4.0"/>
+<text x="120.0" y="218.2" class="small" text-anchor="end">No-dist dual</text>
+<text x="120.0" y="400.2" class="small" text-anchor="end">No-dist dual</text>
+<path class="line thin" d="M236.8 214.2L212.1 214.2"/>
+<path class="line thin" d="M235.4 396.2L168.3 396.2"/>
+<circle class="ink" cx="212.1" cy="214.2" r="4.0"/>
+<circle class="ink" cx="168.3" cy="396.2" r="4.0"/>
+<text x="120.0" y="244.3" class="small" text-anchor="end">Logit dual</text>
+<text x="120.0" y="426.3" class="small" text-anchor="end">Logit dual</text>
+<path class="line thin" d="M236.8 240.3L236.8 240.3"/>
+<path class="line thin" d="M235.4 422.3L235.4 422.3"/>
+<circle class="ink" cx="236.8" cy="240.3" r="4.0"/>
+<circle class="ink" cx="235.4" cy="422.3" r="4.0"/>
+<text x="336.0" y="112.0" class="head">GPT-2 (LAMBADA)</text>
+<path class="grid" d="M345.9 120.0L345.9 256.0"/>
+<text x="345.9" y="270.0" class="small" text-anchor="middle">-20</text>
+<path class="grid" d="M395.4 120.0L395.4 256.0"/>
+<text x="395.4" y="270.0" class="small" text-anchor="middle">-10</text>
+<path class="line" d="M444.8 120.0L444.8 256.0"/>
+<text x="444.8" y="270.0" class="small" text-anchor="middle">0</text>
+<path class="grid" d="M494.3 120.0L494.3 256.0"/>
+<text x="494.3" y="270.0" class="small" text-anchor="middle">+10</text>
+<text x="336.0" y="294.0" class="head">GPT-2 (WikiText-2)</text>
+<path class="grid" d="M362.9 302.0L362.9 438.0"/>
+<text x="362.9" y="452.0" class="small" text-anchor="middle">-6</text>
+<path class="grid" d="M403.1 302.0L403.1 438.0"/>
+<text x="403.1" y="452.0" class="small" text-anchor="middle">-3</text>
+<path class="line" d="M443.4 302.0L443.4 438.0"/>
+<text x="443.4" y="452.0" class="small" text-anchor="middle">0</text>
+<path class="line sneutral dash" d="M497.1 302.0L497.1 438.0"/>
+<text x="497.1" y="452.0" class="small" text-anchor="middle">+4</text>
+<path class="line thin" d="M444.8 135.7L444.8 135.7"/>
+<path class="line thin" d="M443.4 317.7L443.4 317.7"/>
+<circle class="ink" cx="444.8" cy="135.7" r="4.0"/>
+<circle class="ink" cx="443.4" cy="317.7" r="4.0"/>
+<path class="line thin" d="M444.8 161.8L360.7 161.8"/>
+<path class="line thin" d="M443.4 343.8L430.0 343.8"/>
+<circle class="ink" cx="360.7" cy="161.8" r="4.0"/>
+<circle class="ink" cx="430.0" cy="343.8" r="4.0"/>
+<path class="line thin" d="M444.8 188.0L400.3 188.0"/>
+<path class="line thin" d="M443.4 370.0L416.6 370.0"/>
+<rect class="sneutral open" x="400.3" y="184.0" width="44.5" height="8.0" rx="1.5"/>
+<rect class="sneutral open" x="416.6" y="366.0" width="26.9" height="8.0" rx="1.5"/>
+<circle class="ink" cx="400.3" cy="188.0" r="4.0"/>
+<circle class="ink" cx="416.6" cy="370.0" r="4.0"/>
+<path class="line thin" d="M444.8 214.2L430.0 214.2"/>
+<path class="line thin" d="M443.4 396.2L443.4 396.2"/>
+<circle class="ink" cx="430.0" cy="214.2" r="4.0"/>
+<circle class="ink" cx="443.4" cy="396.2" r="4.0"/>
+<path class="line thin" d="M444.8 240.3L395.4 240.3"/>
+<path class="line thin" d="M443.4 422.3L362.9 422.3"/>
+<circle class="ink" cx="395.4" cy="240.3" r="4.0"/>
+<circle class="ink" cx="362.9" cy="422.3" r="4.0"/>
+<text x="544.0" y="112.0" class="head">Qwen2.5-0.5B (LAMBADA)</text>
+<path class="grid" d="M553.9 120.0L553.9 256.0"/>
+<text x="553.9" y="270.0" class="small" text-anchor="middle">-20</text>
+<path class="grid" d="M603.4 120.0L603.4 256.0"/>
+<text x="603.4" y="270.0" class="small" text-anchor="middle">-10</text>
+<path class="line" d="M652.8 120.0L652.8 256.0"/>
+<text x="652.8" y="270.0" class="small" text-anchor="middle">0</text>
+<path class="grid" d="M702.3 120.0L702.3 256.0"/>
+<text x="702.3" y="270.0" class="small" text-anchor="middle">+10</text>
+<text x="544.0" y="294.0" class="head">Qwen2.5-0.5B (WikiText-2)</text>
+<path class="grid" d="M570.9 302.0L570.9 438.0"/>
+<text x="570.9" y="452.0" class="small" text-anchor="middle">-6</text>
+<path class="grid" d="M611.1 302.0L611.1 438.0"/>
+<text x="611.1" y="452.0" class="small" text-anchor="middle">-3</text>
+<path class="line" d="M651.4 302.0L651.4 438.0"/>
+<text x="651.4" y="452.0" class="small" text-anchor="middle">0</text>
+<path class="line sneutral dash" d="M705.1 302.0L705.1 438.0"/>
+<text x="705.1" y="452.0" class="small" text-anchor="middle">+4</text>
+<path class="line thin" d="M652.8 135.7L642.9 135.7"/>
+<path class="line thin" d="M651.4 317.7L651.4 317.7"/>
+<circle class="ink" cx="642.9" cy="135.7" r="4.0"/>
+<circle class="ink" cx="651.4" cy="317.7" r="4.0"/>
+<path class="line thin" d="M652.8 161.8L662.7 161.8"/>
+<path class="line thin" d="M651.4 343.8L651.4 343.8"/>
+<circle class="ink" cx="662.7" cy="161.8" r="4.0"/>
+<circle class="ink" cx="651.4" cy="343.8" r="4.0"/>
+<path class="line thin" d="M652.8 188.0L642.9 188.0"/>
+<path class="line thin" d="M651.4 370.0L651.4 370.0"/>
+<rect class="sneutral open" x="642.9" y="184.0" width="14.8" height="8.0" rx="1.5"/>
+<rect class="sneutral open" x="638.0" y="366.0" width="13.4" height="8.0" rx="1.5"/>
+<circle class="ink" cx="642.9" cy="188.0" r="4.0"/>
+<circle class="ink" cx="651.4" cy="370.0" r="4.0"/>
+<path class="line thin" d="M652.8 214.2L647.9 214.2"/>
+<path class="line thin" d="M651.4 396.2L651.4 396.2"/>
+<circle class="ink" cx="647.9" cy="214.2" r="4.0"/>
+<circle class="ink" cx="651.4" cy="396.2" r="4.0"/>
+<path class="line thin" d="M652.8 240.3L647.9 240.3"/>
+<path class="line thin" d="M651.4 422.3L651.4 422.3"/>
+<circle class="ink" cx="647.9" cy="240.3" r="4.0"/>
+<circle class="ink" cx="651.4" cy="422.3" r="4.0"/>
+<circle class="ink" cx="140.0" cy="474.0" r="4.0"/>
+<text x="150.0" y="478.0" class="small">Primary run (seed 16465)</text>
+<rect class="sneutral open" x="308.0" y="470.5" width="14.0" height="7.0" rx="1.5"/>
+<text x="328.0" y="478.0" class="small">3-seed range (Sentinel dual)</text>
+<path class="line sneutral dash" d="M500.0 474.0L520.0 474.0"/>
+<text x="526.0" y="478.0" class="small">+4 target</text>
+</svg>
