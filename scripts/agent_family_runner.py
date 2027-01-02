@@ -45,7 +45,9 @@ def unit_folder(root: Path, unit: dict) -> Path:
     return root / slug / f"L{unit['layer']}" / f"N{unit['neuron']}-{unit['pole']}"
 
 
-def run_scan(unit_dir: Path, unit: dict, corpus: Path, run=sh, device: str = "auto") -> bool:
+def run_scan(  # long-function: one resumable scan command with its stop marker
+    unit_dir: Path, unit: dict, corpus: Path, run=sh, device: str = "auto"
+) -> bool:
     """Scan ``unit`` once, unless it is already scanned.
 
     Args:
@@ -58,6 +60,7 @@ def run_scan(unit_dir: Path, unit: dict, corpus: Path, run=sh, device: str = "au
     Returns:
         True when the scan produced evidence and a proposer prompt; False when it stopped.
     """
+    # Both arms share this evidence, so a finished or stopped scan ends the unit here.
     prompt = unit_dir / "ev.prompt.md"
     stop = unit_dir / "scan.stop"
     if prompt.exists():
@@ -66,6 +69,7 @@ def run_scan(unit_dir: Path, unit: dict, corpus: Path, run=sh, device: str = "au
         return False
     unit_dir.mkdir(parents=True, exist_ok=True)
     window = window_tokens(unit["model"])
+    # Pin the sample size and model window for both arms' shared scan.
     args = [
         *CLI,
         "audit",
@@ -91,6 +95,7 @@ def run_scan(unit_dir: Path, unit: dict, corpus: Path, run=sh, device: str = "au
     if window:
         args += ["--window-tokens", str(window)]
     run(args)
+    # A stop record has no prompt; keep it so a rerun does not scan the unit again.
     if not prompt.exists():
         stop.write_text("the scan stopped as dead or default-on\n")
         return False
@@ -121,12 +126,14 @@ def review_submission(  # long-function: one ordered prompt, probe, check, score
     record = folder / "record.json"
     if record.exists():
         return
+    # Every step resumes from its own file, so an interrupted review continues cheaply.
     prompt = folder / "review.prompt.md"
     probes = folder / "review.probes.json"
     models_path = folder / "models.json"
     known = json.loads(models_path.read_text()) if models_path.exists() else {}
     if not prompt.exists():
         run([*CLI, "review", "--audit-file", str(audit_file), "--emit-prompt", str(prompt)])
+    # The blind reviewing model answers only the prompt file and its recorded usage.
     if not probes.exists():
         known["reviewer"] = ask(
             [*CLI, "ask", "--provider", provider, "--agent", "neuron-reviewer", str(prompt)],
@@ -134,6 +141,7 @@ def review_submission(  # long-function: one ordered prompt, probe, check, score
         )
         models_path.write_text(json.dumps(known) + "\n")
     reviewer = known.get("reviewer") or model_name(provider)
+    # The token check may rewrite the test prompts; run it once per review.
     if not (folder / "check.done").exists():
         run([*CLI, "review", "--audit-file", str(audit_file), "--check-probes", str(probes)])
         check = folder / "review.check.prompt.md"
@@ -143,6 +151,7 @@ def review_submission(  # long-function: one ordered prompt, probe, check, score
                 run,
             )
         (folder / "check.done").write_text("token check finished\n")
+    # Score with few candidate windows; scores are reported and do not change the verdict.
     scores = folder / "score.scores.json"
     if not scores.exists():
         run(
@@ -185,7 +194,7 @@ def review_submission(  # long-function: one ordered prompt, probe, check, score
     )
 
 
-def run_arm(
+def run_arm(  # long-function: one resumable family attempt from evidence to record
     unit_dir: Path,
     arm: str,
     corpus: Path,
@@ -207,6 +216,7 @@ def run_arm(
     if (folder / "record.json").exists():
         return
     folder.mkdir(parents=True, exist_ok=True)
+    # Copy the shared evidence and point the prompt at this arm's draft.
     evidence, source_prompt = folder / "ev.json", unit_dir / "ev.prompt.md"
     prompt, draft = folder / "ev.prompt.md", folder / "ev.hypothesis.json"
     submission = folder / "submission.json"
@@ -217,6 +227,7 @@ def run_arm(
         prompt.write_text(text)
     models_path = folder / "models.json"
     known = json.loads(models_path.read_text()) if models_path.exists() else {}
+    # The writing model answers by direct API call, once per arm.
     if not draft.exists():
         known["proposer"] = ask(
             [*CLI, "ask", "--provider", arm, "--agent", "neuron-proposer", str(prompt)],
@@ -224,6 +235,7 @@ def run_arm(
         )
         models_path.write_text(json.dumps(known) + "\n")
     proposer = known.get("proposer") or model_name(arm)
+    # Submit the draft before any review so the record carries the proposal's costs.
     if not submission.exists():
         run(
             [
@@ -263,10 +275,13 @@ def run_unit(
         device: Torch device passed to model commands.
     """
     unit_dir = unit_folder(root, unit)
+    # One shared scan per unit; a stop leaves nothing for either arm to do.
     if not run_scan(unit_dir, unit, corpus, run, device):
         return
+    # Run the arms sequentially inside this process to keep model loads single-threaded.
     for arm in FAMILIES:
         run_arm(unit_dir, arm, corpus, run, ask, device)
+    # A primary pass gets one blind review from the other family.
     for arm in FAMILIES:
         record_path = unit_dir / arm / "record.json"
         if not record_path.exists():

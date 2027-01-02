@@ -58,6 +58,7 @@ def sample_units(
         slug = model.replace("/", "--")
         path = sweeps / f"{slug}.jsonl"
         rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+        # Exclude every neuron that already has a record, a stop or a draw record.
         studied = studied_neurons(wiki, slug)
         candidates = sorted(
             (
@@ -71,6 +72,7 @@ def sample_units(
         )
         if len(candidates) < per_model:
             raise ValueError(f"{model}: {len(candidates)} live unstudied poles < {per_model}")
+        # Offset the seed by the model slot, so each model gets its own fixed draw.
         rng = random.Random(seed + index)
         for row in rng.sample(candidates, per_model):
             out.append(

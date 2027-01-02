@@ -131,6 +131,7 @@ def spend(rows: list[dict]) -> Figure:  # long-function: one animated panel with
     """
     summaries = {name: _family(rows, name) for name, *_ in FAMILIES}
     series = {name: _series(rows, name) for name, *_ in FAMILIES}
+    # Size the axes from the observed cumulative totals and pass counts.
     top = max(point[0] for points in series.values() for point in points)
     most = max(point[1] for points in series.values() for point in points)
     units = len({row["unit"] for row in _units(rows)})
@@ -166,6 +167,7 @@ def spend(rows: list[dict]) -> Figure:  # long-function: one animated panel with
     panel.x_title("cumulative priced API cost (USD)")
     ticks = [top * 1.15 * i / 4 for i in range(5)]
     panel.grid_x(ticks, 2)
+    # Each segment and its marker appear when its unit completes.
     for index, (name, label, stroke, fill) in enumerate(FAMILIES):
         points = series[name]
         pairs = []
@@ -183,11 +185,13 @@ def spend(rows: list[dict]) -> Figure:  # long-function: one animated panel with
             "end",
         )
     count = max(1, len(_units(rows)) // len(FAMILIES))
+    # The step counter follows the same measured unit order as the traces.
     starts = [5 + 81 * i / max(1, count - 1) for i in range(count)]
     labels = [f"unit {i + 1} of {count}" for i in range(count)]
     for (cls, css), label in zip(counter("now", starts, CYCLE), labels, strict=True):
         fig.motion += css
         fig.text(panel.left + panel.width, panel.top - 10, label, f"small {cls}", "end")
+    # Reveal each segment and marker together at the unit's stop.
     for name, *_ in FAMILIES:
         points = series[name]
         for step in range(1, len(points)):
@@ -215,6 +219,7 @@ def paired(rows: list[dict]) -> Figure:  # long-function: two cost panels and st
     """
     units = _units(rows)
     by_unit: dict[str, dict[str, dict]] = {}
+    # Keep the manifest order of paired units for the two aligned panels.
     for row in units:
         by_unit.setdefault(row["unit"], {})[row["family"]] = row
     names = [unit for unit in by_unit if all(f in by_unit[unit] for f, *_ in FAMILIES)]
@@ -235,6 +240,7 @@ def paired(rows: list[dict]) -> Figure:  # long-function: two cost panels and st
     )
     height = max(70.0, 20.0 * len(names) + 20)
     top = fig.body_top + 26
+    # Both panels share the same cost scale so bar lengths compare across families.
     most = max(
         [by_unit[unit][family]["cost_usd"] for unit in names for family, *_ in FAMILIES] or [0.01]
     )
@@ -248,6 +254,7 @@ def paired(rows: list[dict]) -> Figure:  # long-function: two cost panels and st
         panel.head(label)
         panel.grid_x([most * 1.12 * i / 3 for i in range(4)], 2)
         panel.x_title("attempt cost (USD)")
+        # Unit labels appear once, on the left panel, and the right panel aligns by row.
         for index, unit in enumerate(names):
             y = panel.y(len(names) - index - 0.5)
             if slot == 0:
@@ -274,6 +281,7 @@ def durability(rows: list[dict]) -> Figure:  # long-function: one figure with it
         The figure.
     """
     passed = [row for row in _units(rows) if row.get("verified") and row.get("record")]
+    # Count the primary passes that also passed the independent review.
     durable = sum(row.get("independent_status") == "VERIFIED" for row in passed)
     title = (
         [
@@ -296,6 +304,7 @@ def durability(rows: list[dict]) -> Figure:  # long-function: one figure with it
         f"{durable} also passed the independent review.",
     )
     top = fig.body_top + 26
+    # With no primary passes, state that directly instead of drawing an empty panel.
     if not passed:
         fig.text(30, top + 30, "No passing explanation was available to review.", "sub")
         fig.bottom = top + 50
@@ -304,6 +313,7 @@ def durability(rows: list[dict]) -> Figure:  # long-function: one figure with it
     panel = Panel(fig, (230, top, 380, height), (0, 1), (0, len(passed)))
     panel.head("primary review")
     fig.text(panel.left + panel.width, top - 8, "independent review", "head", "end")
+    # Each row joins the primary pass at x=0 to its independent outcome at x=1.
     for index, row in enumerate(passed):
         y = panel.y(len(passed) - index - 0.5)
         colour = "1" if row["family"] == "deepseek" else "2"

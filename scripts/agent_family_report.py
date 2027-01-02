@@ -90,11 +90,13 @@ def summary_row(family: str, rows: list[dict], scope: str = "all") -> dict:
     """
     from openinterpretability.core.stats import wilson
 
+    # Count only completed attempts in this family and scope.
     attempts = [row for row in rows if row["family"] == family and row["record"]]
     if scope != "all":
         attempts = [row for row in attempts if row["model"] == scope]
     verified = sum(row["verified"] for row in attempts)
     cost = sum(row["cost_usd"] for row in attempts)
+    # Wilson intervals handle the small samples and the zero-pass cases.
     n = len(attempts)
     low, high = wilson(verified, n)
     accuracies = [
@@ -127,11 +129,13 @@ def paired_row(rows: list[dict]) -> dict:
     """
     from openinterpretability.core.stats import paired_difference
 
+    # Keep only units where both families completed their attempt.
     by_unit: dict[str, dict[str, dict]] = {}
     for row in rows:
         if row["record"]:
             by_unit.setdefault(row["unit"], {})[row["family"]] = row
     pairs = [arms for arms in by_unit.values() if all(f in arms for f in FAMILIES)]
+    # Discordant pairs drive both the exact McNemar test and the paired interval.
     deepseek_only = sum(
         arms["deepseek"]["verified"] and not arms["groq"]["verified"] for arms in pairs
     )
@@ -169,12 +173,14 @@ def durability_row(rows: list[dict], scope: str = "all") -> dict:
     """
     from openinterpretability.core.stats import wilson
 
+    # Only primary passes enter independent review.
     selected = [
         row
         for row in rows
         if row["record"] and row["verified"] and (scope == "all" or row["family"] == scope)
     ]
     reviewed = [row for row in selected if row["independent_status"] is not None]
+    # Durable passes are the primary passes that also passed the other family's review.
     durable = sum(row["independent_status"] == "VERIFIED" for row in reviewed)
     low, high = wilson(durable, len(reviewed))
     statuses: dict[str, int] = {}
@@ -182,6 +188,7 @@ def durability_row(rows: list[dict], scope: str = "all") -> dict:
         status = row["independent_status"]
         statuses[status] = statuses.get(status, 0) + 1
     cost = sum(row["independent_cost_usd"] or 0.0 for row in reviewed)
+    # Cost per durable pass divides all primary spend plus review spend by durable passes.
     primary_rows = [
         row for row in rows if row["record"] and (scope == "all" or row["family"] == scope)
     ]
@@ -258,6 +265,7 @@ def arm_row(  # long-function: one outcome row mapping the record fields
             "family": family,
             "record": False,
         }
+    # Pull the verdict fields and role costs into one flat row for the paper.
     verdict = record.get("verdict") or {}
     metrics = verdict.get("metrics") or {}
     gates = metrics.get("gates") or {}
@@ -265,6 +273,7 @@ def arm_row(  # long-function: one outcome row mapping the record fields
         "llm_calls"
     ) or []
     role_costs: dict[str, float] = {}
+    # Each role's total cost is the sum of priced calls made by that role.
     for call in calls:
         if call.get("cost_usd") is not None:
             role = call.get("agent") or "other"
@@ -272,6 +281,7 @@ def arm_row(  # long-function: one outcome row mapping the record fields
     cost, unpriced = record_cost(record)
     independent_status = None
     independent_cost = None
+    # Independent-review fields exist only when a primary pass was reviewed.
     if independent is not None:
         independent_status = (independent.get("verdict") or {}).get("status")
         independent_cost = record_cost(independent)[0]
@@ -318,6 +328,7 @@ def report_rows(  # long-function: builds every paper table from the scratch rec
     rows: list[dict] = []
     stops: list[str] = []
     arms: list[dict] = []
+    # Walk units in manifest order so the figure's cumulative trace has a fixed order.
     for unit in manifest["units"]:
         unit_dir = unit_folder(root, unit)
         if not (unit_dir / "ev.prompt.md").exists():
@@ -328,6 +339,7 @@ def report_rows(  # long-function: builds every paper table from the scratch rec
             record_path = folder / "record.json"
             record = json.loads(record_path.read_text()) if record_path.exists() else None
             independent = None
+            # Only primary passes have an independent-review record.
             if record is not None and (record.get("verdict") or {}).get("status") == "VERIFIED":
                 other = OTHER[family]
                 path = folder / f"independent-{other}" / "record.json"
@@ -336,6 +348,7 @@ def report_rows(  # long-function: builds every paper table from the scratch rec
             arm = arm_row(unit, family, record, independent)
             arms.append(arm)
             rows.append({"table": "unit", **arm})
+    # A paired unit needs both families' primary records.
     paired_units = {
         row["unit"]
         for row in arms
