@@ -1,0 +1,798 @@
+[
+  {
+    "seeds": [
+      162630,
+      162631,
+      162632
+    ],
+    "shift": 0.2,
+    "scores": {
+      "target": {
+        "n": 2376,
+        "base": 890,
+        "right": 2376,
+        "kept": 890,
+        "gained": 1486,
+        "lost": 0,
+        "standard": 2294,
+        "open": 1549,
+        "states": 40728,
+        "changed": 1549,
+        "touched": 1485,
+        "leak": 0
+      },
+      "devword": {
+        "n": 500,
+        "base": 186,
+        "right": 271,
+        "kept": 186,
+        "gained": 85,
+        "lost": 0,
+        "standard": 272,
+        "open": 98,
+        "states": 8311,
+        "changed": 98,
+        "touched": 95,
+        "leak": 0
+      },
+      "near": {
+        "n": 1411,
+        "base": 524,
+        "right": 526,
+        "kept": 524,
+        "gained": 2,
+        "lost": 0,
+        "standard": 520,
+        "open": 3,
+        "states": 24347,
+        "changed": 3,
+        "touched": 3,
+        "leak": 0
+      },
+      "language": {
+        "n": 1000,
+        "base": 221,
+        "right": 221,
+        "kept": 221,
+        "gained": 0,
+        "lost": 0,
+        "standard": null,
+        "open": 0,
+        "states": 1400,
+        "changed": 0,
+        "touched": 0,
+        "leak": 0
+      }
+    }
+  },
+  {
+    "seeds": [
+      162630,
+      162631,
+      162632
+    ],
+    "shift": 0,
+    "scores": {
+      "target": {
+        "n": 2376,
+        "base": 890,
+        "right": 2376,
+        "kept": 890,
+        "gained": 1486,
+        "lost": 0,
+        "standard": 2294,
+        "open": 1549,
+        "states": 40728,
+        "changed": 1549,
+        "touched": 1485,
+        "leak": 0
+      },
+      "devword": {
+        "n": 500,
+        "base": 186,
+        "right": 261,
+        "kept": 186,
+        "gained": 75,
+        "lost": 0,
+        "standard": 262,
+        "open": 89,
+        "states": 8311,
+        "changed": 89,
+        "touched": 86,
+        "leak": 0
+      },
+      "near": {
+        "n": 1411,
+        "base": 524,
+        "right": 526,
+        "kept": 524,
+        "gained": 2,
+        "lost": 0,
+        "standard": 520,
+        "open": 3,
+        "states": 24347,
+        "changed": 3,
+        "touched": 3,
+        "leak": 0
+      },
+      "language": {
+        "n": 1000,
+        "base": 221,
+        "right": 221,
+        "kept": 221,
+        "gained": 0,
+        "lost": 0,
+        "standard": null,
+        "open": 0,
+        "states": 1400,
+        "changed": 0,
+        "touched": 0,
+        "leak": 0
+      }
+    }
+  },
+  {
+    "seeds": [
+      162630,
+      162631,
+      162632
+    ],
+    "shift": -0.2,
+    "scores": {
+      "target": {
+        "n": 2376,
+        "base": 890,
+        "right": 2376,
+        "kept": 890,
+        "gained": 1486,
+        "lost": 0,
+        "standard": 2294,
+        "open": 1549,
+        "states": 40728,
+        "changed": 1549,
+        "touched": 1485,
+        "leak": 0
+      },
+      "devword": {
+        "n": 500,
+        "base": 186,
+        "right": 257,
+        "kept": 186,
+        "gained": 71,
+        "lost": 0,
+        "standard": 257,
+        "open": 84,
+        "states": 8311,
+        "changed": 84,
+        "touched": 81,
+        "leak": 0
+      },
+      "near": {
+        "n": 1411,
+        "base": 524,
+        "right": 526,
+        "kept": 524,
+        "gained": 2,
+        "lost": 0,
+        "standard": 520,
+        "open": 3,
+        "states": 24347,
+        "changed": 3,
+        "touched": 3,
+        "leak": 0
+      },
+      "language": {
+        "n": 1000,
+        "base": 221,
+        "right": 221,
+        "kept": 221,
+        "gained": 0,
+        "lost": 0,
+        "standard": null,
+        "open": 0,
+        "states": 1400,
+        "changed": 0,
+        "touched": 0,
+        "leak": 0
+      }
+    }
+  },
+  {
+    "seeds": [
+      162630
+    ],
+    "shift": 0,
+    "scores": {
+      "target": {
+        "n": 2376,
+        "base": 890,
+        "right": 2376,
+        "kept": 890,
+        "gained": 1486,
+        "lost": 0,
+        "standard": 2294,
+        "open": 1549,
+        "states": 40728,
+        "changed": 1549,
+        "touched": 1485,
+        "leak": 0
+      },
+      "devword": {
+        "n": 500,
+        "base": 186,
+        "right": 244,
+        "kept": 186,
+        "gained": 58,
+        "lost": 0,
+        "standard": 244,
+        "open": 67,
+        "states": 8311,
+        "changed": 67,
+        "touched": 65,
+        "leak": 0
+      },
+      "near": {
+        "n": 1411,
+        "base": 524,
+        "right": 526,
+        "kept": 524,
+        "gained": 2,
+        "lost": 0,
+        "standard": 520,
+        "open": 2,
+        "states": 24347,
+        "changed": 2,
+        "touched": 2,
+        "leak": 0
+      },
+      "language": {
+        "n": 1000,
+        "base": 221,
+        "right": 221,
+        "kept": 221,
+        "gained": 0,
+        "lost": 0,
+        "standard": null,
+        "open": 0,
+        "states": 1400,
+        "changed": 0,
+        "touched": 0,
+        "leak": 0
+      }
+    }
+  },
+  {
+    "seeds": [
+      162631
+    ],
+    "shift": 0,
+    "scores": {
+      "target": {
+        "n": 2376,
+        "base": 890,
+        "right": 2376,
+        "kept": 890,
+        "gained": 1486,
+        "lost": 0,
+        "standard": 2289,
+        "open": 1549,
+        "states": 40728,
+        "changed": 1549,
+        "touched": 1485,
+        "leak": 0
+      },
+      "devword": {
+        "n": 500,
+        "base": 186,
+        "right": 243,
+        "kept": 186,
+        "gained": 57,
+        "lost": 0,
+        "standard": 243,
+        "open": 67,
+        "states": 8311,
+        "changed": 67,
+        "touched": 66,
+        "leak": 0
+      },
+      "near": {
+        "n": 1411,
+        "base": 524,
+        "right": 526,
+        "kept": 524,
+        "gained": 2,
+        "lost": 0,
+        "standard": 520,
+        "open": 2,
+        "states": 24347,
+        "changed": 2,
+        "touched": 2,
+        "leak": 0
+      },
+      "language": {
+        "n": 1000,
+        "base": 221,
+        "right": 221,
+        "kept": 221,
+        "gained": 0,
+        "lost": 0,
+        "standard": null,
+        "open": 0,
+        "states": 1400,
+        "changed": 0,
+        "touched": 0,
+        "leak": 0
+      }
+    }
+  },
+  {
+    "seeds": [
+      162630
+    ],
+    "shift": -0.2,
+    "scores": {
+      "target": {
+        "n": 2376,
+        "base": 890,
+        "right": 2376,
+        "kept": 890,
+        "gained": 1486,
+        "lost": 0,
+        "standard": 2293,
+        "open": 1549,
+        "states": 40728,
+        "changed": 1549,
+        "touched": 1485,
+        "leak": 0
+      },
+      "devword": {
+        "n": 500,
+        "base": 186,
+        "right": 239,
+        "kept": 186,
+        "gained": 53,
+        "lost": 0,
+        "standard": 239,
+        "open": 61,
+        "states": 8311,
+        "changed": 61,
+        "touched": 59,
+        "leak": 0
+      },
+      "near": {
+        "n": 1411,
+        "base": 524,
+        "right": 526,
+        "kept": 524,
+        "gained": 2,
+        "lost": 0,
+        "standard": 520,
+        "open": 2,
+        "states": 24347,
+        "changed": 2,
+        "touched": 2,
+        "leak": 0
+      },
+      "language": {
+        "n": 1000,
+        "base": 221,
+        "right": 221,
+        "kept": 221,
+        "gained": 0,
+        "lost": 0,
+        "standard": null,
+        "open": 0,
+        "states": 1400,
+        "changed": 0,
+        "touched": 0,
+        "leak": 0
+      }
+    }
+  },
+  {
+    "seeds": [
+      162632
+    ],
+    "shift": 0,
+    "scores": {
+      "target": {
+        "n": 2376,
+        "base": 890,
+        "right": 2376,
+        "kept": 890,
+        "gained": 1486,
+        "lost": 0,
+        "standard": 2291,
+        "open": 1549,
+        "states": 40728,
+        "changed": 1549,
+        "touched": 1485,
+        "leak": 0
+      },
+      "devword": {
+        "n": 500,
+        "base": 186,
+        "right": 235,
+        "kept": 186,
+        "gained": 49,
+        "lost": 0,
+        "standard": 235,
+        "open": 56,
+        "states": 8311,
+        "changed": 56,
+        "touched": 55,
+        "leak": 0
+      },
+      "near": {
+        "n": 1411,
+        "base": 524,
+        "right": 526,
+        "kept": 524,
+        "gained": 2,
+        "lost": 0,
+        "standard": 520,
+        "open": 3,
+        "states": 24347,
+        "changed": 3,
+        "touched": 3,
+        "leak": 0
+      },
+      "language": {
+        "n": 1000,
+        "base": 221,
+        "right": 221,
+        "kept": 221,
+        "gained": 0,
+        "lost": 0,
+        "standard": null,
+        "open": 0,
+        "states": 1400,
+        "changed": 0,
+        "touched": 0,
+        "leak": 0
+      }
+    }
+  },
+  {
+    "seeds": [
+      162630
+    ],
+    "shift": 0.2,
+    "scores": {
+      "target": {
+        "n": 2376,
+        "base": 890,
+        "right": 2375,
+        "kept": 890,
+        "gained": 1485,
+        "lost": 0,
+        "standard": 2294,
+        "open": 1549,
+        "states": 40728,
+        "changed": 1549,
+        "touched": 1485,
+        "leak": 0
+      },
+      "devword": {
+        "n": 500,
+        "base": 186,
+        "right": 251,
+        "kept": 186,
+        "gained": 65,
+        "lost": 0,
+        "standard": 251,
+        "open": 75,
+        "states": 8311,
+        "changed": 75,
+        "touched": 73,
+        "leak": 0
+      },
+      "near": {
+        "n": 1411,
+        "base": 524,
+        "right": 526,
+        "kept": 524,
+        "gained": 2,
+        "lost": 0,
+        "standard": 520,
+        "open": 2,
+        "states": 24347,
+        "changed": 2,
+        "touched": 2,
+        "leak": 0
+      },
+      "language": {
+        "n": 1000,
+        "base": 221,
+        "right": 221,
+        "kept": 221,
+        "gained": 0,
+        "lost": 0,
+        "standard": null,
+        "open": 0,
+        "states": 1400,
+        "changed": 0,
+        "touched": 0,
+        "leak": 0
+      }
+    }
+  },
+  {
+    "seeds": [
+      162631
+    ],
+    "shift": -0.2,
+    "scores": {
+      "target": {
+        "n": 2376,
+        "base": 890,
+        "right": 2374,
+        "kept": 890,
+        "gained": 1484,
+        "lost": 0,
+        "standard": 2289,
+        "open": 1549,
+        "states": 40728,
+        "changed": 1549,
+        "touched": 1485,
+        "leak": 0
+      },
+      "devword": {
+        "n": 500,
+        "base": 186,
+        "right": 239,
+        "kept": 186,
+        "gained": 53,
+        "lost": 0,
+        "standard": 239,
+        "open": 62,
+        "states": 8311,
+        "changed": 62,
+        "touched": 61,
+        "leak": 0
+      },
+      "near": {
+        "n": 1411,
+        "base": 524,
+        "right": 526,
+        "kept": 524,
+        "gained": 2,
+        "lost": 0,
+        "standard": 520,
+        "open": 2,
+        "states": 24347,
+        "changed": 2,
+        "touched": 2,
+        "leak": 0
+      },
+      "language": {
+        "n": 1000,
+        "base": 221,
+        "right": 221,
+        "kept": 221,
+        "gained": 0,
+        "lost": 0,
+        "standard": null,
+        "open": 0,
+        "states": 1400,
+        "changed": 0,
+        "touched": 0,
+        "leak": 0
+      }
+    }
+  },
+  {
+    "seeds": [
+      162632
+    ],
+    "shift": -0.2,
+    "scores": {
+      "target": {
+        "n": 2376,
+        "base": 890,
+        "right": 2374,
+        "kept": 890,
+        "gained": 1484,
+        "lost": 0,
+        "standard": 2290,
+        "open": 1549,
+        "states": 40728,
+        "changed": 1549,
+        "touched": 1485,
+        "leak": 0
+      },
+      "devword": {
+        "n": 500,
+        "base": 186,
+        "right": 232,
+        "kept": 186,
+        "gained": 46,
+        "lost": 0,
+        "standard": 232,
+        "open": 53,
+        "states": 8311,
+        "changed": 53,
+        "touched": 52,
+        "leak": 0
+      },
+      "near": {
+        "n": 1411,
+        "base": 524,
+        "right": 526,
+        "kept": 524,
+        "gained": 2,
+        "lost": 0,
+        "standard": 520,
+        "open": 3,
+        "states": 24347,
+        "changed": 3,
+        "touched": 3,
+        "leak": 0
+      },
+      "language": {
+        "n": 1000,
+        "base": 221,
+        "right": 221,
+        "kept": 221,
+        "gained": 0,
+        "lost": 0,
+        "standard": null,
+        "open": 0,
+        "states": 1400,
+        "changed": 0,
+        "touched": 0,
+        "leak": 0
+      }
+    }
+  },
+  {
+    "seeds": [
+      162632
+    ],
+    "shift": 0.2,
+    "scores": {
+      "target": {
+        "n": 2376,
+        "base": 890,
+        "right": 2373,
+        "kept": 890,
+        "gained": 1483,
+        "lost": 0,
+        "standard": 2290,
+        "open": 1549,
+        "states": 40728,
+        "changed": 1549,
+        "touched": 1485,
+        "leak": 0
+      },
+      "devword": {
+        "n": 500,
+        "base": 186,
+        "right": 242,
+        "kept": 186,
+        "gained": 56,
+        "lost": 0,
+        "standard": 243,
+        "open": 64,
+        "states": 8311,
+        "changed": 64,
+        "touched": 63,
+        "leak": 0
+      },
+      "near": {
+        "n": 1411,
+        "base": 524,
+        "right": 526,
+        "kept": 524,
+        "gained": 2,
+        "lost": 0,
+        "standard": 520,
+        "open": 3,
+        "states": 24347,
+        "changed": 3,
+        "touched": 3,
+        "leak": 0
+      },
+      "language": {
+        "n": 1000,
+        "base": 221,
+        "right": 221,
+        "kept": 221,
+        "gained": 0,
+        "lost": 0,
+        "standard": null,
+        "open": 0,
+        "states": 1400,
+        "changed": 0,
+        "touched": 0,
+        "leak": 0
+      }
+    }
+  },
+  {
+    "seeds": [
+      162631
+    ],
+    "shift": 0.2,
+    "scores": {
+      "target": {
+        "n": 2376,
+        "base": 890,
+        "right": 2368,
+        "kept": 890,
+        "gained": 1478,
+        "lost": 0,
+        "standard": 2285,
+        "open": 1549,
+        "states": 40728,
+        "changed": 1549,
+        "touched": 1485,
+        "leak": 0
+      },
+      "devword": {
+        "n": 500,
+        "base": 186,
+        "right": 245,
+        "kept": 186,
+        "gained": 59,
+        "lost": 0,
+        "standard": 245,
+        "open": 70,
+        "states": 8311,
+        "changed": 70,
+        "touched": 69,
+        "leak": 0
+      },
+      "near": {
+        "n": 1411,
+        "base": 524,
+        "right": 526,
+        "kept": 524,
+        "gained": 2,
+        "lost": 0,
+        "standard": 520,
+        "open": 2,
+        "states": 24347,
+        "changed": 2,
+        "touched": 2,
+        "leak": 0
+      },
+      "language": {
+        "n": 1000,
+        "base": 221,
+        "right": 221,
+        "kept": 221,
+        "gained": 0,
+        "lost": 0,
+        "standard": null,
+        "open": 0,
+        "states": 1400,
+        "changed": 0,
+        "touched": 0,
+        "leak": 0
+      }
+    }
+  },
+  {
+    "seeds": [],
+    "shift": 0,
+    "scores": {
+      "target": {
+        "right": 890,
+        "lost": 0
+      },
+      "devword": {
+        "right": 186,
+        "lost": 0
+      },
+      "near": {
+        "right": 524,
+        "lost": 0
+      },
+      "language": {
+        "right": 221,
+        "lost": 0
+      }
+    }
+  }
+]

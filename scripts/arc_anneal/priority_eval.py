@@ -13,7 +13,7 @@ from .data import groups
 from .full_data import partitions
 from .full_export import reload_export
 from .physics_testbed import fresh
-from .priority import branch, capture
+from .priority import capture
 from .score import apply_patch, marks, read_events, totals
 from .transfer import normalized, questions
 
@@ -93,8 +93,15 @@ def validate(runner, folder):
     best = json.loads((folder / "selection.json").read_text())[0]
     if not best["seeds"]:
         raise ValueError("No edit selected")
-    patch = branch(best["seeds"], best["shift"])
     model, tokenizer = reload_export(folder / "checkpoint", runner.model.device)
+    block = model.gpt_neox.layers[-1].mlp
+    patch = dict(
+        site="width",
+        act=block.act,
+        k=block.read.weight.cpu(),
+        b=block.read.bias.cpu(),
+        w=block.write.weight.T.contiguous().cpu(),
+    )
     edited = SimpleNamespace(model=model, tokenizer=tokenizer)
     target = torch.load(folder / "target.pt", weights_only=True)
     result = {"target": test_patch(runner.model, target, patch)}

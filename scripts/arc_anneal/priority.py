@@ -4,6 +4,7 @@ import json
 
 import torch
 
+from .constrain import constrain
 from .data import examples, groups, read
 from .full_data import FULL, partitions
 from .full_export import export
@@ -70,18 +71,26 @@ def rank(record):
     )
 
 
-def select(runner, folder):
+def select(runner, folder, *, project=False):
     """Write a decision before loading any evaluation panels.
 
     Args:
         runner: Unmodified Pythia.
         folder: Fresh directory for this run.
+        project: Close nearby openings using the first pass caches.
     """
     seeds = FULL["seeds"]
     records = [dict(seeds=[], shift=0, scores={})]
     for bank in [[s] for s in seeds] + [seeds]:
         for shift in (-0.2, 0, 0.2):
             records.append(dict(seeds=bank, shift=shift, scores={}))
+    patches = [branch(r["seeds"], r["shift"]) for r in records[1:]]
+    if project:
+        target, near = [
+            torch.load(folder / f"{name}.pt", weights_only=True)["x"] for name in ("target", "near")
+        ]
+        for patch in patches:
+            constrain(patch, target, near)
     for name, rows in panels():
         path = folder / f"{name}.pt"
         if not path.exists():
@@ -89,14 +98,14 @@ def select(runner, folder):
         data = torch.load(path, weights_only=True)
         correct = int(data["base"].sum())
         records[0]["scores"][name] = dict(right=correct, lost=0)
-        for item in records[1:]:
-            patch = branch(item["seeds"], item["shift"])
+        for item, patch in zip(records[1:], patches, strict=True):
             item["scores"][name] = evaluate(runner.model, data, patch)
         print(name, [r["scores"][name]["right"] for r in records], flush=True)
+    best = min(records, key=rank)
+    index = records.index(best)
     records.sort(key=rank)
     (folder / "selection.json").write_text(json.dumps(records, indent=2) + "\n")
-    best = records[0]
     if best["seeds"]:
-        patch = branch(best["seeds"], best["shift"])
+        patch = patches[index - 1]
         export(runner.model, runner.tokenizer, patch, folder / "checkpoint")
     return best

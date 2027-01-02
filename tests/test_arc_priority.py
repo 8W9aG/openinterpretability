@@ -62,7 +62,8 @@ def test_selection_and_replay(monkeypatch, tmp_path):
     assert len(panels["paraphrase"]) == len(panels["word"]) == 24
     assert "photosynthesis" in panels["paraphrase"][0].context
     assert len(dict(p.panels())["language"]) == 1000
-    layer = NS(mlp=NS(original="base"))
+    linear = NS(weight=torch.ones(1, 1), bias=torch.zeros(1))
+    layer = NS(mlp=NS(original="base", read=linear, write=linear, act="jumprelu"))
     model = NS(device="cpu", gpt_neox=NS(layers=[layer]))
     runner = NS(model=model, tokenizer=None)
     data = dict(
@@ -83,7 +84,8 @@ def test_selection_and_replay(monkeypatch, tmp_path):
     monkeypatch.setattr(p, "evaluate", lambda *a: dict(right=1, lost=0))
     exports = []
     monkeypatch.setattr(p, "export", lambda *a: exports.append(a))
-    assert p.select(runner, tmp_path)["seeds"] == [162630]
+    monkeypatch.setattr(p, "constrain", lambda *args: None)
+    assert p.select(runner, tmp_path, project=True)["seeds"] == [162630]
     assert exports[0][2] == 0
     monkeypatch.setattr(e, "reload_export", lambda *a: (model, None))
     monkeypatch.setattr(e, "apply_patch", lambda *a: (torch.ones(1, 1), None))
@@ -95,3 +97,14 @@ def test_selection_and_replay(monkeypatch, tmp_path):
     assert result["target"]["before"] == "0" and result["target"]["after"] == "1"
     assert result["export"]["original_reversed"] == 1
     assert "standard" not in result["remaining"]
+
+
+def test_close_only_nearby_openings():
+    """Preserve an active training direction and an inactive detector."""
+    patch = dict(k=torch.tensor([[1.0, 2.0], [1.0, -1.0]]), b=torch.zeros(2))
+    target, near = torch.eye(2).split(1)
+    p.constrain(patch, target, near)
+    torch.testing.assert_close(patch["k"], torch.tensor([[1.0, -0.05], [1.0, -1.0]]))
+    old = patch["k"].clone()
+    p.constrain(patch, target, near)
+    assert torch.equal(old, patch["k"])
