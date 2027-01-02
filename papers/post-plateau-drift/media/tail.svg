@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 521" width="760" height="521" role="img">
+<title>A mean loss curve and a median per-pole tail loss curve that both fall to a plateau by step 16,000, beside a pole-movement curve that stays above zero through step 143,000.</title>
+<style>:root{--surface:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#6b6a66;--neutral:#8a8985;--wash:#d9d8d2;--grid:#e8e7e2;--axis:#bdbcb5;--c1:#2a78d6;--c2:#eb6834;--c3:#1baf7a}@media (prefers-color-scheme: dark){:root{--surface:#1a1a19;--ink:#f0efec;--ink2:#c3c2b7;--muted:#a3a299;--neutral:#8f8e86;--wash:#3f3f3b;--grid:#2c2c2a;--axis:#55554f;--c1:#3987e5;--c2:#d95926;--c3:#199e70}}
+.bg{fill:var(--surface)}
+text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;fill:var(--ink2);font-size:12px}
+.title{fill:var(--ink);font-size:17px;font-weight:600}
+.sub{font-size:13px}
+.head{fill:var(--ink);font-size:13px;font-weight:600}
+.ink{fill:var(--ink)}
+.small{fill:var(--muted);font-size:11px}
+.grid{stroke:var(--grid);stroke-width:1}
+.axis{stroke:var(--axis);stroke-width:1}
+.dip{stroke:var(--neutral);stroke-width:1}
+.curve{fill:none;stroke:var(--ink);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.line{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.range{stroke-width:2;stroke-linecap:round}
+.ring{stroke:var(--surface);stroke-width:2}
+.open{fill:var(--surface);stroke-width:2}
+.soft{opacity:.25}
+.ridge path{vector-effect:non-scaling-stroke}
+@media (prefers-reduced-motion: reduce){*{animation:none!important}}
+.bg2{fill:var(--surface)}
+.mesh{fill:none;stroke:var(--surface);stroke-width:.7;stroke-opacity:.8}
+.contour{stroke:var(--ink);stroke-width:2;stroke-linecap:round}
+.dipfloor{stroke:var(--ink);stroke-width:1.4;stroke-opacity:.75}
+.fc1{fill:var(--c1)}.fc2{fill:var(--c2)}.fc3{fill:var(--c3)}
+.fneutral{fill:var(--neutral)}.fwash{fill:var(--wash)}
+.sc1{stroke:var(--c1)}.sc2{stroke:var(--c2)}.sc3{stroke:var(--c3)}
+.sneutral{stroke:var(--neutral)}.swash{stroke:var(--wash)}
+.dash{stroke-dasharray:6 4}@keyframes losmean{0.0%{transform:translate(78.0px,265.0px)}13.3%{transform:translate(148.0px,334.1px)}26.7%{transform:translate(218.0px,365.5px)}40.0%{transform:translate(288.0px,390.8px)}53.3%{transform:translate(358.0px,395.3px)}66.7%{transform:translate(428.0px,393.4px)}80.0%{transform:translate(439.2px,383.9px)}100%{transform:translate(439.2px,383.9px)}}.losmean{animation:losmean 9s step-end infinite;transform:translate(439.2px,383.9px)}@keyframes losstail{0.0%{transform:translate(78.0px,232.5px)}13.3%{transform:translate(148.0px,283.6px)}26.7%{transform:translate(218.0px,317.9px)}40.0%{transform:translate(288.0px,334.4px)}53.3%{transform:translate(358.0px,369.7px)}66.7%{transform:translate(428.0px,374.7px)}80.0%{transform:translate(439.2px,362.0px)}100%{transform:translate(439.2px,362.0px)}}.losstail{animation:losstail 9s step-end infinite;transform:translate(439.2px,362.0px)}@keyframes movement{0.0%{transform:translate(553.9px,221.5px)}16.0%{transform:translate(595.6px,266.4px)}32.0%{transform:translate(637.2px,261.5px)}48.0%{transform:translate(678.8px,260.3px)}64.0%{transform:translate(720.5px,291.2px)}80.0%{transform:translate(727.1px,390.9px)}100%{transform:translate(727.1px,390.9px)}}.movement{animation:movement 9s step-end infinite;transform:translate(727.1px,390.9px)}@keyframes stepnow0{0%{opacity:0}0.0%{opacity:1}13.3%{opacity:0}100%{opacity:0}}.stepnow0{animation:stepnow0 9s step-end infinite;opacity:0}@keyframes stepnow1{0%{opacity:0}13.3%{opacity:1}26.7%{opacity:0}100%{opacity:0}}.stepnow1{animation:stepnow1 9s step-end infinite;opacity:0}@keyframes stepnow2{0%{opacity:0}26.7%{opacity:1}40.0%{opacity:0}100%{opacity:0}}.stepnow2{animation:stepnow2 9s step-end infinite;opacity:0}@keyframes stepnow3{0%{opacity:0}40.0%{opacity:1}53.3%{opacity:0}100%{opacity:0}}.stepnow3{animation:stepnow3 9s step-end infinite;opacity:0}@keyframes stepnow4{0%{opacity:0}53.3%{opacity:1}66.7%{opacity:0}100%{opacity:0}}.stepnow4{animation:stepnow4 9s step-end infinite;opacity:0}@keyframes stepnow5{0%{opacity:0}66.7%{opacity:1}80.0%{opacity:0}100%{opacity:0}}.stepnow5{animation:stepnow5 9s step-end infinite;opacity:0}@keyframes stepnow6{0%{opacity:0}80.0%{opacity:1}100%{opacity:1}}.stepnow6{animation:stepnow6 9s step-end infinite;opacity:1}</style>
+<rect class="bg" width="760" height="521" rx="10"/>
+<text x="20.0" y="30.0" class="title">Mean and per-pole tail loss both flatten after step 16,000,</text>
+<text x="20.0" y="53.0" class="title">while poles keep moving</text>
+<text x="20.0" y="73.0" class="sub">Left: next-token loss on 300 fixed windows from step 4,000 on. Solid: the mean.</text>
+<text x="20.0" y="91.0" class="sub">Dashed: the median over 85 positive Pythia-70m poles of the tail loss on each</text>
+<text x="20.0" y="109.0" class="sub">pole&#x27;s top 1% tokens. Right: the median pole movement (1 - r_prev) over the same</text>
+<text x="20.0" y="127.0" class="sub">85 poles between adjacent checkpoints from step 8,000 on. Moving dots step through</text>
+<text x="20.0" y="145.0" class="sub">the checkpoints.</text>
+<text x="64.0" y="189.0" class="head">Next-token loss (nats)</text>
+<path class="grid" d="M170.5 197.0L170.5 437.0"/>
+<text x="170.5" y="452.0" class="small" text-anchor="middle">10k</text>
+<path class="grid" d="M403.0 197.0L403.0 437.0"/>
+<text x="403.0" y="452.0" class="small" text-anchor="middle">100k</text>
+<text x="254.0" y="468.0" class="small" text-anchor="middle">training step (log scale)</text>
+<path class="dip" d="M218.0 197.0L218.0 437.0"/>
+<text x="504.0" y="189.0" class="head">Pole movement</text>
+<path class="grid" d="M567.3 197.0L567.3 437.0"/>
+<text x="567.3" y="452.0" class="small" text-anchor="middle">10k</text>
+<path class="grid" d="M705.6 197.0L705.6 437.0"/>
+<text x="705.6" y="452.0" class="small" text-anchor="middle">100k</text>
+<text x="617.0" y="468.0" class="small" text-anchor="middle">training step (log scale)</text>
+<path class="dip" d="M595.6 197.0L595.6 437.0"/>
+<path class="grid" d="M64.0 377.0L444.0 377.0"/>
+<text x="57.0" y="381.0" class="small" text-anchor="end">3.6</text>
+<path class="grid" d="M64.0 317.0L444.0 317.0"/>
+<text x="57.0" y="321.0" class="small" text-anchor="end">3.7</text>
+<path class="grid" d="M64.0 257.0L444.0 257.0"/>
+<text x="57.0" y="261.0" class="small" text-anchor="end">3.8</text>
+<path class="grid" d="M504.0 437.0L730.0 437.0"/>
+<text x="497.0" y="441.0" class="small" text-anchor="end">0.0</text>
+<path class="grid" d="M504.0 357.0L730.0 357.0"/>
+<text x="497.0" y="361.0" class="small" text-anchor="end">0.1</text>
+<path class="grid" d="M504.0 277.0L730.0 277.0"/>
+<text x="497.0" y="281.0" class="small" text-anchor="end">0.2</text>
+<path class="grid" d="M504.0 197.0L730.0 197.0"/>
+<text x="497.0" y="201.0" class="small" text-anchor="end">0.3</text>
+<text x="590.6" y="213.0" class="small" text-anchor="end">step 16k</text>
+<path class="curve" d="M78.0 265.0L148.0 334.1L218.0 365.5L288.0 390.8L358.0 395.3L428.0 393.4L439.2 383.9"/>
+<path class="line sc2 dash" d="M78.0 232.5L148.0 283.6L218.0 317.9L288.0 334.4L358.0 369.7L428.0 374.7L439.2 362.0"/>
+<path class="sneutral" d="M240.5 231.8L310.5 231.8"/>
+<text x="324.6" y="235.8" class="small">mean loss</text>
+<path class="line sc2 dash" d="M240.5 254.0L310.5 254.0"/>
+<text x="324.6" y="258.0" class="small">median tail loss</text>
+<path class="curve" d="M553.9 221.5L595.6 266.4L637.2 261.5L678.8 260.3L720.5 291.2L727.1 390.9"/>
+<circle class="fc1 ring losmean" cx="0.0" cy="0.0" r="4"/>
+<circle class="fc2 ring losstail" cx="0.0" cy="0.0" r="4"/>
+<circle class="ink movement" cx="0.0" cy="0.0" r="4"/>
+<text x="730.0" y="189.0" class="small stepnow0" text-anchor="end">step 4,000</text>
+<text x="730.0" y="189.0" class="small stepnow1" text-anchor="end">step 8,000</text>
+<text x="730.0" y="189.0" class="small stepnow2" text-anchor="end">step 16,000</text>
+<text x="730.0" y="189.0" class="small stepnow3" text-anchor="end">step 32,000</text>
+<text x="730.0" y="189.0" class="small stepnow4" text-anchor="end">step 64,000</text>
+<text x="730.0" y="189.0" class="small stepnow5" text-anchor="end">step 128,000</text>
+<text x="730.0" y="189.0" class="small stepnow6" text-anchor="end">step 143,000</text>
+</svg>

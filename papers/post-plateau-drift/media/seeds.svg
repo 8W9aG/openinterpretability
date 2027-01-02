@@ -1,0 +1,259 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 511" width="760" height="511" role="img">
+<title>Left: a scatter of 145 matched-pole correlations against their rotated references, with 134 above the diagonal. Right: same-index correlations of all neurons by seed, with medians near zero and 90th percentiles under 0.2.</title>
+<style>:root{--surface:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#6b6a66;--neutral:#8a8985;--wash:#d9d8d2;--grid:#e8e7e2;--axis:#bdbcb5;--c1:#2a78d6;--c2:#eb6834;--c3:#1baf7a}@media (prefers-color-scheme: dark){:root{--surface:#1a1a19;--ink:#f0efec;--ink2:#c3c2b7;--muted:#a3a299;--neutral:#8f8e86;--wash:#3f3f3b;--grid:#2c2c2a;--axis:#55554f;--c1:#3987e5;--c2:#d95926;--c3:#199e70}}
+.bg{fill:var(--surface)}
+text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;fill:var(--ink2);font-size:12px}
+.title{fill:var(--ink);font-size:17px;font-weight:600}
+.sub{font-size:13px}
+.head{fill:var(--ink);font-size:13px;font-weight:600}
+.ink{fill:var(--ink)}
+.small{fill:var(--muted);font-size:11px}
+.grid{stroke:var(--grid);stroke-width:1}
+.axis{stroke:var(--axis);stroke-width:1}
+.dip{stroke:var(--neutral);stroke-width:1}
+.curve{fill:none;stroke:var(--ink);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.line{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.range{stroke-width:2;stroke-linecap:round}
+.ring{stroke:var(--surface);stroke-width:2}
+.open{fill:var(--surface);stroke-width:2}
+.soft{opacity:.25}
+.ridge path{vector-effect:non-scaling-stroke}
+@media (prefers-reduced-motion: reduce){*{animation:none!important}}
+.bg2{fill:var(--surface)}
+.mesh{fill:none;stroke:var(--surface);stroke-width:.7;stroke-opacity:.8}
+.contour{stroke:var(--ink);stroke-width:2;stroke-linecap:round}
+.dipfloor{stroke:var(--ink);stroke-width:1.4;stroke-opacity:.75}
+.fc1{fill:var(--c1)}.fc2{fill:var(--c2)}.fc3{fill:var(--c3)}
+.fneutral{fill:var(--neutral)}.fwash{fill:var(--wash)}
+.sc1{stroke:var(--c1)}.sc2{stroke:var(--c2)}.sc3{stroke:var(--c3)}
+.sneutral{stroke:var(--neutral)}.swash{stroke:var(--wash)}
+</style>
+<rect class="bg" width="760" height="511" rx="10"/>
+<text x="20.0" y="30.0" class="title">Independent runs reach different neuron bases, though many poles</text>
+<text x="20.0" y="53.0" class="title">have a matching neuron</text>
+<text x="20.0" y="73.0" class="sub">Left: each of 145 poles that passed review in PolyPythias seeds 1 to 9, by</text>
+<text x="20.0" y="91.0" class="sub">the rotated reference of its best match&#x27;s layer (x) and its best correlation with</text>
+<text x="20.0" y="109.0" class="sub">any pole of the original run (y). Filled: above the reference.</text>
+<text x="20.0" y="127.0" class="sub">Right: same-index correlation over all neurons of each seed&#x27;s six layers:</text>
+<text x="20.0" y="145.0" class="sub">median (filled dot) and 90th percentile (open dot).</text>
+<text x="64.0" y="189.0" class="head">Best match against rotated reference</text>
+<text x="229.0" y="458.0" class="small" text-anchor="middle">rotated reference (Pearson correlation)</text>
+<path class="grid" d="M64.0 197.0L64.0 427.0"/>
+<text x="64.0" y="442.0" class="small" text-anchor="middle">0.0</text>
+<path class="grid" d="M174.0 197.0L174.0 427.0"/>
+<text x="174.0" y="442.0" class="small" text-anchor="middle">0.3</text>
+<path class="grid" d="M284.0 197.0L284.0 427.0"/>
+<text x="284.0" y="442.0" class="small" text-anchor="middle">0.6</text>
+<path class="grid" d="M394.0 197.0L394.0 427.0"/>
+<text x="394.0" y="442.0" class="small" text-anchor="middle">0.9</text>
+<path class="grid" d="M64.0 427.0L394.0 427.0"/>
+<text x="57.0" y="431.0" class="small" text-anchor="end">0.0</text>
+<path class="grid" d="M64.0 350.3L394.0 350.3"/>
+<text x="57.0" y="354.3" class="small" text-anchor="end">0.3</text>
+<path class="grid" d="M64.0 273.7L394.0 273.7"/>
+<text x="57.0" y="277.7" class="small" text-anchor="end">0.6</text>
+<path class="grid" d="M64.0 197.0L394.0 197.0"/>
+<text x="57.0" y="201.0" class="small" text-anchor="end">0.9</text>
+<path class="axis" d="M64.0 427.0L394.0 197.0"/>
+<text x="306.0" y="225.1" class="small">equal</text>
+<circle class="open sneutral" cx="172.9" cy="362.8" r="2.8"/>
+<circle class="fc1 ring" cx="110.2" cy="382.9" r="2.8"/>
+<circle class="fc1 ring" cx="113.9" cy="375.5" r="2.8"/>
+<circle class="fc1 ring" cx="132.8" cy="355.0" r="2.8"/>
+<circle class="open sneutral" cx="181.3" cy="348.9" r="2.8"/>
+<circle class="fc1 ring" cx="112.0" cy="364.7" r="2.8"/>
+<circle class="fc1 ring" cx="122.0" cy="364.4" r="2.8"/>
+<circle class="fc1 ring" cx="120.4" cy="342.2" r="2.8"/>
+<circle class="fc1 ring" cx="144.4" cy="337.4" r="2.8"/>
+<circle class="fc1 ring" cx="137.1" cy="373.6" r="2.8"/>
+<circle class="fc1 ring" cx="110.7" cy="381.6" r="2.8"/>
+<circle class="fc1 ring" cx="120.1" cy="377.3" r="2.8"/>
+<circle class="fc1 ring" cx="142.4" cy="326.6" r="2.8"/>
+<circle class="fc1 ring" cx="123.1" cy="363.0" r="2.8"/>
+<circle class="fc1 ring" cx="117.8" cy="382.6" r="2.8"/>
+<circle class="fc1 ring" cx="211.4" cy="322.8" r="2.8"/>
+<circle class="fc1 ring" cx="187.1" cy="303.4" r="2.8"/>
+<circle class="fc1 ring" cx="154.9" cy="349.4" r="2.8"/>
+<circle class="fc1 ring" cx="138.1" cy="371.6" r="2.8"/>
+<circle class="fc1 ring" cx="179.6" cy="327.7" r="2.8"/>
+<circle class="open sneutral" cx="176.5" cy="352.4" r="2.8"/>
+<circle class="fc1 ring" cx="97.1" cy="370.8" r="2.8"/>
+<circle class="fc1 ring" cx="125.9" cy="353.5" r="2.8"/>
+<circle class="fc1 ring" cx="173.9" cy="344.4" r="2.8"/>
+<circle class="fc1 ring" cx="144.2" cy="354.5" r="2.8"/>
+<circle class="fc1 ring" cx="166.3" cy="316.9" r="2.8"/>
+<circle class="open sneutral" cx="141.3" cy="374.3" r="2.8"/>
+<circle class="open sneutral" cx="164.2" cy="362.3" r="2.8"/>
+<circle class="fc1 ring" cx="174.8" cy="346.6" r="2.8"/>
+<circle class="fc1 ring" cx="133.1" cy="343.2" r="2.8"/>
+<circle class="fc1 ring" cx="160.1" cy="283.1" r="2.8"/>
+<circle class="fc1 ring" cx="163.5" cy="294.9" r="2.8"/>
+<circle class="fc1 ring" cx="116.9" cy="381.8" r="2.8"/>
+<circle class="fc1 ring" cx="140.4" cy="351.4" r="2.8"/>
+<circle class="fc1 ring" cx="116.0" cy="380.4" r="2.8"/>
+<circle class="fc1 ring" cx="144.4" cy="318.0" r="2.8"/>
+<circle class="fc1 ring" cx="106.8" cy="376.7" r="2.8"/>
+<circle class="fc1 ring" cx="210.8" cy="261.9" r="2.8"/>
+<circle class="fc1 ring" cx="111.0" cy="364.1" r="2.8"/>
+<circle class="fc1 ring" cx="153.0" cy="330.7" r="2.8"/>
+<circle class="fc1 ring" cx="197.6" cy="271.5" r="2.8"/>
+<circle class="fc1 ring" cx="130.3" cy="304.1" r="2.8"/>
+<circle class="fc1 ring" cx="111.2" cy="287.2" r="2.8"/>
+<circle class="fc1 ring" cx="207.5" cy="299.6" r="2.8"/>
+<circle class="fc1 ring" cx="120.5" cy="384.1" r="2.8"/>
+<circle class="fc1 ring" cx="160.1" cy="329.8" r="2.8"/>
+<circle class="fc1 ring" cx="135.1" cy="370.3" r="2.8"/>
+<circle class="fc1 ring" cx="173.4" cy="347.2" r="2.8"/>
+<circle class="fc1 ring" cx="131.4" cy="225.4" r="2.8"/>
+<circle class="fc1 ring" cx="130.5" cy="362.4" r="2.8"/>
+<circle class="fc1 ring" cx="137.6" cy="282.1" r="2.8"/>
+<circle class="fc1 ring" cx="154.5" cy="332.0" r="2.8"/>
+<circle class="fc1 ring" cx="151.6" cy="330.0" r="2.8"/>
+<circle class="fc1 ring" cx="115.1" cy="382.3" r="2.8"/>
+<circle class="fc1 ring" cx="138.2" cy="367.3" r="2.8"/>
+<circle class="fc1 ring" cx="130.8" cy="369.5" r="2.8"/>
+<circle class="fc1 ring" cx="125.4" cy="339.4" r="2.8"/>
+<circle class="fc1 ring" cx="141.3" cy="339.5" r="2.8"/>
+<circle class="open sneutral" cx="138.8" cy="375.0" r="2.8"/>
+<circle class="fc1 ring" cx="122.5" cy="330.4" r="2.8"/>
+<circle class="fc1 ring" cx="134.7" cy="356.7" r="2.8"/>
+<circle class="fc1 ring" cx="167.2" cy="318.3" r="2.8"/>
+<circle class="fc1 ring" cx="184.9" cy="311.8" r="2.8"/>
+<circle class="fc1 ring" cx="136.1" cy="304.8" r="2.8"/>
+<circle class="fc1 ring" cx="115.0" cy="383.8" r="2.8"/>
+<circle class="open sneutral" cx="180.4" cy="365.9" r="2.8"/>
+<circle class="fc1 ring" cx="143.7" cy="355.4" r="2.8"/>
+<circle class="fc1 ring" cx="110.3" cy="363.2" r="2.8"/>
+<circle class="fc1 ring" cx="126.6" cy="381.9" r="2.8"/>
+<circle class="fc1 ring" cx="143.4" cy="326.7" r="2.8"/>
+<circle class="fc1 ring" cx="148.9" cy="352.2" r="2.8"/>
+<circle class="fc1 ring" cx="125.6" cy="264.9" r="2.8"/>
+<circle class="fc1 ring" cx="197.4" cy="282.0" r="2.8"/>
+<circle class="fc1 ring" cx="187.7" cy="301.8" r="2.8"/>
+<circle class="fc1 ring" cx="143.3" cy="328.9" r="2.8"/>
+<circle class="fc1 ring" cx="139.4" cy="346.9" r="2.8"/>
+<circle class="fc1 ring" cx="160.8" cy="307.1" r="2.8"/>
+<circle class="fc1 ring" cx="182.9" cy="327.7" r="2.8"/>
+<circle class="fc1 ring" cx="163.2" cy="272.2" r="2.8"/>
+<circle class="fc1 ring" cx="129.3" cy="319.6" r="2.8"/>
+<circle class="fc1 ring" cx="134.0" cy="366.2" r="2.8"/>
+<circle class="fc1 ring" cx="150.9" cy="321.8" r="2.8"/>
+<circle class="open sneutral" cx="313.9" cy="254.0" r="2.8"/>
+<circle class="fc1 ring" cx="251.8" cy="286.7" r="2.8"/>
+<circle class="fc1 ring" cx="146.2" cy="338.4" r="2.8"/>
+<circle class="fc1 ring" cx="130.7" cy="361.7" r="2.8"/>
+<circle class="fc1 ring" cx="208.9" cy="325.0" r="2.8"/>
+<circle class="fc1 ring" cx="221.6" cy="307.2" r="2.8"/>
+<circle class="fc1 ring" cx="116.6" cy="371.0" r="2.8"/>
+<circle class="fc1 ring" cx="139.9" cy="368.1" r="2.8"/>
+<circle class="fc1 ring" cx="156.4" cy="332.9" r="2.8"/>
+<circle class="fc1 ring" cx="143.3" cy="341.7" r="2.8"/>
+<circle class="fc1 ring" cx="141.7" cy="313.9" r="2.8"/>
+<circle class="fc1 ring" cx="170.4" cy="313.9" r="2.8"/>
+<circle class="fc1 ring" cx="164.1" cy="323.3" r="2.8"/>
+<circle class="fc1 ring" cx="135.3" cy="365.5" r="2.8"/>
+<circle class="fc1 ring" cx="123.5" cy="375.9" r="2.8"/>
+<circle class="fc1 ring" cx="154.5" cy="346.3" r="2.8"/>
+<circle class="fc1 ring" cx="211.6" cy="241.8" r="2.8"/>
+<circle class="fc1 ring" cx="120.4" cy="354.0" r="2.8"/>
+<circle class="fc1 ring" cx="196.2" cy="308.0" r="2.8"/>
+<circle class="fc1 ring" cx="117.6" cy="301.6" r="2.8"/>
+<circle class="fc1 ring" cx="190.8" cy="319.8" r="2.8"/>
+<circle class="open sneutral" cx="170.7" cy="354.5" r="2.8"/>
+<circle class="fc1 ring" cx="114.7" cy="374.6" r="2.8"/>
+<circle class="fc1 ring" cx="142.4" cy="266.1" r="2.8"/>
+<circle class="fc1 ring" cx="247.7" cy="201.2" r="2.8"/>
+<circle class="fc1 ring" cx="181.1" cy="294.1" r="2.8"/>
+<circle class="fc1 ring" cx="144.3" cy="361.7" r="2.8"/>
+<circle class="fc1 ring" cx="122.1" cy="384.5" r="2.8"/>
+<circle class="fc1 ring" cx="171.8" cy="262.9" r="2.8"/>
+<circle class="fc1 ring" cx="211.9" cy="319.5" r="2.8"/>
+<circle class="fc1 ring" cx="141.2" cy="363.6" r="2.8"/>
+<circle class="fc1 ring" cx="251.0" cy="254.1" r="2.8"/>
+<circle class="fc1 ring" cx="120.4" cy="356.4" r="2.8"/>
+<circle class="fc1 ring" cx="169.3" cy="263.0" r="2.8"/>
+<circle class="fc1 ring" cx="112.7" cy="379.6" r="2.8"/>
+<circle class="fc1 ring" cx="113.0" cy="366.8" r="2.8"/>
+<circle class="fc1 ring" cx="166.3" cy="313.4" r="2.8"/>
+<circle class="fc1 ring" cx="213.8" cy="319.2" r="2.8"/>
+<circle class="fc1 ring" cx="208.4" cy="298.5" r="2.8"/>
+<circle class="fc1 ring" cx="159.3" cy="332.7" r="2.8"/>
+<circle class="open sneutral" cx="172.6" cy="368.0" r="2.8"/>
+<circle class="fc1 ring" cx="164.1" cy="352.0" r="2.8"/>
+<circle class="fc1 ring" cx="127.5" cy="368.7" r="2.8"/>
+<circle class="fc1 ring" cx="138.7" cy="344.4" r="2.8"/>
+<circle class="fc1 ring" cx="158.1" cy="328.5" r="2.8"/>
+<circle class="fc1 ring" cx="118.4" cy="348.6" r="2.8"/>
+<circle class="fc1 ring" cx="187.5" cy="339.9" r="2.8"/>
+<circle class="fc1 ring" cx="168.8" cy="311.0" r="2.8"/>
+<circle class="fc1 ring" cx="247.0" cy="276.3" r="2.8"/>
+<circle class="open sneutral" cx="202.1" cy="332.4" r="2.8"/>
+<circle class="fc1 ring" cx="172.7" cy="341.4" r="2.8"/>
+<circle class="fc1 ring" cx="205.9" cy="325.1" r="2.8"/>
+<circle class="fc1 ring" cx="145.6" cy="320.0" r="2.8"/>
+<circle class="fc1 ring" cx="129.9" cy="288.3" r="2.8"/>
+<circle class="fc1 ring" cx="171.8" cy="325.2" r="2.8"/>
+<circle class="fc1 ring" cx="107.9" cy="360.1" r="2.8"/>
+<circle class="fc1 ring" cx="167.8" cy="337.4" r="2.8"/>
+<circle class="fc1 ring" cx="107.5" cy="383.6" r="2.8"/>
+<circle class="fc1 ring" cx="134.9" cy="332.1" r="2.8"/>
+<circle class="fc1 ring" cx="136.9" cy="348.4" r="2.8"/>
+<circle class="fc1 ring" cx="156.3" cy="309.2" r="2.8"/>
+<circle class="fc1 ring" cx="171.1" cy="333.3" r="2.8"/>
+<circle class="fc1 ring" cx="147.4" cy="339.3" r="2.8"/>
+<text x="438.0" y="189.0" class="head">Same-index correlation by seed</text>
+<text x="579.0" y="458.0" class="small" text-anchor="middle">PolyPythias seed</text>
+<path class="grid" d="M453.7 197.0L453.7 427.0"/>
+<text x="453.7" y="442.0" class="small" text-anchor="middle">1</text>
+<path class="grid" d="M485.0 197.0L485.0 427.0"/>
+<text x="485.0" y="442.0" class="small" text-anchor="middle">2</text>
+<path class="grid" d="M516.3 197.0L516.3 427.0"/>
+<text x="516.3" y="442.0" class="small" text-anchor="middle">3</text>
+<path class="grid" d="M547.7 197.0L547.7 427.0"/>
+<text x="547.7" y="442.0" class="small" text-anchor="middle">4</text>
+<path class="grid" d="M579.0 197.0L579.0 427.0"/>
+<text x="579.0" y="442.0" class="small" text-anchor="middle">5</text>
+<path class="grid" d="M610.3 197.0L610.3 427.0"/>
+<text x="610.3" y="442.0" class="small" text-anchor="middle">6</text>
+<path class="grid" d="M641.7 197.0L641.7 427.0"/>
+<text x="641.7" y="442.0" class="small" text-anchor="middle">7</text>
+<path class="grid" d="M673.0 197.0L673.0 427.0"/>
+<text x="673.0" y="442.0" class="small" text-anchor="middle">8</text>
+<path class="grid" d="M704.3 197.0L704.3 427.0"/>
+<text x="704.3" y="442.0" class="small" text-anchor="middle">9</text>
+<path class="grid" d="M438.0 427.0L720.0 427.0"/>
+<text x="431.0" y="431.0" class="small" text-anchor="end">0.0</text>
+<path class="grid" d="M438.0 350.3L720.0 350.3"/>
+<text x="431.0" y="354.3" class="small" text-anchor="end">0.2</text>
+<path class="grid" d="M438.0 273.7L720.0 273.7"/>
+<text x="431.0" y="277.7" class="small" text-anchor="end">0.4</text>
+<path class="grid" d="M438.0 197.0L720.0 197.0"/>
+<text x="431.0" y="201.0" class="small" text-anchor="end">0.6</text>
+<path class="range sc1" d="M453.7 425.1L453.7 370.6"/>
+<circle class="fc1 ring" cx="453.7" cy="425.1" r="3"/>
+<circle class="ink ring" cx="453.7" cy="370.6" r="3"/>
+<path class="range sc1" d="M485.0 424.5L485.0 364.8"/>
+<circle class="fc1 ring" cx="485.0" cy="424.5" r="3"/>
+<circle class="ink ring" cx="485.0" cy="364.8" r="3"/>
+<path class="range sc1" d="M516.3 424.6L516.3 361.5"/>
+<circle class="fc1 ring" cx="516.3" cy="424.6" r="3"/>
+<circle class="ink ring" cx="516.3" cy="361.5" r="3"/>
+<path class="range sc1" d="M547.7 425.2L547.7 363.7"/>
+<circle class="fc1 ring" cx="547.7" cy="425.2" r="3"/>
+<circle class="ink ring" cx="547.7" cy="363.7" r="3"/>
+<path class="range sc1" d="M579.0 425.2L579.0 358.3"/>
+<circle class="fc1 ring" cx="579.0" cy="425.2" r="3"/>
+<circle class="ink ring" cx="579.0" cy="358.3" r="3"/>
+<path class="range sc1" d="M610.3 423.9L610.3 361.1"/>
+<circle class="fc1 ring" cx="610.3" cy="423.9" r="3"/>
+<circle class="ink ring" cx="610.3" cy="361.1" r="3"/>
+<path class="range sc1" d="M641.7 424.9L641.7 362.4"/>
+<circle class="fc1 ring" cx="641.7" cy="424.9" r="3"/>
+<circle class="ink ring" cx="641.7" cy="362.4" r="3"/>
+<path class="range sc1" d="M673.0 425.9L673.0 361.0"/>
+<circle class="fc1 ring" cx="673.0" cy="425.9" r="3"/>
+<circle class="ink ring" cx="673.0" cy="361.0" r="3"/>
+<path class="range sc1" d="M704.3 425.2L704.3 363.3"/>
+<circle class="fc1 ring" cx="704.3" cy="425.2" r="3"/>
+<circle class="ink ring" cx="704.3" cy="363.3" r="3"/>
+</svg>
