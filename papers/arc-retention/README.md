@@ -1,4 +1,4 @@
-# A perfect ARC-Easy fit corrects one in five paired errors under revised wording
+# A perfect ARC-Easy fit transfers to one in five paired errors under revised wording
 
 An edit to a language model can correct an answer for a particular question. It remains unclear how often the correction survives a change in wording when the edit must also preserve other correct answers. We tested this question on Pythia-70M with all 2,376 ARC-Easy test questions available for fitting. We ranked edits first by the number of correct answers they lost, then by fitted accuracy, and finally by accuracy on revised questions. We found that the edit achieved a perfect fit and corrected 227 of 1,099 paired errors under revised wording. These were questions the original model missed under both wordings. The perfect fit required a final newline in the answer score. The edit preserved every success used to select it, yet lost three answers on ARC-Challenge. These results show why evaluations of model editing should track the same errors across wordings and measure losses on questions outside selection.
 

@@ -1,7 +1,7 @@
 cff-version: 1.2.0
 message: If you use this paper, please cite it as below.
 type: article
-title: A perfect ARC-Easy fit corrects one in five paired errors under revised wording
+title: A perfect ARC-Easy fit transfers to one in five paired errors under revised wording
 authors:
 - given-names: Will
   family-names: Sackfield
@@ -13,5 +13,5 @@ repository-code: https://github.com/8W9aG/openinterpretability
 license: CC-BY-4.0
 identifiers:
 - type: other
-  value: sha256:1da8d2f6425e77c5c150af89b77cd29f5e12b61fce2b48688461125039571e7c
+  value: sha256:cdd17a031ea19f074f662cd96e17864ef950f23449cf81f1fc1d9003d21c5226
   description: SHA-256 of the published text above its addenda, and of its results files
