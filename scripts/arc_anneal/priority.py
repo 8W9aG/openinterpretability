@@ -101,10 +101,11 @@ def select(runner, folder, *, project=False):
         for item, patch in zip(records[1:], patches, strict=True):
             item["scores"][name] = evaluate(runner.model, data, patch)
         print(name, [r["scores"][name]["right"] for r in records], flush=True)
+    # Index the original patch list before sorting the published table.
     best = min(records, key=rank)
     index = records.index(best)
     records.sort(key=rank)
-    (folder / "selection.json").write_text(json.dumps(records, indent=2) + "\n")
+    (folder / "selection.json").write_text(json.dumps(records) + "\n")
     if best["seeds"]:
         patch = patches[index - 1]
         export(runner.model, runner.tokenizer, patch, folder / "checkpoint")
