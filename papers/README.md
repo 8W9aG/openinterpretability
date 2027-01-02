@@ -2,6 +2,7 @@
 
 Each folder holds one paper. `README.md` is the paper, `results.jsonl` is its recorded output, and `media/` holds its figures. `scripts/paper_figures.py` draws the figures from the results, and a test fails if they differ. The site's Research section publishes the papers listed here, newest first, by the date before each one: the day it was first published. The `write-paper` skill describes how to write one. The papers (text and figures) are under [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/), the same licence as the records. Each paper's `CITATION.cff` gives it as `license: CC-BY-4.0`, and `scripts/papers.py check` fails a paper without it.
 
+- 2027-01-02: [Token-selective copy bonuses reach +4 on gated GPT-2 yet still stall on Pythia-70m and Qwen2.5-0.5B](token-selective-copy-bonus/README.md)
 - 2027-01-01: [Non-linear and jointly tuned copy-bonus gates sharpen discrimination yet still stall on WikiText-2](nonlinear-joint-copy-gate/README.md)
 - 2026-12-31: [Benefit-targeted copy-bonus gates beat random gating on LAMBADA, yet leave WikiText-2 near zero](benefit-targeted-copy-gate/README.md)
 - 2026-12-30: [Does a spectral cut of the instruct change bring back the explanations it breaks?](spectral-cut-keep/README.md)
