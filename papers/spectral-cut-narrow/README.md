@@ -76,7 +76,7 @@ DG-Hard does not recover explanations in a way that we can measure. The three fi
 
 ![Two scatter plots of the share of explanations that keep: against SST-2 accuracy, and against the output KL from the base model.](media/tradeoff.svg)
 
-**Figure 1.** DG-Hard keeps no more explanations than the fine-tune. Far higher thresholds keep more, but at the same accuracy a smaller WiSE-FT step keeps as many or more. Large marks are means over the three fine-tunes, and small dots are single runs. The line of squares is WiSE-FT, which ends at the full fine-tune. The edits appear in three steps.
+**Figure 1.** DG-Hard keeps no more explanations than the fine-tune. A far higher threshold does, but a smaller WiSE-FT step keeps as many and is more accurate. Large marks are means over the three fine-tunes, and small dots are single runs. The line of squares is WiSE-FT, which ends at the full fine-tune. The edits appear in three steps.
 
 **Table 1.** Every edit of the three fine-tunes. Kept explanations are out of 475, by training seed. The other columns are means over the seeds, and for the random cuts also over three draws. The base model scores 50.9% on SST-2 and 57.9% on ARC-Easy.
 
@@ -85,13 +85,13 @@ DG-Hard does not recover explanations in a way that we can measure. The three fi
 | Fine-tune | 394 / 387 / 370 | – | – | 86.4 | 53.5 | 0.519 |
 | DG-Hard | 393 / 388 / 367 | 5.3 | 6.3 | 86.4 | 53.6 | 0.500 |
 | Smooth shrinkage | 395 / 388 / 371 | 6.0 | 5.0 | 86.8 | 54.0 | 0.485 |
-| Threshold × 0.5 | 396 / 386 / 368 | 2.3 | 2.7 | 86.5 | 53.5 | 0.516 |
-| Threshold × 0.75 | 395 / 390 / 366 | 3.3 | 3.3 | 86.5 | 53.6 | 0.509 |
-| Threshold × 1.5 | 396 / 388 / 372 | 8.7 | 7.0 | 86.8 | 54.1 | 0.482 |
-| Threshold × 2 | 399 / 389 / 378 | 14.7 | 9.7 | 87.1 | 54.3 | 0.464 |
-| Threshold × 4 | 416 / 397 / 389 | 29.7 | 12.7 | 88.4 | 55.2 | 0.408 |
-| Threshold × 8 | 429 / 426 / 415 | 49.7 | 10.0 | 84.4 | 55.1 | 0.308 |
-| Threshold × 16 | 449 / 445 / 441 | 70.0 | 8.7 | 83.7 | 56.6 | 0.153 |
+| Threshold $\times$ 0.5 | 396 / 386 / 368 | 2.3 | 2.7 | 86.5 | 53.5 | 0.516 |
+| Threshold $\times$ 0.75 | 395 / 390 / 366 | 3.3 | 3.3 | 86.5 | 53.6 | 0.509 |
+| Threshold $\times$ 1.5 | 396 / 388 / 372 | 8.7 | 7.0 | 86.8 | 54.1 | 0.482 |
+| Threshold $\times$ 2 | 399 / 389 / 378 | 14.7 | 9.7 | 87.1 | 54.3 | 0.464 |
+| Threshold $\times$ 4 | 416 / 397 / 389 | 29.7 | 12.7 | 88.4 | 55.2 | 0.408 |
+| Threshold $\times$ 8 | 429 / 426 / 415 | 49.7 | 10.0 | 84.4 | 55.1 | 0.308 |
+| Threshold $\times$ 16 | 449 / 445 / 441 | 70.0 | 8.7 | 83.7 | 56.6 | 0.153 |
 | Top 25% of the energy | 417 / 413 / 406 | 41.3 | 13.0 | 82.8 | 61.8 | 0.191 |
 | Top 15% of the energy | 424 / 424 / 417 | 51.3 | 13.3 | 72.2 | 62.6 | 0.150 |
 | Other 85% of the energy | 421 / 402 / 404 | 38.7 | 13.3 | 82.0 | 63.2 | 0.102 |
@@ -106,7 +106,7 @@ At the same norm, keeping the largest directions breaks more explanations than k
 
 ![Bars of the explanations that fourteen edits recover and newly break.](media/recovered.svg)
 
-**Figure 2.** DG-Hard recovers 5 of the 91 broken explanations, a threshold 16 times higher recovers 70, and a quarter of the fine-tune's step recovers 68. Filled bars to the right are broken explanations that the edit recovers. Outlined bars to the left are explanations that only the edit breaks. Each bar is a mean over the fine-tunes.
+**Figure 2.** DG-Hard recovers 5 of the 91 broken explanations. A threshold 16 times higher recovers 70, and a quarter of the fine-tune's step 68. Filled bars to the right are broken explanations that the edit recovers. Outlined bars to the left are explanations that only the edit breaks. Each bar is a mean over the fine-tunes.
 
 A random cut is a control here and not a method to use. Its mean SST-2 accuracy is close to that of the fine-tune, but the draws vary widely. Eight of the nine score between 85.3% and 90.8%, and one scores 71.4%. A random cut thus gambles with the task, whereas a smaller step does not. WiSE-FT at a step of 0.5 keeps 27 to 50 more explanations than DG-Hard ($p < 0.001$ on each seed) and scores higher on SST-2 on each seed. A step of 0.25 keeps 56 to 74 more.
 
@@ -140,14 +140,14 @@ DG-Hard removes most of the directions and almost none of the change. Over the 1
 
 | Cut | Directions, mean (%) | Energy, mean (%) | Energy, all matrices (%) |
 | --- | ---: | ---: | ---: |
-| Threshold × 0.5 | 53.7 | 97.5 | 98.3 |
-| Threshold × 0.75 | 34.1 | 93.4 | 95.5 |
+| Threshold $\times$ 0.5 | 53.7 | 97.5 | 98.3 |
+| Threshold $\times$ 0.75 | 34.1 | 93.4 | 95.5 |
 | DG-Hard | 23.4 | 89.2 | 92.5 |
-| Threshold × 1.5 | 13.0 | 81.2 | 87.2 |
-| Threshold × 2 | 8.2 | 74.1 | 82.5 |
-| Threshold × 4 | 2.4 | 53.8 | 69.8 |
-| Threshold × 8 | 0.6 | 33.6 | 58.3 |
-| Threshold × 16 | 0.1 | 16.0 | 49.0 |
+| Threshold $\times$ 1.5 | 13.0 | 81.2 | 87.2 |
+| Threshold $\times$ 2 | 8.2 | 74.1 | 82.5 |
+| Threshold $\times$ 4 | 2.4 | 53.8 | 69.8 |
+| Threshold $\times$ 8 | 0.6 | 33.6 | 58.3 |
+| Threshold $\times$ 16 | 0.1 | 16.0 | 49.0 |
 | Top 25% of the energy | 0.7 | 30.2 | 52.7 |
 | Top 15% of the energy | 0.4 | 22.9 | 48.2 |
 | Other 85% of the energy | 99.6 | 77.1 | 51.8 |
@@ -165,7 +165,11 @@ The size of the change is not the whole account, because the random cuts have th
 
 ## How stable are the results over training runs?
 
-@@NOISE@@
+The number of kept explanations is stable over training runs, but the list of kept explanations is not. We read five more sound runs, which repeat a seed with the same data, order and starting weights. Only rounding on the GPU separates them from the run in the study. Within a seed, the counts differ by at most 8 of 475: 392 to 400 on seed 0, 382 and 387 on seed 1, and 370 and 372 on seed 2. Yet two runs of one seed disagree on 44 to 72 explanations (mean 62, eight pairs). Two runs of different seeds disagree on 71 to 92 (mean 81, 20 pairs). Most of the disagreement between seeds therefore does not need different data. Over all eight sound runs, 192 explanations fail at least once and 17 fail every time.
+
+This has two consequences. First, the gains that we report are large next to this variation. The random cuts keep 24 to 53 more explanations than DG-Hard, and the threshold at 16 times keeps 55 to 71 more than the fine-tune. The difference between DG-Hard and the fine-tune, at most 3, is smaller than the difference between two runs of seed 0. Second, a list of broken explanations describes one training run and not the recipe. Each test here pairs the edits of one run, so this variation does not enter the tests. But we applied the edits to one run of each seed only, and we do not know how much their gains vary between runs.
+
+The reading itself adds no such variation. We read the seed 2 fine-tune a second time, and all 477 results were the same. The run that left its pair shows what the checks prevent. It keeps 334 explanations, against 387 and 382 in the sound runs of seed 1, while its SST-2 accuracy is 89.0%, higher than the 86.2% of the run in the study.
 
 ## Discussion
 
@@ -185,6 +189,7 @@ For the noise model behind the cut, the spectra matter more than the counts. A f
 - **Five edits were added later.** We chose the strong cuts after the first results, for the reason given in the Method. Their comparisons are a follow-up and not part of the first plan.
 - **The explanations are a selected set.** They passed a review on the base model, so the study counts losses only. It cannot see new explanations that hold on the fine-tune.
 - **Training failed without an error in two of ten runs.** The checks in the Method would catch both failures, but they cannot exclude a smaller error in the runs that we use.
+- **Each edit acts on one run of each seed.** Two runs of a seed disagree on 44 to 72 explanations, and we did not repeat the edits on a second run. #16501 holds this work, a second task and a larger model.
 - **The random cuts are three patterns.** Each fine-tune uses the same three, so the nine comparisons are not independent.
 - **The highest threshold mixes two effects.** It removes the whole change from most matrices and keeps a few directions in the others. We did not test a cut that drops the same matrices and keeps the others in full.
 - **The random cut's mechanism is not tested.** The study shows that random cuts break fewer explanations, not why.
@@ -234,9 +239,22 @@ The matrix of Figure 3 is `model.layers.12.mlp.up_proj.weight`. Each edit is wri
 
 Table 3 lists all ten training runs. The norm is the Frobenius norm of the whole weight change. Runs of one seed that are sound agree in their step losses to 0.003 or better over the first 50 steps. They then drift apart through rounding, and they end with norms within 15% of each other.
 
-**Table 3.** Every training run. The runs in the study are marked "used".
+**Table 3.** Every training run. The runs in the study are marked "Used".
 
-@@RUNS@@
+| Seed | Run | Norm of the change | Kept, of 475 | SST-2 (%) | Outcome |
+| ---: | ---: | ---: | ---: | ---: | --- |
+| 0 | 1 | 7.72 | 392 | 86.4 | Sound |
+| 0 | 2 | 7.22 | 394 | 86.8 | Used |
+| 0 | 3 | 6.76 | 400 | 89.0 | Sound |
+| 0 | 4 | 7.52 | 392 | 85.2 | Sound |
+| 1 | 1 | 10.33 | 334 | 89.0 | Failed: left its pair near step 205 |
+| 1 | 2 | 6.55 | 387 | 86.2 | Used |
+| 1 | 3 | 6.32 | 382 | 88.0 | Sound |
+| 1 | 4 | 4.27 | not read | not read | Failed: wrong loss from the first update |
+| 2 | 1 | 7.58 | 370 | 86.2 | Used |
+| 2 | 2 | 7.20 | 372 | 87.2 | Sound |
+
+The run numbers are labels and do not give the order of training.
 
 Before the first run, we had set a limit of 0.05 on the mean gap in step loss between two runs of a seed. Two of the sound pairs of seed 0 exceed it, at 0.057 and 0.053, because of the late drift. We then replaced that limit with the rule in the Method. For seed 0, the run in use was chosen before the rule existed. It is one of the two middle runs by norm.
 

@@ -1,0 +1,29 @@
+{
+ "source": "media/tradeoff.svg",
+ "sha256": "bfe9f68f581c8ff793bfe94adbdcdc2e0f33b1148ef9a63b86425617e3353583",
+ "files": [
+  "social.mp4",
+  "social.png"
+ ],
+ "figures": {
+  "recovered": {
+   "sha256": "5a59048fb91c1613ab594e76c05ed60456d46577b86e9e690f068e327ae7b798",
+   "files": [
+    "social-recovered.png"
+   ]
+  },
+  "spectrum": {
+   "sha256": "73e13b33f181e3cbfaf2f77a5dcfae7ce07578822a46fb79e4b72b64321acf5f",
+   "files": [
+    "social-spectrum.png"
+   ]
+  },
+  "tradeoff": {
+   "sha256": "bfe9f68f581c8ff793bfe94adbdcdc2e0f33b1148ef9a63b86425617e3353583",
+   "files": [
+    "social-tradeoff.mp4",
+    "social-tradeoff.png"
+   ]
+  }
+ }
+}
