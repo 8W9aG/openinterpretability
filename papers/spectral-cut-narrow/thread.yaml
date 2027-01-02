@@ -1,0 +1,25 @@
+- section: Introduction
+  text: >-
+    A spectral cut (DG-Hard) is reported to heal the damage of narrow fine-tunes. Does it
+    bring back the neuron explanations they break? On three fine-tunes of Qwen2.5-0.5B, not
+    at its own threshold: it recovers 5 of 91 on average, and breaks 6 others. {link}
+- section: Does smooth shrinkage or another threshold recover more?
+  text: >-
+    Smooth shrinkage does no better. A threshold 16 times higher recovers 70 of the 91. But a
+    quarter of the fine-tune's step recovers 68, and scores higher on the task: 88.8% against
+    83.7%.
+  media:
+    - tradeoff
+- section: Does DG-Hard recover broken explanations?
+  text: >-
+    Random directions with the norm of DG-Hard recover 50, more than DG-Hard in all nine
+    comparisons. So at one norm, it matters which directions stay.
+  media:
+    - recovered
+- section: Why does DG-Hard change so little?
+  text: >-
+    DG-Hard removes 77% of the singular directions and keeps 96% of the change's norm. The
+    singular values fall smoothly, with no gap between signal and noise. Measure what a cut
+    removes before you rely on it. {link}
+  media:
+    - spectrum

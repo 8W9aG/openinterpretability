@@ -1,0 +1,47 @@
+[[term]]
+name = 'DG-Hard'
+pattern = '\bDG-Hard\b'
+definition = "They call this cut *DG-Hard*."
+rivals = ['\bhard spectral cut\b', '\boptimal hard cut\b', '\bdg_hard\b', '\bDG-Hard cut\b']
+
+[[term]]
+name = 'pole'
+pattern = '\bpoles?\b'
+definition = "Following Cammarata (2026), a *pole* is one sign of a neuron's activation, positive or negative."
+rivals = ['\bneuron signs?\b', '\bactivation poles?\b']
+
+[[term]]
+name = 'dropped bulk'
+pattern = '\b[Dd]ropped bulk\b'
+definition = "The *dropped bulk* is the part of the change that DG-Hard removes, applied alone."
+rivals = ['\bdiscarded bulk\b', '\bremoved bulk\b', '\bdropped part\b']
+
+[[term]]
+name = 'random cut'
+pattern = '(?i)\brandom cuts?\b'
+definition = "a *random cut*, which keeps as many directions at random and has the same norm"
+rivals = ['\brandom spectral cuts?\b', '\brandomised cuts?\b']
+
+[[term]]
+name = 'output KL'
+pattern = '\boutput KL\b'
+definition = "The *output KL* is the mean Kullback–Leibler divergence of the next-token distribution from the base model to the edited model"
+rivals = ['\btoken KL\b', '\bcorpus KL\b']
+
+[[term]]
+name = 'training seed'
+pattern = '\btraining seeds?\b'
+definition = "A *training seed* sets which pairs are drawn and their order."
+rivals = ['\bdata seeds?\b']
+
+[[term]]
+name = 'energy'
+pattern = '\benergy\b'
+definition = "the *energy*, the sum of the squared singular values."
+rivals = ['\bsquared norm share\b', '\bspectral energy\b', '\bspectral mass\b']
+
+[[term]]
+name = 'smooth shrinkage'
+pattern = '\b[Ss]mooth shrinkage\b'
+definition = "*smooth shrinkage*, which lowers each singular value by an amount that depends on its size"
+rivals = ['\bsoft cut\b', '\boptimal shrinkage edit\b']

@@ -1,8 +1,8 @@
 # Spectral Unforgetting
 
-**Citation.** Aarash Abro (Zeta Labs) and Muhammad Tahir (Lahore University of Management Sciences). "Spectral Unforgetting: Post-Hoc Recovery of Damaged Capabilities Without Retraining". [arXiv:2605.20296](https://arxiv.org/abs/2605.20296) [cs.LG, cs.AI], version 1 of 19 May 2026, the only version that the abstract page lists. Preprint, no venue given. The licence is CC BY 4.0. Code is at [BrickleRex/dghard](https://github.com/BrickleRex/dghard), which we didn't read. The datasets are named by their Hugging Face identifiers in Appendix D. We found no funding statement and no disclosure of tool use. GPT-4o and GPT-4o-mini judge the safety benchmarks.
+**Citation.** Aarash Abro (Zeta Labs) and Muhammad Tahir (Lahore University of Management Sciences). "Spectral Unforgetting: Post-Hoc Recovery of Damaged Capabilities Without Retraining". [arXiv:2605.20296](https://arxiv.org/abs/2605.20296) [cs.LG, cs.AI], version 1 of 19 May 2026 and version 2 of 22 December 2026. The summary below is of version 1, and *Version 2* gives what changed. Preprint, no venue given. The licence is CC BY 4.0. Code is at [BrickleRex/dghard](https://github.com/BrickleRex/dghard), which we didn't read. The datasets are named by their Hugging Face identifiers in Appendix D. We found no funding statement and no disclosure of tool use. GPT-4o and GPT-4o-mini judge the safety benchmarks.
 
-**Status.** Used. `papers/spectral-cut-keep/` (#7491) applied DG-Hard to all 197 in-scope matrices of Qwen2.5-1.5B's base-to-instruct update. It tested all 120 standing explanations beside the weight average, the dropped bulk, and random cuts. DG-Hard kept 12.7% of singular directions and 78.4% of the Frobenius norm. Its corpus KL divergence from instruct was 0.0059 nats, against 0.0129 for the weight average. Yet DG-Hard still broke 8 of 120 explanations, against 11 for instruct (3 recovered, 0 new, McNemar p = 0.25). The dropped bulk alone broke only 2 (p = 0.012 against instruct). The fix campaign (#5220) could still consider the method, but the maintainer designs the campaign, so this page reports evidence only. No code, skill or protocol here depends on the paper.
+**Status.** Used. `papers/spectral-cut-keep/` (#7491) applied DG-Hard to all 197 in-scope matrices of Qwen2.5-1.5B's base-to-instruct update. It tested all 120 standing explanations beside the weight average, the dropped bulk, and random cuts. DG-Hard kept 12.7% of singular directions and 78.4% of the Frobenius norm. Its corpus KL divergence from instruct was 0.0059 nats, against 0.0129 for the weight average. Yet DG-Hard still broke 8 of 120 explanations, against 11 for instruct (3 recovered, 0 new, McNemar p = 0.25). The dropped bulk alone broke only 2 (p = 0.012 against instruct). The fix campaign (#5220) could still consider the method, but the maintainer designs the campaign, so this page reports evidence only. No code, skill or protocol here depends on the paper. `papers/spectral-cut-narrow/` (#16312) repeated the test on three narrow fine-tunes of Qwen2.5-0.5B, the setting of this paper. DG-Hard recovered 5 of 91 broken explanations, because it kept 96% of the change's norm. A threshold 16 times higher recovered 70.
 
 **Read.** On 2026-11-29 a `web-fetch` subagent read the abstract page and the HTML of version 1 for this page's author, a model (Claude Opus 5.5). It read the source's own text for the abstract, Sections 1 to 5 and the references. It also read Appendices A to H and I.1 to I.2, and Tables 1 to 19. The end of Appendix I.3, with Tables 20 and 21, came back only as a summary. We didn't see the figures, only their captions, or the PDF. Quotes were capped at 125 characters.
 
@@ -49,6 +49,23 @@
   - Tables 14–15 give Combined scores that differ from Tables 18–21 for the same fine-tunes: 0.7592 against 72.6 for Qwen + Winogrande.
   - The abstract says that the method "restores" safety on three axes, but Table 4 has cells that move away from the base model.
 - **Small models and narrow fine-tunes.** The models have 3–4B parameters, and each fine-tune is one task. The authors state one limit themselves: components with little spectral energy are dropped "regardless of semantic importance".
+
+## Version 2
+
+Version 2 of 22 December 2026 reruns the comparison with new scores and adds spectral controls. A model (Claude Opus 5.6) read the HTML of version 2 on 2027-01-02. It read Section 4.4, Tables 1, 2, 6 and 13, Appendices A and D.5, and the limitations. It did not read the other parts again.
+
+| Result | Setting | Value |
+| --- | --- | --- |
+| Damage healed | All 14 fine-tunes (Table 1) | DG-Hard 85.4%, WiSE-FT 84.8% |
+| Gains kept | Same | DG-Hard 78.5%, WiSE-FT 59.4% |
+| What DG-Hard keeps | Mean over the matrices of each fine-tune (Table 6) | About 3% of the rank and 15.5% of the energy, with a range of 10.3% to 21.9% |
+| Smooth shrinkage ("DG-soft") | Table 2 | Heals 88.8%, keeps 65.6% of the gains. Combined 83.4, against 86.1 for DG-Hard |
+| Fixed share of the energy | 15% and 90% (Table 2) | Combined 87.9 and 43.1. The 90% cut heals only 16.1% |
+| The dropped bulk alone | Table 2 | Heals 84.7%, and keeps 35.5% of the gains |
+
+- **Two of the gaps above are now filled.** Version 2 reports what the cut keeps for every fine-tune, and it runs the dropped part alone. It still has one seed for each fine-tune, one WiSE-FT step and no random set of directions.
+- **Healing follows the size of the cut.** The authors write that "healing follows from removing a large part of the update, whichever part". So a cut that keeps most of the energy is not expected to heal.
+- **The closed-form threshold is not clearly the best rule.** The authors call DG-Hard and the best fixed-rank and fixed-energy cuts "statistically level".
 
 ## Use in this repo
 
