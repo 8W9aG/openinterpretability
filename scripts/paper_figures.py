@@ -11,6 +11,7 @@ import sys
 from pathlib import Path
 
 import figures_arc_annealing
+import figures_arc_retention
 import figures_below_line
 import figures_compressed_sensing
 import figures_concept_space
@@ -149,6 +150,7 @@ def build_all() -> dict[str, str]:  # long-function: one entry for each paper
         "shared-concept-space": figures_concept_space.build(
             _rows("shared-concept-space"), _rows("shared-concept-space", "one-corpus.jsonl")
         ),
+        "arc-retention": figures_arc_retention.build(_rows("arc-retention")),
         "arc-annealing": figures_arc_annealing.build(_rows("arc-annealing"))
         | {"full.svg": figures_arc_annealing.full(_rows("arc-annealing", "full-results.jsonl"))},
         "copy-bonus-confirmation": figures_copy_bonus_confirm.build(
