@@ -68,6 +68,7 @@ def qualify(model, tok, kind):
     for i, (entity, fact) in enumerate(r.PAIRS[kind]):
         prompts = [q.format(entity) for q in PROBES[kind]]
         inputs = r.p.tokenize(tok, prompts)
+        # A given name alone cannot qualify an author or founder.
         if kind in n.NAMES:
             answers = n.NAMES[kind][i]
             rows = n.ordinary(model, tok, inputs, [answers] * 3)

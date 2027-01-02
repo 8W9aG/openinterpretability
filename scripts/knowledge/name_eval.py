@@ -163,7 +163,7 @@ def generate(model, tok, batch, mask, policy, fitted, answers):
     return out
 
 
-def compare(model, tok, i, mask, fitted, values):
+def compare(model, tok, i, mask, fitted, values, builder=mixed):
     """Compare joint routing with the previous two relations on identical inputs.
 
     Args:
@@ -173,11 +173,12 @@ def compare(model, tok, i, mask, fitted, values):
         mask: Previously selected heads.
         fitted: Classifier and reference bank.
         values: Four frozen matrices.
+        builder: Construct the aligned panel for this subject.
 
     Returns:
         Evidence for one subject.
     """
-    records, batch, probes, answers = mixed(tok, i)
+    records, batch, probes, answers = builder(tok, i)
     out = dict(records=records, answers=answers, probes=probes)
     out["clean"] = r.plain(model, tok, batch[0], batch[2])
     out["literal"] = r.plain(model, tok, batch[1], batch[2])
@@ -197,8 +198,15 @@ def compare(model, tok, i, mask, fitted, values):
 
 
 @torch.inference_mode()
-def main():
-    """Run the frozen four-way comparison without changing the decoder."""
+def evaluate(builder=mixed):
+    """Run the frozen four-way comparison without changing the decoder.
+
+    Args:
+        builder: Request and pairing function.
+
+    Returns:
+        One set of predictions per subject.
+    """
     model, tok = r.p.load(r.p.L, r.p.PINS[r.p.L], "mps")
     mask, rule = r.e.w.frozen(model)
     banks = r.e.g.samples(model, tok, r.p.panel(0)[:12], r.e.g.TRAIN)
@@ -210,10 +218,15 @@ def main():
     ]
     results = []
     for i in range(len(r.PEOPLE)):
-        result = compare(model, tok, i, mask, fitted, values)
+        result = compare(model, tok, i, mask, fitted, values, builder)
         results.append(result)
         print(i, [x["text"] for x in result["separate"]["names"]], flush=True)
-    r.p.write("name-eval", results)
+    return results
+
+
+def main():
+    """Save the original adjacent-pair comparison."""
+    r.p.write("name-eval", evaluate())
 
 
 if __name__ == "__main__":  # pragma: no cover
