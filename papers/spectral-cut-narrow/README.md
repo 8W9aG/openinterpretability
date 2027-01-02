@@ -2,7 +2,7 @@
 
 Fine-tuning a language model on one task can make explanations of its single neurons fail. A spectral cut, which keeps only the largest singular directions of each weight change, is reported to undo much of the damage to benchmark scores. Whether it also recovers explanations is unknown. We fine-tuned Qwen2.5-0.5B on sentiment labels with three seeds, applied 20 edits to each weight change, and re-tested 475 explanations that pass on the base model. We found that the published cut, at the optimal hard threshold, recovers 5 of the 91 broken explanations on average and breaks 6 others, with no significant difference from the unedited fine-tune on any seed. Optimal smooth shrinkage of the singular values does no better. In these fine-tunes the threshold removes little: the cut keeps 96% of the change's norm. A threshold 16 times higher recovers 70 explanations and breaks 9 others, but it removes the whole change from about six in ten matrices. It also lowers the task accuracy from 86.4% to 83.7%. A quarter of the fine-tune's step recovers 68 explanations and raises the accuracy to 88.8%. In these fine-tunes, a spectral cut recovers many explanations only when it removes a large part of the change, and a smaller step does as well without a loss on the task.
 
-**Status:** Preprint. Work left: #16312 (this paper).
+**Status:** Published 2027-01-02. Changes since are in the addenda at the end.
 
 ## Introduction
 

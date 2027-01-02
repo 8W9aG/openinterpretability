@@ -7,7 +7,11 @@ authors:
   family-names: Sackfield
 - name: Open Interpretability
 date-released: '2027-01-02'
-version: preprint
+version: '1.0'
 url: https://open-interpretability.com/research/spectral-cut-narrow/index.html
 repository-code: https://github.com/8W9aG/openinterpretability
 license: CC-BY-4.0
+identifiers:
+- type: other
+  value: sha256:8ea19ad632a7196624f7e3f1dc3d78df16a759a0c525914fdcf2755e64d789fa
+  description: SHA-256 of the published text above its addenda, and of its results files
