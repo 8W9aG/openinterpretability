@@ -13,6 +13,113 @@ Changes waiting for the next release are files in [changelog.d/](changelog.d/REA
 
 ## [Unreleased]
 
+## [0.11.1] - 2027-01-02
+
+Ships with protocol version **0.13**.
+
+### Added
+
+- **OLMo 2 1B neuron development study:** Tracked 10 verified positive poles of `allenai/OLMo-2-0425-1B` (`stage2-ingredient3-step23852-tokens51B`) across 14 checkpoints to 4.05T tokens. Added `--revision` and shared-pass window scoring to `scripts/neuron_development.py`, and fixed `openinterpretability/cli_measure.py` to load `evidence.provenance.model_revision` (`openinterpretability/cli_measure.py`, `scripts/neuron_development.py`, `scripts/figures_development_olmo.py`, `papers/neuron-development/`, #12508).
+- Estimate Pythia-70m's SGLD local learning coefficient (`devinterp`) across all 28 checkpoints of `papers/neuron-development/`, test its alignment with late pole changes, and add Figure 11 (#12509).
+- **Record the runner's CPU model in the benchmark ledger.** The Benchmarks workflow
+  reads `/proc/cpuinfo` and stores the model on each ledger row. `runner()` does not
+  compare on it yet [scripts/benchmark_ledger.py, .github/workflows/benchmarks.yml,
+  docs/analyses/perf.md] (#14233).
+- **Pythia-70m learns from worked maths problems.** At a learning rate of 1e-5, the final checkpoint’s held-out loss fell by about 19.5% on MATH with or without warmup. It rose on the original corpus (`papers/neuron-development/`, #15382).
+- Added a literature review of Goodfire's *Neuron-Based Attention Might Just Work* (Cammarata et al., 2026) in `docs/literature/neuron-based-attention.md` (#15576).
+- Review how TiaoQi tests concept discovery against optimal play and checks whether individual features pass twice.
+- Review *A Neuron Is Not a Feature, and a Feature Has No Edge* (Koehler, 2026) in `docs/literature/neuron-not-a-feature-flux2.md`. (#16207)
+- Confirm the one-parameter copy bonus across 100 random draws on Pythia-70m, two additional models (GPT-2 and Qwen2.5-0.5B), and 1,000 fresh WikiText-2 passages in `papers/copy-bonus-confirmation/` (#16208).
+- Literature review page for Merity et al. (2016), *Pointer Sentinel Mixture Models* (`docs/literature/pointer-sentinel-mixture-models.md`, #16246).
+- Record the alphaXiv URL of wrapper-prune in `papers/wrapper-prune/CITATION.cff` for the paper page to link.
+- Test four corpus-trained context gates for the one-parameter copy bonus across Pythia-70m, GPT-2, and Qwen2.5-0.5B in `papers/context-gated-copy-bonus/` (#16258).
+- Add a study of fitting 100 ARC-Easy answers with 35 neurons, with frozen weights and interference checks.
+- Measure how 708 shared neurons fit all 2,376 ARC-Easy answers and affect ordinary text.
+- Extend the ARC-Easy study to 500 questions and measure how many answers depend on each added neuron.
+- Added three-model benefit-targeted copy-bonus gate study (`papers/benefit-targeted-copy-gate/`, `scripts/copy_bonus_benefit.py`) comparing missed-copy and shifted-NLL objectives against copyability (#16284).
+- Test ARC-Easy transfer on ARC-Challenge and add a tool for direct and inverse physical relationships.
+- Added `papers/nonlinear-joint-copy-gate/` and `scripts/copy_bonus_nonlinear.py` testing local-scope distance features, two-layer GELU MLP gates, and joint bonus-scale optimisation across Pythia-70m, GPT-2, and Qwen2.5-0.5B (#16298).
+- Record the alphaXiv URL of arc-annealing in `papers/arc-annealing/CITATION.cff` for the paper page to link.
+- Record the alphaXiv URL of benefit-targeted-copy-gate in `papers/benefit-targeted-copy-gate/CITATION.cff` for the paper page to link.
+- Record the alphaXiv URL of context-gated-copy-bonus in `papers/context-gated-copy-bonus/CITATION.cff` for the paper page to link.
+- Record the alphaXiv URL of copy-bonus-confirmation in `papers/copy-bonus-confirmation/CITATION.cff` for the paper page to link.
+- Record the alphaXiv URL of explanation-guided-fixes in `papers/explanation-guided-fixes/CITATION.cff` for the paper page to link.
+- Record the alphaXiv URL of rome-keep in `papers/rome-keep/CITATION.cff` for the paper page to link.
+- Record the alphaXiv URL of spectral-cut-keep in `papers/spectral-cut-keep/CITATION.cff` for the paper page to link.
+- Record the alphaXiv URL of traffic-map in `papers/traffic-map/CITATION.cff` for the paper page to link.
+- Add a second reader for multiple-choice science questions and test transfer on ARC-Challenge validation.
+- Add a reproducible Pythia knowledge editing comparison with two-hop transfer and rollback checks.
+- Report model size limits and independent replay for the two-link knowledge editing study.
+- **Measure unintended CounterFact edits on the same subject.** Replay the lexical baseline with 200 extra wrong-relation prompts and separate overlapping edits from untouched neighbors (`scripts/knowledge/counterfact.py`, #16340).
+- **Measure how well Pythia identifies the person and relation.** Compare last-position features with token presence and shuffled labels (`scripts/knowledge/probe_relations.py`, #16341).
+- **Route edits from pooled input activations.** Compare four methods at natural and equal write counts (`scripts/knowledge/gate.py`, #16342).
+- **Test edit protection with two types of negatives.** Report top-token changes and KL drift on development controls (`scripts/knowledge/protect.py`, #16343).
+- **Freeze a development-selected knowledge gate.** Compare 704 settings and publish the 18 nondominated outcomes (`scripts/knowledge/select_gate.py`, #16344).
+- **Evaluate held-out CounterFact templates.** Publish the frozen gate evaluation (`scripts/knowledge/evaluate_gate.py`, #16345).
+- **Measure full zsRE alternate answers.** Publish the frozen gate evaluation (`scripts/knowledge/evaluate_gate.py`, #16346).
+- **Check MQuAKE propagation.** Separate answer-prefix overlap from multi-hop evidence (`scripts/knowledge/hops.py`, #16347).
+- **Test novel deductions with independent premise reversals.** Keep badge and country tokens disjoint (`scripts/knowledge/deductions.py`, #16348).
+- **Test native Pythia weight distillation and rollback.** Publish the frozen gate evaluation (`scripts/knowledge/evaluate_gate.py`, #16349).
+- **Measure sparse MLP edit costs and control changes.** Refit ranked and random supports and test single removals (`scripts/knowledge/thin.py`, #16350).
+- **Compare native edits on eight matched citizenship facts.** Measure ROME, MEMIT, fine-tuning and ridge (`scripts/knowledge/matched.py`, #16351).
+- **Show rejected knowledge edits in fix frontier.** Export a dry-run comparison that excludes incomplete and failing candidates (`scripts/knowledge/fix_plan.py`, #16352).
+- **Stress-test cumulative enrollment to 10,000 facts.** Report retention and failures on unseen people (`scripts/knowledge/stream.py`, #16353).
+- **Replay a matched edit panel on six models.** Check numerical stability, transfer and controls (`scripts/knowledge/portable.py`, #16354).
+- **Run three editing benchmarks on Llama 3.1 8B.** Check ARC-Easy drift and exact rollback (`scripts/knowledge/largest.py`, #16355).
+- **Check both links in paired geography questions.** See the activation transfer study (`scripts/knowledge/premise.md`, #16375).
+- **Compare truthful and swapped city premises.** See the activation transfer study (`scripts/knowledge/premise.md`, #16376).
+- **Sweep city state transfers across Llama blocks.** See the activation transfer study (`scripts/knowledge/premise.md`, #16377).
+- **Test frozen city transfers on held-out wording and cities.** See the activation transfer study (`scripts/knowledge/premise.md`, #16378).
+- **Repeat the city intervention at matched depth on Qwen.** See the activation transfer study (`scripts/knowledge/premise.md`, #16379).
+- Added an import-cycle ratchet check (`scripts/check_import_cycles.py` and `scripts/import_cycles_baseline.txt`) to `make lint` (#16384).
+- **Trace premise access through attention.** Compare layer masks and token-level key and value transfers on Llama and Qwen (`scripts/knowledge/routing.md`, #16394).
+- **Test individual attention heads on fresh cities.** A 15-head intervention on Llama 3.2 1B transferred both answers for one city with labels and three with sentences. It also broke correct answers about other cities (`scripts/knowledge/heads.md`, #16400).
+- **Gate attention edits by city name.** Matching marked subjects prevented 49 losses on unrelated questions in a controlled Llama study. Uppercase prompts and other facts about the edited city still exposed failures (`scripts/knowledge/subject.md`, #16402).
+- **Protect other facts about an edited city.** A question-level gate prevented five spelling losses while retaining all 11 joint country and capital transfers on replay. Transfer still depended on question wording (`scripts/knowledge/request_gate.md`, #16409).
+- **Test a prompt repair for country edits.** Expanding two gated labels to full questions raised joint country and capital transfers from 1 to 18 of 24 new cities on Llama 3.2 1B. All 144 protected prompts kept their top prediction (`scripts/knowledge/wording.md`, #16411).
+- **Transfer a supplied country edit on unchanged labels.** Fitting 15 attention gains transferred the country and capital for 20 of 24 new cities on Llama 3.2 1B. All 144 protected predictions stayed unchanged (`scripts/knowledge/final_read.md`, #16414).
+- **Check country transfer across wording and vocabulary.** Frozen gains transferred 15 of 16 new country and capital pairs with the original wording. A new short label pair failed on all 16 (`scripts/knowledge/transfer_read.md`, #16443).
+- **Recover capital answers when the model copies a country.** A conditional second pass improved joint wins from 22/64 to 58/64 on four held-out phrasings in a Llama 3.2 1B experiment (`scripts/knowledge/copy_read.md`, #16445).
+- **Test one decoder call for country and capital transfer.** Fitted attention gains scored 57/64 joint wins against 58/64 with a conditional second query. Both single-pass fits preserved protected winners (`scripts/knowledge/single_read.md`, #16448).
+- **Improve single-pass capital request classification.** The revised classifier retained all 136 earlier joint wins and added 17 across 192 held-out cases. No protected winner changed in 432 controls (`scripts/knowledge/joint_read.md`, #16450).
+- Literature review page for deslop-please v0.3.0 (`docs/literature/deslop-please.md`, #6440).
+- Literature review page for Perplexity and Intelligence (`docs/literature/perplexity-and-intelligence.md`, #6443).
+- Literature review page for ERA: Embed, Route, Adapt for Cold-Start Cross-Model Latent Retrieval (`docs/literature/era-embed-route-adapt.md`, #6448).
+- Review *How to Use LLM as a Judge (Without Getting Burned)* (Gupta, 2025) in `docs/literature/llm-as-a-judge-without-getting-burned.md`. (#6451)
+- Review *AlpacaFarm: A Simulation Framework for Methods that Learn from Human Feedback* (Dubois et al., 2023) in `docs/literature/alpacafarm.md`. (#6455)
+- Add `papers/spectral-cut-keep/` testing Gavish–Donoho optimal hard singular-value thresholding (DG-Hard) on Qwen2.5-1.5B's base-to-instruct weight change against the weight average, dropped bulk, and matched-rank random cuts (#7491).
+- **Completed Qwen2.5-0.5B NLA baseline training and 60-pole judge evaluation on single-provider DeepSeek Flash data** (`scripts/nla_pilot.py`, `scripts/nla_pilot_lib.py`, `scripts/nla_score.py`, `scripts/nla_score_lib.py`, `docs/analyses/nla-pilot.md`, `tests/test_nla_pilot.py`, `tests/test_nla_score.py`, #8917).
+- **Simulated-activation coverage on three models and two better GPT-2 setups** (#9131). `open-interpretability coverage --simulation-extra` averages several simulator answers per pole, and `--simulation-typical` fills tokens an answer leaves out with the pole's median activation on the fit windows. The run adds Pythia-70m and Qwen2.5-0.5B answers and reports the shares in `docs/analyses/registry-coverage.md`. [openinterpretability/coverage_simulation.py, openinterpretability/coverage.py, openinterpretability/cli/archive/cli_coverage.py, docs/analyses/registry-coverage.md]
+
+### Changed
+
+- **The site's page templates are in folders by page type.** `openinterpretability/builder/templates` held 65 files, and now holds 9. The others are in `agents/`, `benchmarks/`, `circuits/`, `explanations/`, `fixes/`, `models/` and `units/`, and a template names another by its path from `templates/`. The pages stay the same. (`openinterpretability/builder/templates`, `scripts/folder_size_baseline.txt`) (#15584)
+- **Replay a joint explanation run and add its table to the verdict-prediction paper.** The
+  replay reads a run's slot logs, builds today's joint plan's world, and reports the hazard
+  rules against the plan's order and the unit-level oracle. The paper is published with the
+  new table [scripts/replay_draws.py, scripts/verdict_oracle.py, scripts/verdict_results.py,
+  papers/verdict-prediction/README.md] (#8049).
+- **Registry coverage:** refreshed `docs/analyses/registry-coverage.jsonl` across all nine configured models (2026-12-31). Rise-weighted shares: pythia-70m 17.28% (1,035 VERIFIED poles), gpt2 9.31% (292), and Qwen2.5-0.5B 1.03% (477). Smaller shares: arwen-gpt2-medium-x21 0.15% (35, was 34), Qwen2.5-3B 0.12% (64), and OLMo-2-0425-1B 0.03% (24). Zero-share models: Qwen2.5-1.5B 0.00% (120), pythia-160m 0.00% (0), and pythia-410m 0.00% (0).
+- **Sister neurons:** added 8 rows and 0 mutual sisters (`docs/analyses/sister-neurons.jsonl`). Arwen-gpt2-medium-x21 (`L16/N3383-positive`) added 1 row each against pythia-160m, pythia-410m, pythia-70m, Qwen2.5-0.5B, Qwen2.5-1.5B, Qwen2.5-3B, OLMo-2-0425-1B, and gpt2 (0 sisters).
+
+### Deprecated
+
+- **The package's top-level modules are in folders, and their old import paths are deprecated.** `openinterpretability/` held 255 files, and now holds 18. The others are in `cli/`, `explain/`, `planning/`, `loops/`, `sessions/`, `corpora/`, `scans/`, `answers/`, `crossmodel/`, `checking/`, `reproduction/` and `benchmarks/`. An old path, such as `openinterpretability.planner`, still works for one minor release and gives a `DeprecationWarning` that names the new path. `openinterpretability.cli`, `openinterpretability.explain` and the `open-interpretability` command do not change. (`openinterpretability/`, `scripts/folder_size_baseline.txt`) (#15581)
+- **The site builder's modules are in subpackages, and their old import paths are deprecated.** `openinterpretability/builder` held 86 files, and now holds 8. The others are in `pages/`, `figures/`, `registry/`, `archive/` and `export/`. An old path, such as `openinterpretability.builder.tree`, still works for one minor release and gives a `DeprecationWarning` that names the new path. The site's pages stay the same. (`openinterpretability/builder/`, `openinterpretability/core/runtime/moved_modules.py`, `scripts/folder_size_baseline.txt`) (#15582)
+
+### Fixed
+
+- **Bot merges dispatch the deploy again.** GitHub refuses `LEDGER_TOKEN` for a merge, so the auto-merge workflow merges with the workflow token and dispatches `deploy.yml` after the merge. [`.github/workflows/auto-merge.yml`, `.github/workflows/deploy.yml`, `.github/workflows/github-wiki.yml`, `docs/development.md`] (#14106)
+- **The Qwen2.5-0.5B results that used CUDA's fused attention kernels are checked against exact gradients.** The claims of `papers/wrapper-prune` and `papers/lora-units` hold. The new score rows and the retrained adapter are in addenda (`docs/analyses/cuda-attention-gradients.md`, `papers/wrapper-prune/`, `papers/lora-units/`) (#15636).
+- **The pythia-70m results that used CUDA's fused attention kernels are checked against exact gradients.** The claims of three papers hold, but the loss Fisher numbers in `papers/traffic-map` were wrong and its addendum corrects them (`docs/analyses/cuda-attention-gradients.md`, `papers/traffic-map/`, `papers/rome-keep/`, `papers/neuron-development/`) (#15636).
+- Score complete options, train on each answer token and keep the best cumulative evaluation patch with per-round retention and KL.
+- **CI merges coverage in seconds, not minutes.** Before the merge, CI removes the old rows of each re-run test from `main`'s coverage database. This took over 11 minutes when a pull request re-ran most of the suite, and could reach the 30-minute limit. The removal now scans the database once, not once per test (`scripts/coverage_db.py`, #16271).
+- **A loop with one provider no longer locks units that it can't run.** The planner now passes over a review of the reviewer's own proposal before it takes the unit's lock. It draws the unit's next follow-up, or the next unit, in the same registry load. Before, five such draws in a row ended the round with no experiment (#16315).
+- **Fix the studied sister count in the reviewer's message:** count the sister
+  bullet lines, not newlines. The count no longer includes fence lines
+  [openinterpretability/cli/auditing/cli_review_context.py] (#5895).
+- **A gated W_out edit no longer crashes the interference report.** A gate that reads an unrecorded `hook_tokens` now raises `PatchError`, so the report reads `token_match` and `attention_score` gates forced open. [`openinterpretability/patches/gates.py`] (#5897)
+
 ## [0.11.0] - 2026-12-29
 
 Ships with protocol version **0.13**.

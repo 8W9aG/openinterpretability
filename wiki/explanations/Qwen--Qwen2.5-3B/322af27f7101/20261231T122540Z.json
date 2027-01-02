@@ -1,0 +1,1151 @@
+{
+ "model_name": "Qwen/Qwen2.5-3B",
+ "prompt": "The sun rises in the",
+ "position": -1,
+ "answer": " east",
+ "explained_share": 0.00006452465550598457,
+ "blocked_share": 0.00003279928766957032,
+ "prompt_coverage": -0.00046041323162537205,
+ "raw_coverage": -0.00046041323162537205,
+ "random_coverage": 0.00009166556523501775,
+ "coverage_detail": {
+  "random_matched": true,
+  "random_spread": 0.000263093142524451,
+  "heads_only": 0.0,
+  "poles_only": -0.00046041323162537205,
+  "heads_kept": {},
+  "n_heads": 16,
+  "minimal_units": [
+   "L22/N1452+",
+   "L13/N1704+",
+   "L6/N2012−",
+   "L19/N5384+",
+   "L7/N7573+",
+   "L0/N4611+",
+   "L15/N1471−",
+   "L0/N10460−",
+   "L35/N5201−",
+   "L9/N7946−",
+   "L5/N334+",
+   "L17/N1426−",
+   "L9/N5386−",
+   "L16/N2632+",
+   "L31/N10887+",
+   "L18/N7269−",
+   "L13/N8510−",
+   "L14/N9993−",
+   "L31/N6672+",
+   "L10/N1730−",
+   "L25/N3300−",
+   "L29/N7278+",
+   "L21/N5008−",
+   "L27/N1617+",
+   "L32/N6506−",
+   "L31/N7106−",
+   "L27/N1702+",
+   "L33/N6305+",
+   "L17/N10451+",
+   "L11/N8092+",
+   "L0/N4103+",
+   "L8/N8822−",
+   "L29/N9251+",
+   "L9/N6749+",
+   "L4/N2553−",
+   "L7/N2333−",
+   "L26/N10064−",
+   "L16/N3989+",
+   "L16/N1150+",
+   "L34/N4217+",
+   "L2/N6230+",
+   "L3/N5843+",
+   "L2/N4643+",
+   "L19/N2471+",
+   "L6/N5149−",
+   "L30/N9020+",
+   "L3/N10009+",
+   "L4/N7505−",
+   "L3/N2702−",
+   "L3/N218−",
+   "L4/N4990+",
+   "L4/N405+",
+   "L2/N3969−",
+   "L2/N10221−",
+   "L35/N2350−"
+  ],
+  "minimal_coverage": -0.00046041323162537205
+ },
+ "units": [
+  {
+   "unit": "L34/N2597+",
+   "slug": "Qwen--Qwen2.5-3B/L34/N2597-positive",
+   "kind": "pole",
+   "share": 0.0030537604192839834,
+   "attribution": -2.2229552268981934,
+   "status": "unstudied",
+   "explanation": null,
+   "hub": null
+  },
+  {
+   "unit": "L35/N8429−",
+   "slug": "Qwen--Qwen2.5-3B/L35/N8429-negative",
+   "kind": "pole",
+   "share": 0.0016336385930679426,
+   "attribution": -1.1891913414001465,
+   "status": "unstudied",
+   "explanation": null,
+   "hub": null
+  },
+  {
+   "unit": "L13/H10",
+   "slug": "Qwen--Qwen2.5-3B/L13/H10",
+   "kind": "head",
+   "share": 0.001447937207084051,
+   "attribution": -1.0540118217468262,
+   "status": "unstudied",
+   "explanation": null,
+   "hub": null
+  },
+  {
+   "unit": "L34/N4437−",
+   "slug": "Qwen--Qwen2.5-3B/L34/N4437-negative",
+   "kind": "pole",
+   "share": 0.0008629103219737186,
+   "attribution": 0.6281471848487854,
+   "status": "unstudied",
+   "explanation": null,
+   "hub": null
+  },
+  {
+   "unit": "L34/N3693+",
+   "slug": "Qwen--Qwen2.5-3B/L34/N3693-positive",
+   "kind": "pole",
+   "share": 0.0008594939914743545,
+   "attribution": -0.6256603002548218,
+   "status": "unstudied",
+   "explanation": null,
+   "hub": null
+  },
+  {
+   "unit": "L32/N3269−",
+   "slug": "Qwen--Qwen2.5-3B/L32/N3269-negative",
+   "kind": "pole",
+   "share": 0.0007637205480288266,
+   "attribution": -0.555942952632904,
+   "status": "unstudied",
+   "explanation": null,
+   "hub": null
+  },
+  {
+   "unit": "L33/N303−",
+   "slug": "Qwen--Qwen2.5-3B/L33/N303-negative",
+   "kind": "pole",
+   "share": 0.0007087603935547427,
+   "attribution": -0.5159352421760559,
+   "status": "unstudied",
+   "explanation": null,
+   "hub": null
+  },
+  {
+   "unit": "L23/H10",
+   "slug": "Qwen--Qwen2.5-3B/L23/H10",
+   "kind": "head",
+   "share": 0.0006113343412731132,
+   "attribution": 0.4450148940086365,
+   "status": "unstudied",
+   "explanation": null,
+   "hub": null
+  },
+  {
+   "unit": "L35/N5998+",
+   "slug": "Qwen--Qwen2.5-3B/L35/N5998-positive",
+   "kind": "pole",
+   "share": 0.0005991516017406457,
+   "attribution": -0.4361465871334076,
+   "status": "unstudied",
+   "explanation": null,
+   "hub": null
+  },
+  {
+   "unit": "L12/H0",
+   "slug": "Qwen--Qwen2.5-3B/L12/H0",
+   "kind": "head",
+   "share": 0.0005784677892962355,
+   "attribution": -0.4210900068283081,
+   "status": "unstudied",
+   "explanation": null,
+   "hub": null
+  },
+  {
+   "unit": "L35/N6312+",
+   "slug": "Qwen--Qwen2.5-3B/L35/N6312-positive",
+   "kind": "pole",
+   "share": 0.000563430137908051,
+   "attribution": -0.41014349460601807,
+   "status": "unstudied",
+   "explanation": null,
+   "hub": null
+  },
+  {
+   "unit": "L11/N11005+",
+   "slug": "Qwen--Qwen2.5-3B/L11/N11005-positive",
+   "kind": "pole",
+   "share": 0.0005459690068574518,
+   "attribution": -0.3974328339099884,
+   "status": "unstudied",
+   "explanation": null,
+   "hub": null
+  },
+  {
+   "unit": "L35/N8812+",
+   "slug": "Qwen--Qwen2.5-3B/L35/N8812-positive",
+   "kind": "pole",
+   "share": 0.0005424289947623421,
+   "attribution": -0.39485591650009155,
+   "status": "unstudied",
+   "explanation": null,
+   "hub": null
+  },
+  {
+   "unit": "L35/N2040−",
+   "slug": "Qwen--Qwen2.5-3B/L35/N2040-negative",
+   "kind": "pole",
+   "share": 0.0004942445119519061,
+   "attribution": -0.359780490398407,
+   "status": "unstudied",
+   "explanation": null,
+   "hub": null
+  },
+  {
+   "unit": "L0/H12",
+   "slug": "Qwen--Qwen2.5-3B/L0/H12",
+   "kind": "head",
+   "share": 0.00047693494305537835,
+   "attribution": 0.34718015789985657,
+   "status": "unstudied",
+   "explanation": null,
+   "hub": null
+  },
+  {
+   "unit": "L0/H10",
+   "slug": "Qwen--Qwen2.5-3B/L0/H10",
+   "kind": "head",
+   "share": 0.0004072922151407766,
+   "attribution": -0.29648441076278687,
+   "status": "unstudied",
+   "explanation": null,
+   "hub": null
+  },
+  {
+   "unit": "L15/N5933−",
+   "slug": "Qwen--Qwen2.5-3B/L15/N5933-negative",
+   "kind": "pole",
+   "share": 0.000387158562671086,
+   "attribution": -0.2818283140659332,
+   "status": "unstudied",
+   "explanation": null,
+   "hub": null
+  },
+  {
+   "unit": "L28/N2342+",
+   "slug": "Qwen--Qwen2.5-3B/L28/N2342-positive",
+   "kind": "pole",
+   "share": 0.00038304030533985937,
+   "attribution": -0.27883046865463257,
+   "status": "unstudied",
+   "explanation": null,
+   "hub": null
+  },
+  {
+   "unit": "L12/N9894−",
+   "slug": "Qwen--Qwen2.5-3B/L12/N9894-negative",
+   "kind": "pole",
+   "share": 0.00037660198433789397,
+   "attribution": -0.2741437554359436,
+   "status": "unstudied",
+   "explanation": null,
+   "hub": null
+  },
+  {
+   "unit": "L31/N5288−",
+   "slug": "Qwen--Qwen2.5-3B/L31/N5288-negative",
+   "kind": "pole",
+   "share": 0.0003668114867791441,
+   "attribution": -0.26701685786247253,
+   "status": "unstudied",
+   "explanation": null,
+   "hub": null
+  }
+ ],
+ "spot_warnings": [
+  "L32/N3269−: magnitudes differ by more than a factor of 2 (predicted +0.555943, observed +0.204678)",
+  "L12/H0: magnitudes differ by more than a factor of 2 (predicted +0.42109, observed +0.902903)"
+ ],
+ "narration": null,
+ "planned_experiments": 651352,
+ "run": null,
+ "figures": {
+  "tokens": [
+   "The",
+   " sun",
+   " rises",
+   " in",
+   " the"
+  ],
+  "logit": 19.5094,
+  "units": [
+   {
+    "label": "L34/N2597+",
+    "layer": 34,
+    "kind": "pole",
+    "attribution": -2.223,
+    "status": "unstudied",
+    "explained": false,
+    "blocked": false
+   },
+   {
+    "label": "L35/N8429−",
+    "layer": 35,
+    "kind": "pole",
+    "attribution": -1.1892,
+    "status": "unstudied",
+    "explained": false,
+    "blocked": false
+   },
+   {
+    "label": "L13/H10",
+    "layer": 13,
+    "kind": "head",
+    "attribution": -1.054,
+    "status": "unstudied",
+    "explained": false,
+    "blocked": false
+   },
+   {
+    "label": "L34/N4437−",
+    "layer": 34,
+    "kind": "pole",
+    "attribution": 0.6281,
+    "status": "unstudied",
+    "explained": false,
+    "blocked": false
+   },
+   {
+    "label": "L34/N3693+",
+    "layer": 34,
+    "kind": "pole",
+    "attribution": -0.6257,
+    "status": "unstudied",
+    "explained": false,
+    "blocked": false
+   },
+   {
+    "label": "L32/N3269−",
+    "layer": 32,
+    "kind": "pole",
+    "attribution": -0.5559,
+    "status": "unstudied",
+    "explained": false,
+    "blocked": false
+   },
+   {
+    "label": "L33/N303−",
+    "layer": 33,
+    "kind": "pole",
+    "attribution": -0.5159,
+    "status": "unstudied",
+    "explained": false,
+    "blocked": false
+   },
+   {
+    "label": "L23/H10",
+    "layer": 23,
+    "kind": "head",
+    "attribution": 0.445,
+    "status": "unstudied",
+    "explained": false,
+    "blocked": false
+   },
+   {
+    "label": "L35/N5998+",
+    "layer": 35,
+    "kind": "pole",
+    "attribution": -0.4361,
+    "status": "unstudied",
+    "explained": false,
+    "blocked": false
+   },
+   {
+    "label": "L12/H0",
+    "layer": 12,
+    "kind": "head",
+    "attribution": -0.4211,
+    "status": "unstudied",
+    "explained": false,
+    "blocked": false
+   },
+   {
+    "label": "L35/N6312+",
+    "layer": 35,
+    "kind": "pole",
+    "attribution": -0.4101,
+    "status": "unstudied",
+    "explained": false,
+    "blocked": false
+   },
+   {
+    "label": "L11/N11005+",
+    "layer": 11,
+    "kind": "pole",
+    "attribution": -0.3974,
+    "status": "unstudied",
+    "explained": false,
+    "blocked": false
+   },
+   {
+    "label": "L35/N8812+",
+    "layer": 35,
+    "kind": "pole",
+    "attribution": -0.3949,
+    "status": "unstudied",
+    "explained": false,
+    "blocked": false
+   },
+   {
+    "label": "L35/N2040−",
+    "layer": 35,
+    "kind": "pole",
+    "attribution": -0.3598,
+    "status": "unstudied",
+    "explained": false,
+    "blocked": false
+   },
+   {
+    "label": "L0/H12",
+    "layer": 0,
+    "kind": "head",
+    "attribution": 0.3472,
+    "status": "unstudied",
+    "explained": false,
+    "blocked": false
+   },
+   {
+    "label": "L0/H10",
+    "layer": 0,
+    "kind": "head",
+    "attribution": -0.2965,
+    "status": "unstudied",
+    "explained": false,
+    "blocked": false
+   },
+   {
+    "label": "L15/N5933−",
+    "layer": 15,
+    "kind": "pole",
+    "attribution": -0.2818,
+    "status": "unstudied",
+    "explained": false,
+    "blocked": false
+   },
+   {
+    "label": "L28/N2342+",
+    "layer": 28,
+    "kind": "pole",
+    "attribution": -0.2788,
+    "status": "unstudied",
+    "explained": false,
+    "blocked": false
+   },
+   {
+    "label": "L12/N9894−",
+    "layer": 12,
+    "kind": "pole",
+    "attribution": -0.2741,
+    "status": "unstudied",
+    "explained": false,
+    "blocked": false
+   },
+   {
+    "label": "L31/N5288−",
+    "layer": 31,
+    "kind": "pole",
+    "attribution": -0.267,
+    "status": "unstudied",
+    "explained": false,
+    "blocked": false
+   }
+  ],
+  "net": -15.7504,
+  "edges": [
+   {
+    "source": "L32/N3269−",
+    "target": "L34/N2597+",
+    "weight": -1.4045
+   },
+   {
+    "source": "L34/N2597+",
+    "target": "L35/N8429−",
+    "weight": 1.2566
+   },
+   {
+    "source": "L33/N303−",
+    "target": "L35/N8429−",
+    "weight": 0.4833
+   },
+   {
+    "source": "L13/H10",
+    "target": "L23/H10",
+    "weight": 0.4387
+   },
+   {
+    "source": "L33/N303−",
+    "target": "L34/N2597+",
+    "weight": 0.4148
+   },
+   {
+    "source": "L23/H10",
+    "target": "L34/N2597+",
+    "weight": -0.3253
+   },
+   {
+    "source": "L32/N3269−",
+    "target": "L33/N303−",
+    "weight": -0.2995
+   },
+   {
+    "source": "L12/H0",
+    "target": "L34/N3693+",
+    "weight": -0.2081
+   },
+   {
+    "source": "L32/N3269−",
+    "target": "L34/N3693+",
+    "weight": -0.2041
+   },
+   {
+    "source": "L13/H10",
+    "target": "L34/N4437−",
+    "weight": -0.2007
+   },
+   {
+    "source": "L12/H0",
+    "target": "L23/H10",
+    "weight": 0.1828
+   },
+   {
+    "source": "L31/N5288−",
+    "target": "L34/N2597+",
+    "weight": 0.1734
+   },
+   {
+    "source": "L0/H10",
+    "target": "L13/H10",
+    "weight": -0.1532
+   },
+   {
+    "source": "L13/H10",
+    "target": "L34/N3693+",
+    "weight": -0.1412
+   },
+   {
+    "source": "L32/N3269−",
+    "target": "L34/N4437−",
+    "weight": 0.1325
+   },
+   {
+    "source": "L0/H10",
+    "target": "L23/H10",
+    "weight": 0.1196
+   },
+   {
+    "source": "L15/N5933−",
+    "target": "L23/H10",
+    "weight": 0.1179
+   },
+   {
+    "source": "L31/N5288−",
+    "target": "L34/N3693+",
+    "weight": 0.116
+   },
+   {
+    "source": "L34/N3693+",
+    "target": "L35/N8429−",
+    "weight": 0.114
+   },
+   {
+    "source": "L15/N5933−",
+    "target": "L34/N4437−",
+    "weight": -0.104
+   },
+   {
+    "source": "L11/N11005+",
+    "target": "L34/N3693+",
+    "weight": 0.1028
+   },
+   {
+    "source": "L31/N5288−",
+    "target": "L34/N4437−",
+    "weight": 0.1017
+   },
+   {
+    "source": "L31/N5288−",
+    "target": "L35/N8429−",
+    "weight": 0.0917
+   },
+   {
+    "source": "L12/H0",
+    "target": "L34/N2597+",
+    "weight": -0.0908
+   },
+   {
+    "source": "L11/N11005+",
+    "target": "L34/N4437−",
+    "weight": -0.0895
+   },
+   {
+    "source": "L23/H10",
+    "target": "L34/N4437−",
+    "weight": 0.085
+   },
+   {
+    "source": "L13/H10",
+    "target": "L34/N2597+",
+    "weight": 0.0824
+   },
+   {
+    "source": "L31/N5288−",
+    "target": "L33/N303−",
+    "weight": 0.0802
+   },
+   {
+    "source": "L0/H10",
+    "target": "L34/N2597+",
+    "weight": 0.0798
+   },
+   {
+    "source": "L0/H10",
+    "target": "L35/N8429−",
+    "weight": -0.0784
+   },
+   {
+    "source": "L12/H0",
+    "target": "L34/N4437−",
+    "weight": -0.0748
+   },
+   {
+    "source": "L12/H0",
+    "target": "L33/N303−",
+    "weight": 0.0696
+   },
+   {
+    "source": "L23/H10",
+    "target": "L33/N303−",
+    "weight": -0.0684
+   },
+   {
+    "source": "L12/N9894−",
+    "target": "L23/H10",
+    "weight": 0.0659
+   },
+   {
+    "source": "L11/N11005+",
+    "target": "L32/N3269−",
+    "weight": -0.0629
+   },
+   {
+    "source": "L23/H10",
+    "target": "L34/N3693+",
+    "weight": -0.059
+   },
+   {
+    "source": "L31/N5288−",
+    "target": "L32/N3269−",
+    "weight": 0.0586
+   },
+   {
+    "source": "L11/N11005+",
+    "target": "L33/N303−",
+    "weight": -0.0579
+   },
+   {
+    "source": "L11/N11005+",
+    "target": "L13/H10",
+    "weight": -0.0563
+   },
+   {
+    "source": "L0/H12",
+    "target": "L23/H10",
+    "weight": -0.055
+   },
+   {
+    "source": "L11/N11005+",
+    "target": "L34/N2597+",
+    "weight": 0.0519
+   },
+   {
+    "source": "L15/N5933−",
+    "target": "L34/N3693+",
+    "weight": -0.0498
+   },
+   {
+    "source": "L33/N303−",
+    "target": "L34/N3693+",
+    "weight": 0.0495
+   },
+   {
+    "source": "L13/H10",
+    "target": "L33/N303−",
+    "weight": 0.048
+   },
+   {
+    "source": "L33/N303−",
+    "target": "L34/N4437−",
+    "weight": -0.0468
+   },
+   {
+    "source": "L32/N3269−",
+    "target": "L35/N8429−",
+    "weight": 0.044
+   },
+   {
+    "source": "L12/H0",
+    "target": "L35/N8429−",
+    "weight": -0.0411
+   },
+   {
+    "source": "L0/H12",
+    "target": "L13/H10",
+    "weight": -0.0394
+   },
+   {
+    "source": "L0/H10",
+    "target": "L33/N303−",
+    "weight": 0.039
+   },
+   {
+    "source": "L15/N5933−",
+    "target": "L34/N2597+",
+    "weight": -0.0386
+   },
+   {
+    "source": "L28/N2342+",
+    "target": "L34/N2597+",
+    "weight": 0.0342
+   },
+   {
+    "source": "L28/N2342+",
+    "target": "L35/N8429−",
+    "weight": -0.0334
+   },
+   {
+    "source": "L12/N9894−",
+    "target": "L34/N4437−",
+    "weight": -0.0322
+   },
+   {
+    "source": "L13/H10",
+    "target": "L32/N3269−",
+    "weight": 0.0315
+   },
+   {
+    "source": "L12/H0",
+    "target": "L13/H10",
+    "weight": -0.0312
+   },
+   {
+    "source": "L0/H12",
+    "target": "L35/N8429−",
+    "weight": 0.0265
+   },
+   {
+    "source": "L15/N5933−",
+    "target": "L32/N3269−",
+    "weight": -0.0261
+   },
+   {
+    "source": "L0/H12",
+    "target": "L34/N2597+",
+    "weight": 0.0242
+   },
+   {
+    "source": "L28/N2342+",
+    "target": "L33/N303−",
+    "weight": 0.0225
+   },
+   {
+    "source": "L15/N5933−",
+    "target": "L33/N303−",
+    "weight": -0.0206
+   },
+   {
+    "source": "L0/H12",
+    "target": "L34/N4437−",
+    "weight": -0.0203
+   },
+   {
+    "source": "L0/H10",
+    "target": "L32/N3269−",
+    "weight": 0.0202
+   },
+   {
+    "source": "L11/N11005+",
+    "target": "L35/N8429−",
+    "weight": -0.0201
+   },
+   {
+    "source": "L11/N11005+",
+    "target": "L23/H10",
+    "weight": 0.02
+   },
+   {
+    "source": "L0/H10",
+    "target": "L34/N3693+",
+    "weight": 0.0198
+   },
+   {
+    "source": "L12/N9894−",
+    "target": "L35/N8429−",
+    "weight": -0.0198
+   },
+   {
+    "source": "L12/N9894−",
+    "target": "L33/N303−",
+    "weight": 0.0194
+   },
+   {
+    "source": "L28/N2342+",
+    "target": "L34/N4437−",
+    "weight": 0.0185
+   },
+   {
+    "source": "L23/H10",
+    "target": "L35/N8429−",
+    "weight": 0.018
+   },
+   {
+    "source": "L0/H12",
+    "target": "L33/N303−",
+    "weight": -0.0173
+   },
+   {
+    "source": "L12/N9894−",
+    "target": "L34/N2597+",
+    "weight": 0.0164
+   },
+   {
+    "source": "L0/H12",
+    "target": "L34/N3693+",
+    "weight": 0.0138
+   },
+   {
+    "source": "L13/H10",
+    "target": "L35/N8429−",
+    "weight": -0.0116
+   },
+   {
+    "source": "L12/N9894−",
+    "target": "L34/N3693+",
+    "weight": -0.0106
+   },
+   {
+    "source": "L28/N2342+",
+    "target": "L34/N3693+",
+    "weight": 0.0092
+   },
+   {
+    "source": "L12/H0",
+    "target": "L32/N3269−",
+    "weight": 0.0091
+   },
+   {
+    "source": "L0/H10",
+    "target": "L34/N4437−",
+    "weight": -0.0082
+   },
+   {
+    "source": "L23/H10",
+    "target": "L32/N3269−",
+    "weight": 0.0078
+   },
+   {
+    "source": "L28/N2342+",
+    "target": "L32/N3269−",
+    "weight": 0.0075
+   },
+   {
+    "source": "L0/H12",
+    "target": "L32/N3269−",
+    "weight": -0.0075
+   },
+   {
+    "source": "L34/N4437−",
+    "target": "L35/N8429−",
+    "weight": -0.0072
+   },
+   {
+    "source": "L15/N5933−",
+    "target": "L35/N8429−",
+    "weight": 0.005
+   },
+   {
+    "source": "L12/N9894−",
+    "target": "L13/H10",
+    "weight": -0.0043
+   },
+   {
+    "source": "L12/N9894−",
+    "target": "L32/N3269−",
+    "weight": -0.0042
+   }
+  ],
+  "coverage": -0.00046041323162537205,
+  "random_draws": [
+   0.0003,
+   0.0002,
+   0.0002,
+   -0.0004
+  ],
+  "reading": {
+   "L34/N2597+": [
+    0.0,
+    0.2262,
+    4.239,
+    20.6141,
+    35.66
+   ],
+   "L35/N8429−": [
+    0.0,
+    0.0,
+    3.6714,
+    5.1857,
+    11.2761
+   ],
+   "L13/H10": [
+    1.5059,
+    1.4384,
+    1.4511,
+    6.7718,
+    8.2723
+   ],
+   "L34/N4437−": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    6.3261
+   ],
+   "L34/N3693+": [
+    0.1224,
+    0.0,
+    0.0,
+    0.0,
+    10.8162
+   ],
+   "L32/N3269−": [
+    0.0,
+    0.0,
+    7.4733,
+    10.1551,
+    28.1731
+   ],
+   "L33/N303−": [
+    0.0,
+    0.1287,
+    5.7643,
+    5.9992,
+    19.5306
+   ],
+   "L23/H10": [
+    6.0639,
+    5.8715,
+    5.5848,
+    6.4402,
+    9.6092
+   ]
+  },
+  "ablation": [
+   {
+    "token": " east",
+    "before": 0.7325,
+    "after": 0.7344
+   },
+   {
+    "token": " East",
+    "before": 0.1041,
+    "after": 0.1025
+   },
+   {
+    "token": " morning",
+    "before": 0.0373,
+    "after": 0.0369
+   },
+   {
+    "token": " west",
+    "before": 0.0208,
+    "after": 0.0214
+   },
+   {
+    "token": " ______",
+    "before": 0.012,
+    "after": 0.0119
+   }
+  ],
+  "answer_logprob": -0.311271,
+  "answer_logprob_ablated": -0.308659,
+  "groups": []
+ },
+ "target": 1.0,
+ "previous": "20261216T203755Z",
+ "answer_group": null,
+ "reused": false,
+ "inputs": {
+  "environment": {
+   "device": "cpu",
+   "dtype": "float32",
+   "model_revision": "3aab1f1954e9cc14eb9509a215f9e5ca08227a9b",
+   "openinterp_version": "0.11.0",
+   "torch_version": "2.15.0",
+   "transformers_version": "5.27.1",
+   "streamed": null,
+   "experts_implementation": null,
+   "scan_backend": null,
+   "device_name": "Apple M1 Max",
+   "os": "macOS-15.6",
+   "device_choice": "--device cpu",
+   "coremltools_version": null,
+   "host": null,
+   "agent_product": "antigravity-loop",
+   "cpu_threads": 2
+  },
+  "token_id": 10984,
+  "means_corpus_sha256": "ded48cfc4898c00bd663c4e26dd02baddc48f54f53469988097030686dd2a2ad",
+  "means_corpus_source": {
+   "dataset": "NeelNanda/pile-10k",
+   "revision": "127bfedcd5047750df5ccf3a12979a47bfa0bafa",
+   "files": "data/*.parquet",
+   "text_column": "text",
+   "documents": 500,
+   "seed": 0,
+   "max_chars": 3000,
+   "docs_per_row_group": 20,
+   "layout": null,
+   "first": true,
+   "ascii": true,
+   "lang_pattern": null,
+   "lang_detector": null,
+   "code_language_column": null,
+   "code_detector": null,
+   "chat_template": null,
+   "chat_template_revision": null,
+   "license": "bigscience-bloom-rail-1.0",
+   "sha256": "ded48cfc4898c00bd663c4e26dd02baddc48f54f53469988097030686dd2a2ad",
+   "blend": null,
+   "components": null,
+   "corpus_week": null
+  },
+  "means_tokens": 20000,
+  "means_window": 128,
+  "means_version": 3,
+  "top": 20,
+  "edges": 8,
+  "explained": [
+   "L22/N1452+",
+   "L13/N1704+",
+   "L6/N2012−",
+   "L19/N5384+",
+   "L7/N7573+",
+   "L0/N4611+",
+   "L15/N1471−",
+   "L0/N10460−",
+   "L35/N5201−",
+   "L9/N7946−",
+   "L5/N334+",
+   "L17/N1426−",
+   "L9/N5386−",
+   "L16/N2632+",
+   "L31/N10887+",
+   "L18/N7269−",
+   "L13/N8510−",
+   "L14/N9993−",
+   "L31/N6672+",
+   "L10/N1730−",
+   "L25/N3300−",
+   "L29/N7278+",
+   "L21/N5008−",
+   "L27/N1617+",
+   "L32/N6506−",
+   "L31/N7106−",
+   "L27/N1702+",
+   "L33/N6305+",
+   "L17/N10451+",
+   "L11/N8092+",
+   "L0/N4103+",
+   "L8/N8822−",
+   "L29/N9251+",
+   "L9/N6749+",
+   "L4/N2553−",
+   "L7/N2333−",
+   "L26/N10064−",
+   "L16/N3989+",
+   "L16/N1150+",
+   "L34/N4217+",
+   "L2/N6230+",
+   "L3/N5843+",
+   "L2/N4643+",
+   "L19/N2471+",
+   "L6/N5149−",
+   "L30/N9020+",
+   "L3/N10009+",
+   "L4/N7505−",
+   "L3/N2702−",
+   "L3/N218−",
+   "L4/N4990+",
+   "L4/N405+",
+   "L2/N3969−",
+   "L2/N10221−",
+   "L35/N2350−"
+  ],
+  "blocked": [
+   "L10/N3040+",
+   "L7/N10556−",
+   "L26/N8745+",
+   "L4/N7803+",
+   "L35/N10647−",
+   "L24/N7317+",
+   "L1/N5674−",
+   "L15/N5088+",
+   "L15/N5052+",
+   "L34/N1588−",
+   "L20/N2431+",
+   "L25/N8093+",
+   "L21/N1912+",
+   "L11/N7030−",
+   "L33/N1719+",
+   "L14/N3223−",
+   "L20/N10634−",
+   "L22/N10731+",
+   "L27/N6951+",
+   "L29/N1070+",
+   "L31/N590+",
+   "L33/N8735+",
+   "L31/N417−",
+   "L20/N3629+",
+   "L22/N3166+",
+   "L24/N8000+",
+   "L28/N7318+",
+   "L35/N2308−",
+   "L17/N647+",
+   "L26/N10276−",
+   "L15/N10589−",
+   "L35/N10274+",
+   "L35/N10300+",
+   "L20/N1231+",
+   "L1/N9989−"
+  ],
+  "random_seed": 0,
+  "random_draws": 4,
+  "attribution_dtype": "float32",
+  "registry_commit": "65bfbbb8f292acaad2fec5dd57c811af813e02d0"
+ },
+ "package_version": "0.11.0",
+ "written": "2026-12-31T12:25:40.108303Z"
+}
