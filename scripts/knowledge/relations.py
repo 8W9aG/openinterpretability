@@ -243,7 +243,7 @@ def natural(model, tok, kind, fitted, mask, gains):
         gains: Geography gains.
 
     Returns:
-        Direct probes and paired predictions for one additional form.
+        Direct probes and paired predictions for one more form.
     """
     pattern = COMPLETIONS[kind]
     noun = "this person chose" if kind == "book" else f"the {kind} this person chose"
@@ -274,7 +274,7 @@ def main(extra=False):
     """Compare frozen routing with explicit task roles and shared gain controls.
 
     Args:
-        extra: Run the additional natural completions separately.
+        extra: Run the natural completions separately.
     """
     model, tok = p.load(p.L, p.PINS[p.L], "mps")
     mask, rule = e.w.frozen(model)
