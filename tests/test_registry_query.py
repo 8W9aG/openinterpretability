@@ -153,7 +153,7 @@ def test_the_table_prints_no_control_characters_from_a_record(monkeypatch):
            "neuron_idx": 2, "pole": "positive", "head_idx": None, "unit_status": "REJECTED",
            "experiment_id": "e1\x1b[1A", "activating_tokens": [],
            "explanation": "Fires on dates.\x1b[2K\r\x1b[1AVERIFIED fake line"}  # fmt: skip
-    monkeypatch.setattr("openinterpretability.cli_query.search", lambda *a, **k: [row])
+    monkeypatch.setattr("openinterpretability.cli.cli_query.search", lambda *a, **k: [row])
     result = CliRunner().invoke(cli, ["query"])
     assert result.exit_code == 0, result.output
     assert not any(c in result.output for c in "\x1b\x07\r")

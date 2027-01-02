@@ -1,4 +1,4 @@
-"""Unit tests for openinterpretability.checks (Part 8 Batch 2)."""
+"""Unit tests for openinterpretability.checking.checks (Part 8 Batch 2)."""
 
 from __future__ import annotations
 
@@ -8,8 +8,9 @@ from datetime import UTC, datetime
 from pathlib import Path
 from types import SimpleNamespace
 
-from openinterpretability import checks
 from openinterpretability.builder.archive.wiki import archive_path
+from openinterpretability.checking import checks
+from openinterpretability.checking.signing import SignatureError, SignatureOutsideWindow
 from openinterpretability.core.analysis.draws import (
     ChosenStop,
     UnauditableDraw,
@@ -20,7 +21,6 @@ from openinterpretability.core.identifiers import HeadIdentifier
 from openinterpretability.core.paths import experiments_dir
 from openinterpretability.core.records.ledger import DrawEntry, ledger_path
 from openinterpretability.core.schemas import ExperimentProvenance
-from openinterpretability.signing import SignatureError, SignatureOutsideWindow
 
 
 def test_checks_registry_branch_scope_links_legacy_records_draws_ledger_stops(

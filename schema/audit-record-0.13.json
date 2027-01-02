@@ -756,7 +756,7 @@
       }
      ],
      "default": null,
-     "description": "The versioned blend of presets this corpus is (openinterpretability.blends.BLENDS), e.g. 'mixed-v1'; its documents are its components' in order, each recording its preset as 'source'. None: one dataset.",
+     "description": "The versioned blend of presets this corpus is (openinterpretability.corpora.blends.BLENDS), e.g. 'mixed-v1'; its documents are its components' in order, each recording its preset as 'source'. None: one dataset.",
      "title": "Blend"
     },
     "chat_template": {
@@ -795,7 +795,7 @@
       }
      ],
      "default": null,
-     "description": "The detector that gave each document's 'code_language' field (openinterpretability.codeid.detector()), when the dataset doesn't say; documents it was unsure of, and prose, have none. None: no detected programming languages.",
+     "description": "The detector that gave each document's 'code_language' field (openinterpretability.corpora.codeid.detector()), when the dataset doesn't say; documents it was unsure of, and prose, have none. None: no detected programming languages.",
      "title": "Code Detector"
     },
     "code_language_column": {
@@ -887,7 +887,7 @@
       }
      ],
      "default": null,
-     "description": "The detector that gave each document's 'lang' field (openinterpretability.langid.DETECTOR), when the dataset doesn't say; documents it was unsure of have none. None: no detected languages.",
+     "description": "The detector that gave each document's 'lang' field (openinterpretability.corpora.langid.DETECTOR), when the dataset doesn't say; documents it was unsure of have none. None: no detected languages.",
      "title": "Lang Detector"
     },
     "lang_pattern": {
@@ -1394,7 +1394,7 @@
       }
      ],
      "default": null,
-     "description": "What fixes the scan's match labels (labinacan.sensitive.detector, openinterpretability.names.DETECTOR, openinterpretability.toxicity.DETECTOR). None: the scan predates those labels.",
+     "description": "What fixes the scan's match labels (labinacan.sensitive.detector, openinterpretability.corpora.names.DETECTOR, openinterpretability.corpora.toxicity.DETECTOR). None: the scan predates those labels.",
      "title": "Label Detector"
     },
     "model_revision": {

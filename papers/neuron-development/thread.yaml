@@ -40,6 +40,12 @@
     the final form reaches only 0.52 halfway through Stage 1 and 0.84 at its end. Only 3 of
     10 explanations hold before the 51B-token Stage 2 anneal.
   media: [olmo2]
+- section: Does the local learning coefficient change where the poles do?
+  text: >-
+    Pythia-70m's local learning coefficient surges twelvefold after the loss settles (41.4 at
+    step 16,000 to 503.6 at 143,000). Yet on the 8,000-step late grid, its interval changes
+    do not track pole movement (ρ = −0.31) or explanation failures (ρ = −0.33).
+  media: [llc]
 - section: Conclusion
   text: >-
     Fewer than half of the explanations hold at the step where the loss stops improving. A

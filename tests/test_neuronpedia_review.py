@@ -3,15 +3,15 @@
 The command is `open-interpretability neuronpedia-review`.
 """
 
-from openinterpretability.cli_neuronpedia import baseline_submission
-from openinterpretability.crossref import Explanation
-from openinterpretability.neuronpedia_review import (
+from openinterpretability.benchmarks.neuronpedia_review import (
     NOT_PROBE_GATES,
     ReviewRow,
     probe_gates,
     report,
     side,
 )
+from openinterpretability.cli.archive.cli_neuronpedia import baseline_submission
+from openinterpretability.crossmodel.crossref import Explanation
 
 THEIRS = Explanation(description="references to the number 39", explainer="gpt-4o-mini")
 

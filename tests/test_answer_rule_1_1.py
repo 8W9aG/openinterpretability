@@ -71,7 +71,7 @@ def test_patching_null_passes_at_the_exact_threshold():
 def test_the_reviewers_corrupted_prompts_are_checked_before_any_measure():
     from types import SimpleNamespace
 
-    from openinterpretability.answer_review import check_probes
+    from openinterpretability.answers.answer_review import check_probes
 
     tokenizer = SimpleNamespace(encode=lambda text: list(text))  # one token per character
     policy, claim = ar.AnswerPolicy(), _claim()
@@ -85,7 +85,7 @@ def test_the_reviewers_corrupted_prompts_are_checked_before_any_measure():
 
 
 def test_the_review_draws_the_seed_and_measures_each_reviewer_prompt(gpt2, means, monkeypatch):  # noqa: F811
-    from openinterpretability import answer_review
+    from openinterpretability.answers import answer_review
 
     monkeypatch.setattr(answer_review, "draw_seed", lambda: 1234)
     record = answer_review.review(gpt2, means, _claim(), _probes(), ar.AnswerPolicy(null_sets=3))

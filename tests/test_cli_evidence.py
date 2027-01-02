@@ -8,7 +8,7 @@ import pytest
 
 import openinterpretability.cli  # noqa: F401  (cli_evidence imports from it)
 from openinterpretability.agents.proposer import ProposerAgent
-from openinterpretability.cli_evidence import (
+from openinterpretability.cli.auditing.cli_evidence import (
     ask_proposer,
     check_scan,
     check_steps,

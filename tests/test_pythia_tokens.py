@@ -90,7 +90,7 @@ def test_main_cuts_held_out_text_and_ends_with_eos(monkeypatch, tmp_path):
     import train_resting  # noqa: F401  first, as in main: it loads the CLI in its order
     import transformers
 
-    import openinterpretability.cli_evidence as cli_evidence
+    import openinterpretability.cli.auditing.cli_evidence as cli_evidence
 
     monkeypatch.setattr(pythia_tokens, "CHUNK_IDS", 4)
     monkeypatch.setattr(pythia_tokens, "read_ids", lambda count, url: np.arange(count) % 6)

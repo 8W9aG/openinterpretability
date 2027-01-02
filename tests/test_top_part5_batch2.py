@@ -12,7 +12,9 @@ from types import SimpleNamespace
 import click
 import pytest
 
-from openinterpretability import cli_loop, cli_submission, planner_claims, show
+from openinterpretability import show
+from openinterpretability.cli.auditing import cli_submission
+from openinterpretability.cli.runs import cli_loop
 from openinterpretability.core.analysis.examples import ActivatingExample, OppositePole
 from openinterpretability.core.analysis.explanation import ExplanationScores, JudgeScore
 from openinterpretability.core.exceptions import ArchitectureNotSupportedError
@@ -27,10 +29,11 @@ from openinterpretability.core.schemas import (
     ReviewPolicy,
     ScanEvidence,
 )
+from openinterpretability.planning import planner_claims
 
 
 def test_cli_loop_run_loop_and_git(tmp_path, monkeypatch, capsys):
-    import openinterpretability.experiment_loop as exp_mod
+    import openinterpretability.loops.experiment_loop as exp_mod
     import openinterpretability.runner_cache as rc_mod
 
     run_calls = []
@@ -366,17 +369,17 @@ def test_show_unit_record_evidence_and_helpers(tmp_path, record, monkeypatch):
 
 def test_cli_submission_readouts_build_sister_and_write(tmp_path, record, monkeypatch, capsys):
     import openinterpretability.builder.archive.wiki as wiki_mod
-    import openinterpretability.cli_evidence as cli_ev_mod
+    import openinterpretability.cli.auditing.cli_evidence as cli_ev_mod
     import openinterpretability.core.costs as costs_mod
+    import openinterpretability.corpora.wordnet as wn_mod
+    import openinterpretability.crossmodel.sisters as sisters_mod
     import openinterpretability.harness.patchscope as ps_mod
     import openinterpretability.harness.specificity as spec_mod
     import openinterpretability.harness.steering as steer_mod
     import openinterpretability.harness.steering_units.head as head_mod
     import openinterpretability.harness.units as units_mod
     import openinterpretability.harness.wiring as wiring_mod
-    import openinterpretability.prior_art as pa_mod
-    import openinterpretability.sisters as sisters_mod
-    import openinterpretability.wordnet as wn_mod
+    import openinterpretability.scans.prior_art as pa_mod
 
     stages = []
 

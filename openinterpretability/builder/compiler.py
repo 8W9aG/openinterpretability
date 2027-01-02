@@ -16,7 +16,6 @@ from labinacan.site.pii import save_spans
 from labinacan.site.render import Renderer, clean_owned, write_redirect
 from pydantic import ValidationError
 
-from openinterpretability import sisters as sister_lib
 from openinterpretability.builder.archive.registry_pii import scrub_experiments
 from openinterpretability.builder.archive.slim import SlimArchive, full_records, hand_over
 from openinterpretability.builder.environment import (
@@ -88,6 +87,7 @@ from openinterpretability.core.exceptions import RegistryError
 from openinterpretability.core.project import project_links
 from openinterpretability.core.records.capability_records import Scores
 from openinterpretability.core.schemas import AuditRecord
+from openinterpretability.crossmodel import sisters as sister_lib
 
 # The number of unit pages that one set of forked page workers renders (#4805). A worker
 # shares the build's memory pages until one of the two writes to a page. Then the kernel

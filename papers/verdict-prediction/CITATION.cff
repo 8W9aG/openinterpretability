@@ -7,7 +7,11 @@ authors:
   family-names: Sackfield
 - name: Open Interpretability
 date-released: '2026-11-30'
-version: preprint
+version: '1.0'
 url: https://open-interpretability.com/research/verdict-prediction/index.html
 repository-code: https://github.com/8W9aG/openinterpretability
 license: CC-BY-4.0
+identifiers:
+- type: other
+  value: sha256:e8a72d96c8a6d47721b62c1df413322e98bc8af908e7115963d63082d3dc9d2b
+  description: SHA-256 of the published text above its addenda, and of its results files

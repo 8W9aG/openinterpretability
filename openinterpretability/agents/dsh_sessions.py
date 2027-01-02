@@ -5,10 +5,10 @@ from collections.abc import Callable, Iterable
 from datetime import datetime
 from pathlib import Path
 
-from openinterpretability import providers
 from openinterpretability.core.records.cost_records import ExternalUsage, RequestUsage
 from openinterpretability.core.runtime.pricing import deepseek_peak
 from openinterpretability.core.runtime.session_lines import stamp, utc_now
+from openinterpretability.sessions import providers
 
 DEFAULT = "deepseek-flash"
 

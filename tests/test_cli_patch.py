@@ -77,7 +77,9 @@ def test_a_draft_runs_patched_and_the_base_comes_back(tmp_path, neox):  # noqa: 
 def test_patch_check_runs_the_zero_start_check(tmp_path, neox, monkeypatch):  # noqa: F811
     tokenizer = SimpleNamespace(encode=lambda text: [3, 7, 11, 7, 2, 9])
     runner = SimpleNamespace(model=neox, tokenizer=tokenizer, device=torch.device("cpu"))
-    monkeypatch.setattr("openinterpretability.cli_patch._load_runner", lambda *a, **k: runner)
+    monkeypatch.setattr(
+        "openinterpretability.cli.runs.cli_patch._load_runner", lambda *a, **k: runner
+    )
     corpus = tmp_path / "corpus.jsonl"
     corpus.write_text(json.dumps({"text": "a b c"}) + "\n")
     out = _cli("check", str(_draft(tmp_path)), "--model", MODEL, "--corpus", str(corpus),
@@ -170,7 +172,7 @@ def test_rebase_copies_a_chain_onto_a_new_base_and_parent(tmp_path):
 
 
 def test_patch_target_needs_evidence_out_and_a_patch_for_the_same_model(tmp_path):
-    from openinterpretability.cli_patch import patch_target
+    from openinterpretability.cli.runs.cli_patch import patch_target
 
     path = _draft(tmp_path)
     draft = str(path)
@@ -189,7 +191,9 @@ def test_patch_check_fails_when_the_patch_moves_the_logits(
 ):
     tokenizer = SimpleNamespace(encode=lambda text: [3, 7, 11, 7, 2, 9])
     runner = SimpleNamespace(model=neox, tokenizer=tokenizer, device=torch.device("cpu"))
-    monkeypatch.setattr("openinterpretability.cli_patch._load_runner", lambda *a, **k: runner)
+    monkeypatch.setattr(
+        "openinterpretability.cli.runs.cli_patch._load_runner", lambda *a, **k: runner
+    )
     corpus = tmp_path / "corpus.jsonl"
     corpus.write_text(json.dumps({"text": "a b c"}) + "\n")
     out = _fails("check", str(_draft(tmp_path)), "--model", MODEL, "--corpus", str(corpus),
@@ -201,7 +205,9 @@ def _check_command(tmp_path, neox, monkeypatch, draft):  # noqa: F811
     """The arguments of ``patch check`` on ``draft``, with ``neox`` as the loaded model."""
     tokenizer = SimpleNamespace(encode=lambda text: [3, 7, 11, 7, 2, 9])
     runner = SimpleNamespace(model=neox, tokenizer=tokenizer, device=torch.device("cpu"))
-    monkeypatch.setattr("openinterpretability.cli_patch._load_runner", lambda *a, **k: runner)
+    monkeypatch.setattr(
+        "openinterpretability.cli.runs.cli_patch._load_runner", lambda *a, **k: runner
+    )
     corpus = tmp_path / "corpus.jsonl"
     corpus.write_text(json.dumps({"text": "a b c"}) + "\n")
     return ("check", str(draft), "--model", MODEL, "--corpus", str(corpus),

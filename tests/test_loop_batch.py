@@ -9,10 +9,12 @@ from types import SimpleNamespace
 import pytest
 from click.testing import CliRunner
 
-from openinterpretability import cli_loop, loop_batch, planner_claims
-from openinterpretability import experiment_loop as el
-from openinterpretability.loop_batch import Batch, Entry
-from openinterpretability.loop_pending import PendingRecords
+from openinterpretability.cli.runs import cli_loop
+from openinterpretability.loops import experiment_loop as el
+from openinterpretability.loops import loop_batch
+from openinterpretability.loops.loop_batch import Batch, Entry
+from openinterpretability.loops.loop_pending import PendingRecords
+from openinterpretability.planning import planner_claims
 
 
 @pytest.fixture

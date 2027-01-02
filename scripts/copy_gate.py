@@ -374,7 +374,7 @@ def main(out: Path, corpus: Path) -> None:
         corpus: The corpus whose text gives the false opens on ordinary text.
     """
     from openinterpretability.cli import _load_runner
-    from openinterpretability.evidence import read_corpus
+    from openinterpretability.scans.evidence import read_corpus
 
     runner = _load_runner(MODEL, "cpu", "float32", attn_implementation="eager")
     rows = family()

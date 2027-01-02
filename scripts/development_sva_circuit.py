@@ -29,7 +29,7 @@ import click
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from openinterpretability.agreement import TEMPLATES
+from openinterpretability.answers.agreement import TEMPLATES
 from openinterpretability.core.records.circuit_records import (
     CircuitMeasures,
     CircuitPolicy,

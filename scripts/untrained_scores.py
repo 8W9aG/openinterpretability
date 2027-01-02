@@ -165,8 +165,8 @@ def emit(rows_file, work_dir, names, device):
         names: Unit names to emit, or empty for all units with no task yet.
         device: Torch device name or ``"auto"``.
     """
-    from openinterpretability.cli_score_helpers import _draw_task, _write_task
-    from openinterpretability.evidence import ScanRequest, scan_evidence
+    from openinterpretability.cli.auditing.cli_score_helpers import _draw_task, _write_task
+    from openinterpretability.scans.evidence import ScanRequest, scan_evidence
 
     for row in load_rows(rows_file):
         task_file = work_dir / row["name"] / "score.task.json"
@@ -208,7 +208,7 @@ def collect(rows_file, work_dir, judge_model, out, device):
         device: Torch device name or ``"auto"``.
     """
     import openinterpretability.cli as oi_cli
-    from openinterpretability.cli_score import _score_answers
+    from openinterpretability.cli.auditing.cli_score import _score_answers
     from openinterpretability.harness.explanation_scores import DEFAULT_EMBEDDING_MODEL
 
     rows = []

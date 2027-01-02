@@ -5,9 +5,9 @@ import json
 import pytest
 from click.testing import CliRunner
 
-from openinterpretability.claude_sessions import call_argument, event_lines
 from openinterpretability.cli import cli
-from openinterpretability.trajectories import (
+from openinterpretability.sessions.claude_sessions import call_argument, event_lines
+from openinterpretability.sessions.trajectories import (
     Step,
     Trajectory,
     command_key,

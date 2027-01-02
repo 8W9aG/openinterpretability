@@ -8,8 +8,8 @@ from openinterpretability.builder.compiler import compile_site
 from openinterpretability.core.identifiers import FeatureIdentifier
 from openinterpretability.core.prior_art import PriorArt
 from openinterpretability.core.schemas import NeuronIdentifier
-from openinterpretability.crossref import AlignmentRow, Explanation
-from openinterpretability.prior_art import TOP, find_prior_art, format_for_reviewer
+from openinterpretability.crossmodel.crossref import AlignmentRow, Explanation
+from openinterpretability.scans.prior_art import TOP, find_prior_art, format_for_reviewer
 from tests.site_pages import unit_pages
 
 GPT2, TC = "openai-community/gpt2", "gpt2-small-transcoders"

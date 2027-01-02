@@ -6,7 +6,7 @@ from openinterpretability.builder.compiler import compile_site
 from openinterpretability.builder.figures.sister_graph import sister_graphs
 from openinterpretability.builder.pages.head_sister_view import by_source, head_sister_view
 from openinterpretability.core.identifiers import HeadIdentifier
-from openinterpretability.head_sisters import HeadSisterRow
+from openinterpretability.crossmodel.head_sisters import HeadSisterRow
 
 
 def _row(slug, other, matches, rotated=0.2, null=(0, ())):

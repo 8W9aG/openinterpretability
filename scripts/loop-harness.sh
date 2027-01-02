@@ -44,7 +44,7 @@ select_experiment_harness() {
 }
 
 codex_trusted() {
-  uv run --quiet python -c 'import sys; from pathlib import Path; from openinterpretability.codex_sessions import trusted; sys.exit(not trusted(Path(sys.argv[1])))' "$1"
+  uv run --quiet python -c 'import sys; from pathlib import Path; from openinterpretability.sessions.codex_sessions import trusted; sys.exit(not trusted(Path(sys.argv[1])))' "$1"
 }
 
 # Print the harness to use when no option names one: agy, then codex when it trusts the folder
@@ -112,7 +112,7 @@ check_harness() {
 # installed of agy, codex, claude, when no option names them. A provider is Claude Code's.
 default_agents() {
   if [[ -z $PROPOSER ]]; then
-    PROPOSER=$(uv run --quiet python -c 'from openinterpretability.default_agents import default_model; print(default_model())') ||
+    PROPOSER=$(uv run --quiet python -c 'from openinterpretability.sessions.default_agents import default_model; print(default_model())') ||
       echo "warning: no default proposer model; pass --proposer" >&2
   fi
   if [[ -z $HARNESS ]]; then

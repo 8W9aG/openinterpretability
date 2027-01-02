@@ -63,7 +63,7 @@ They expect a quarter of arms to have a signal. Table 2(a) gives means over 500 
   Two passes give four, short of the threshold of 20 at 5%.
   The [reprobe study](../analyses/reprobe-verdicts.md) saw 21 of 40 previously VERIFIED records pass again.
   Those records have no known truth labels. That fraction cannot justify the assumed bound.
-- **Start a new test when `revise` changes the claim.** `openinterpretability/planner.py` offers revision after failed gates.
+- **Start a new test when `revise` changes the claim.** `openinterpretability/planning/planner.py` offers revision after failed gates.
   Freeze the new wording before collecting fresh evidence. Count each version in the testing family. Restarting at 5% after every failure gives repeated chances to pass.
 - **Average dependent reviews only with valid inputs.** For example, two reviewers might always return the same value, zero or two with equal probability under the null.
   Their average has mean one but their product has mean two. Neither gate scores nor verdicts supply the required calibration.

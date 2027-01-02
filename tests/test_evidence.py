@@ -70,7 +70,7 @@ def test_the_planner_skips_a_record_whose_evidence_is_missing(record, store, tmp
     # A record whose evidence isn't on the dataset yet must not stop the planner (#4530).
     # The site build and the checks still fail on it.
     from openinterpretability.builder.archive.wiki import load_archive_paths
-    from openinterpretability.planner import load_states
+    from openinterpretability.planning.planner import load_states
 
     wiki = tmp_path / "wiki"
     path = archive_record(record, wiki)
@@ -82,7 +82,7 @@ def test_the_planner_skips_a_record_whose_evidence_is_missing(record, store, tmp
     assert load_states(wiki) == {} and "skipping" in capsys.readouterr().err
 
 
-# The scan's evidence for one unit (openinterpretability/evidence.py).
+# The scan's evidence for one unit (openinterpretability/scans/evidence.py).
 
 
 def _gpt2_runner(tiny_gpt2):
@@ -95,7 +95,7 @@ def _gpt2_runner(tiny_gpt2):
 def test_a_dead_neuron_stops_the_scan(tiny_gpt2, tmp_path):
     import torch
 
-    from openinterpretability.evidence import ScanRequest, Unauditable, scan_evidence
+    from openinterpretability.scans.evidence import ScanRequest, Unauditable, scan_evidence
 
     corpus = tmp_path / "corpus.jsonl"
     corpus.write_text('{"text": "abcabc"}\n{"text": "hello there"}\n')
@@ -111,7 +111,7 @@ def test_a_dead_neuron_stops_the_scan(tiny_gpt2, tmp_path):
 def test_a_chosen_unit_needs_its_layer_and_index(tiny_gpt2):
     import click
 
-    from openinterpretability.evidence import ScanRequest, pick_unit
+    from openinterpretability.scans.evidence import ScanRequest, pick_unit
 
     request = ScanRequest(model_name="m", unit="head", layer=1)
     with pytest.raises(click.UsageError, match="--layer and --head are required"):
@@ -120,7 +120,7 @@ def test_a_chosen_unit_needs_its_layer_and_index(tiny_gpt2):
 
 def test_a_silent_feature_gets_no_weight_check(tiny_gpt2):
     from openinterpretability.core.schemas import FeatureIdentifier
-    from openinterpretability.evidence import dead_unit
+    from openinterpretability.scans.evidence import dead_unit
     from tests.test_dead import PROVENANCE
 
     ident = FeatureIdentifier(model_name="m", layer=1, dictionary="d", feature_idx=3)
@@ -134,7 +134,7 @@ def test_a_silent_feature_gets_no_weight_check(tiny_gpt2):
 def test_a_document_longer_than_the_context_is_refused(tiny_gpt2):
     import click
 
-    from openinterpretability.evidence import check_context
+    from openinterpretability.scans.evidence import check_context
 
     runner = _gpt2_runner(tiny_gpt2)
     check_context(runner, ["a" * 64])  # tiny-gpt2 reads 64 positions
@@ -145,9 +145,9 @@ def test_a_document_longer_than_the_context_is_refused(tiny_gpt2):
 def test_a_streamed_model_scans_in_larger_batches(tiny_gpt2, capsys):
     import torch
 
-    from openinterpretability.evidence import _scan_batch_tokens
     from openinterpretability.harness import memory
     from openinterpretability.harness.scan import BATCH_TOKENS
+    from openinterpretability.scans.evidence import _scan_batch_tokens
 
     runner = _gpt2_runner(tiny_gpt2)
     assert _scan_batch_tokens(runner) == BATCH_TOKENS

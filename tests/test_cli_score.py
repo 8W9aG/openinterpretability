@@ -8,7 +8,7 @@ from click.testing import CliRunner
 
 from openinterpretability.agents.judge import DetectionAnswer, ExplanationJudge, FuzzingAnswer
 from openinterpretability.cli import cli
-from openinterpretability.cli_score import _threshold, load_scores
+from openinterpretability.cli.auditing.cli_score import _threshold, load_scores
 from openinterpretability.core.analysis.explanation import ExplanationScores
 from tests.test_explanation_scores import flow, run, toy_record  # noqa: F401  (fixtures)
 from tests.test_reproduce import draft  # noqa: F401  (fixture)

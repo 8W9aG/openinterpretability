@@ -20,8 +20,8 @@ import click
 import torch
 
 from openinterpretability.cli import _load, resolve_device
+from openinterpretability.corpora.syntax import bracket_depths, indent_depths, parse_labels
 from openinterpretability.harness.hooks import ablate_pole, pole_strength
-from openinterpretability.syntax import bracket_depths, indent_depths, parse_labels
 
 MODEL = "openai-community/gpt2"
 # (layer, neuron, pole): each is a sweep winner that a depth or construct label set picked.

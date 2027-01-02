@@ -246,7 +246,8 @@ def test_main_dispatches_rewrite(monkeypatch):
 
 
 def test_rewrite_resumes_from_the_log_and_signs_with_a_check(monkeypatch, tmp_path):
-    from openinterpretability import cli, gradient_rewrite, signing
+    from openinterpretability import cli
+    from openinterpretability.checking import gradient_rewrite, signing
 
     done = tmp_path / "done.txt"
     done.write_text("wiki/a.json\n")

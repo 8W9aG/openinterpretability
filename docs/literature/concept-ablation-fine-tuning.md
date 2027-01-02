@@ -53,7 +53,7 @@
 
 ## Use in this repo
 
-**The repo has the paper's test-time baseline, and not CAFT itself.** `ablate_pole` in `openinterpretability/harness/hooks.py` and `mean_ablation` in `openinterpretability/explain.py` remove a unit at inference. That is the paper's "test-time only" baseline, applied to native neuron poles and heads. The package has no fine-tuning loop. CAFT needs one, because it ablates during training and not at inference.
+**The repo has the paper's test-time baseline, and not CAFT itself.** `ablate_pole` in `openinterpretability/harness/hooks.py` and `mean_ablation` in `openinterpretability/explain/__init__.py` remove a unit at inference. That is the paper's "test-time only" baseline, applied to native neuron poles and heads. The package has no fine-tuning loop. CAFT needs one, because it ablates during training and not at inference.
 
 **Our units are a natural basis for CAFT.** CAFT projects out PCA or SAE directions. A VERIFIED pole is one neuron's positive or negative side, so ablating it is a projection onto one axis. A VERIFIED answer route also names heads. So the repo could choose the units to ablate from its own records, in place of a person reading PCs. That would replace the paper's main stated limit, the person who chooses, with a reviewed explanation.
 

@@ -7,12 +7,12 @@ import pytest
 
 import openinterpretability.cli  # noqa: F401  (cli_submission imports from it)
 from openinterpretability.builder.archive.wiki import experiment_id
-from openinterpretability.cli_submission import refuse_repeat
+from openinterpretability.cli.auditing.cli_submission import refuse_repeat
 from openinterpretability.harness.explanation_scores import DEFAULT_EMBEDDING_MODEL
-from openinterpretability.repeat_check import REPEAT_THRESHOLD, Repeat, find_repeat
+from openinterpretability.loops.repeat_check import REPEAT_THRESHOLD, Repeat, find_repeat
 from tests.test_revision import _attempt, _wiki
 
-SIMILARITIES = "openinterpretability.repeat_check.embedding_similarities"
+SIMILARITIES = "openinterpretability.loops.repeat_check.embedding_similarities"
 
 
 def _cosines(table):
@@ -105,7 +105,7 @@ def test_without_a_wiki_or_an_encoder_the_audit_goes_on(record, tmp_path, monkey
     monkeypatch.setattr(SIMILARITIES, offline)
     checked = []
     monkeypatch.setattr(
-        "openinterpretability.repeat_check.find_repeat", lambda *a: checked.append(a)
+        "openinterpretability.loops.repeat_check.find_repeat", lambda *a: checked.append(a)
     )
     refuse_repeat("Idea A.", slug, "", None)  # the wiki is skipped: no records to compare
     assert checked == [] and capsys.readouterr().err == ""

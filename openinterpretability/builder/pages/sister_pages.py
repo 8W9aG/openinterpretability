@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 
 from openinterpretability.builder.figures.sister_graph import sister_graphs
 from openinterpretability.builder.hrefs import sister_index_href, sister_match_href
-from openinterpretability.sisters import SisterRow, pole_href
+from openinterpretability.crossmodel.sisters import SisterRow, pole_href
 
 __all__ = ["render_sister_pages", "sister_graphs", "sister_matches"]
 

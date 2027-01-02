@@ -225,7 +225,7 @@ def main(corpus: Path, out: Path) -> None:  # long-function: one study's steps i
         out: The folder for the weights, the scan corpus and the fit's numbers.
     """
     from openinterpretability.cli import _load_runner
-    from openinterpretability.evidence import read_corpus
+    from openinterpretability.scans.evidence import read_corpus
 
     runner = _load_runner(gate.MODEL, "cpu", "float32")
     rows = gate.family()

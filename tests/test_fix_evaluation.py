@@ -486,7 +486,7 @@ def test_cli_fix_evaluate_command(runner, tmp_path, monkeypatch):
         [{"id": "ok1", "prompt": prompt, "answer": top_tok}],
     )
     monkeypatch.setattr(
-        "openinterpretability.cli_fix_evaluate._load_runner", lambda *a, **k: runner
+        "openinterpretability.cli.runs.cli_fix_evaluate._load_runner", lambda *a, **k: runner
     )
     res = CliRunner().invoke(
         cli,

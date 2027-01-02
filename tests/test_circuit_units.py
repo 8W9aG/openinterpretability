@@ -16,7 +16,7 @@ from openinterpretability.builder.registry.circuit_units import (
 )
 from openinterpretability.circuit_ids import load_events
 from openinterpretability.core.records.circuit_records import CircuitRecord
-from openinterpretability.hubs import NormRow
+from openinterpretability.crossmodel.hubs import NormRow
 from tests.test_circuits import MODEL, at, wiring
 
 REAL = Path(__file__).parents[1] / "wiki/circuits/openai-community--gpt2/C4/20261116T232532Z.json"

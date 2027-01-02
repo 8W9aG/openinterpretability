@@ -13,27 +13,24 @@ from types import SimpleNamespace
 import click
 from click.testing import CliRunner
 
-from openinterpretability import (
-    agreement,
-    circuit_checks,
+from openinterpretability.answers import agreement
+from openinterpretability.checking import circuit_checks
+from openinterpretability.cli import (
+    cli,
     cli_check,
     cli_claude_session,
     cli_concepts,
     cli_memory,
     cli_pause,
-    codeid,
-    evidence_lenses,
-    langid,
-    model_revisions,
-    partner_context,
-    reproduce_policy,
 )
-from openinterpretability.cli import cli
+from openinterpretability.corpora import codeid, langid
+from openinterpretability.reproduction import model_revisions, reproduce_policy
+from openinterpretability.scans import evidence_lenses, partner_context
 
 
 def test_partner_context_formatting_and_wiki_lookup(tmp_path, monkeypatch):
-    from openinterpretability import sisters
     from openinterpretability.core import errata
+    from openinterpretability.crossmodel import sisters
 
     # Multiple partners check "\n".join and exact trailing "\n".
     partners = {"s1": ("N1+", ["a"]), "s2": ("N2-", ["b"])}
@@ -248,8 +245,8 @@ def test_cli_claude_session_runs_session_on_stdin(tmp_path, monkeypatch):
 
 
 def test_cli_map_command_paths_and_errors(tmp_path, monkeypatch):
-    from openinterpretability import concept_map as cm
-    from openinterpretability import planner
+    from openinterpretability.crossmodel import concept_map as cm
+    from openinterpretability.planning import planner
 
     runner = CliRunner()
     # Missing sentence_transformers extra.
@@ -323,7 +320,7 @@ def test_cli_map_command_paths_and_errors(tmp_path, monkeypatch):
 
 
 def test_cli_check_command_local_actions_and_errors(tmp_path, monkeypatch):
-    from openinterpretability import checks
+    from openinterpretability.checking import checks
 
     runner = CliRunner()
     assert cli_check.check.name == "check"
@@ -569,7 +566,7 @@ def test_evidence_lenses_and_manifold(monkeypatch, capsys):
 def test_cli_concepts_list_build_warnings_and_errors(tmp_path, monkeypatch):
     from collections import Counter
 
-    from openinterpretability import concepts as concepts_mod
+    from openinterpretability.corpora import concepts as concepts_mod
 
     runner = CliRunner()
     preset = next(iter(concepts_mod.CONCEPT_PRESETS))

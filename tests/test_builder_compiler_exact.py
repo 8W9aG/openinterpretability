@@ -35,7 +35,7 @@ from openinterpretability.core.schemas import (
     NeuronAuditSubmission,
     VerificationVerdict,
 )
-from openinterpretability.planner import configured_licenses
+from openinterpretability.planning.planner import configured_licenses
 
 
 def _record(

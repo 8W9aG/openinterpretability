@@ -6,11 +6,11 @@ import pytest
 from click.testing import CliRunner
 
 from openinterpretability import explain as ex
+from openinterpretability.checking.explanation_registry import NO_PIN
 from openinterpretability.core.records.explanation_records import Narration, load_all
-from openinterpretability.explanation_registry import NO_PIN
-from openinterpretability.half_precision import reproduction_dtype
-from openinterpretability.reproduce import Tolerance
-from openinterpretability.reproduce_explanation import (
+from openinterpretability.reproduction.half_precision import reproduction_dtype
+from openinterpretability.reproduction.reproduce import Tolerance
+from openinterpretability.reproduction.reproduce_explanation import (
     means_corpus,
     not_reproducible,
     reproduce_explanation,
@@ -28,7 +28,9 @@ def recorded(toy_runner, tmp_path, monkeypatch):
 
     monkeypatch.setenv(ex.MEANS_ENV, str(tmp_path / "means"))
     monkeypatch.setattr(ex, "WINDOW", 4)
-    monkeypatch.setattr("openinterpretability.cli_explain._load_runner", lambda *a, **k: toy_runner)
+    monkeypatch.setattr(
+        "openinterpretability.cli.runs.cli_explain._load_runner", lambda *a, **k: toy_runner
+    )
     means = ex.unit_means(toy_runner, "toy", TEXTS, 200)
     top = ex.explain(toy_runner, "toy", PROMPT, means, {}, top=1).poles[0]
     labels = {ex._slug("toy", top.key): ("VERIFIED", "fires on a", 1.0)}
@@ -122,10 +124,10 @@ def test_inputs_of_uses_configured_random_draws(toy_runner, monkeypatch):
     from types import SimpleNamespace
 
     from openinterpretability.core.corpora import CorpusSource
-    from openinterpretability.reproduce_explanation import inputs_of
+    from openinterpretability.reproduction.reproduce_explanation import inputs_of
 
-    monkeypatch.setattr("openinterpretability.explain_coverage.SEED", 9)
-    monkeypatch.setattr("openinterpretability.explain_coverage.DRAWS", 7)
+    monkeypatch.setattr("openinterpretability.explain.explain_coverage.SEED", 9)
+    monkeypatch.setattr("openinterpretability.explain.explain_coverage.DRAWS", 7)
     source = CorpusSource(
         dataset="org/a",
         revision="r1",
@@ -190,7 +192,7 @@ def test_an_edited_record_fails_the_command(recorded, toy_runner, monkeypatch):
 
 def test_a_corpus_with_no_source_must_be_given(recorded):
     record = recorded[1]
-    with pytest.raises(ValueError, match="no source"):
+    with pytest.raises(ValueError, match=r"^its means corpus \(SHA-256 .*no source$"):
         means_corpus(record, {})
     assert means_corpus(record, {record.inputs.means_corpus_sha256: TEXTS}) == TEXTS
 
@@ -213,7 +215,7 @@ def test_means_read_another_way_are_not_reproducible(recorded):
 
 
 def test_the_built_in_corpus_is_used_when_its_hash_matches(recorded):
-    from openinterpretability.evidence import read_corpus
+    from openinterpretability.scans.evidence import read_corpus
 
     record = recorded[1]
     texts, _, sha, _ = read_corpus(None)
@@ -242,7 +244,7 @@ def test_a_corpus_with_a_source_is_built_again_once_into_the_cache(recorded, mon
         return source
 
     monkeypatch.setenv("OPENINTERPRETABILITY_REBUILT_CORPORA", str(tmp_path / "rebuilt"))
-    monkeypatch.setattr("openinterpretability.corpus_rebuild.rebuild", rebuild)
+    monkeypatch.setattr("openinterpretability.corpora.corpus_rebuild.rebuild", rebuild)
     record = _sourced(recorded[1])
     assert means_corpus(record, {}) == ["one", "two"]
     assert means_corpus(record, {}) == ["one", "two"]
@@ -288,7 +290,7 @@ def test_a_unit_that_is_no_longer_attributed_fails(recorded, toy_runner):
 
 def test_a_circuit_is_compared_and_a_lost_definition_is_a_warning(recorded, toy_runner):
     from openinterpretability.core.records.explanation_records import ExplainedUnit
-    from openinterpretability.explain_groups import GroupDef
+    from openinterpretability.explain.explain_groups import GroupDef
 
     record = recorded[1]
     circuit = GroupDef("circuit", "C4", "C4", ((1, 2, 1.0),))
@@ -367,7 +369,7 @@ def test_figures_without_an_ablation_table_skip_its_top_token(recorded, toy_runn
 
 
 def _reproducer(toy_runner, monkeypatch, **options):
-    from openinterpretability.cli_reproduce import _Reproducer
+    from openinterpretability.cli.archive.cli_reproduce import _Reproducer
 
     monkeypatch.setattr("openinterpretability.cli._load_runner", lambda *a, **k: toy_runner)
     defaults = {"signers": "", "landed": {}, "tolerance": Tolerance(), "scan_corpora": {},
@@ -376,7 +378,7 @@ def _reproducer(toy_runner, monkeypatch, **options):
 
 
 def test_an_invalid_explanation_record_fails(recorded, toy_runner, monkeypatch):
-    from openinterpretability.reproduce_explanation import check_path
+    from openinterpretability.reproduction.reproduce_explanation import check_path
 
     path = recorded[0]
     path.write_text("{}")
@@ -385,7 +387,7 @@ def test_an_invalid_explanation_record_fails(recorded, toy_runner, monkeypatch):
 
 
 def test_a_new_explanation_record_must_be_reproducible(recorded, toy_runner, monkeypatch):
-    from openinterpretability.reproduce_explanation import check_path
+    from openinterpretability.reproduction.reproduce_explanation import check_path
 
     path, record, _ = recorded
     path.write_text(record.model_copy(update={"inputs": None}).model_dump_json())
@@ -397,7 +399,7 @@ def test_a_new_explanation_record_must_be_reproducible(recorded, toy_runner, mon
 
 def test_a_new_explanation_record_that_matches_the_registry_reproduces(recorded, toy_runner,
                                                                        monkeypatch):  # fmt: skip
-    from openinterpretability.reproduce_explanation import check_path
+    from openinterpretability.reproduction.reproduce_explanation import check_path
 
     path, record, _ = recorded
     corpora = {record.inputs.means_corpus_sha256: TEXTS}
@@ -408,7 +410,7 @@ def test_a_new_explanation_record_that_matches_the_registry_reproduces(recorded,
 
 
 def test_explain_record_pins_the_registry_commit(toy_runner, monkeypatch, request):
-    import openinterpretability.explanation_registry as er
+    import openinterpretability.checking.explanation_registry as er
 
     seen = []
     monkeypatch.setattr(er, "registry_commit", lambda root: seen.append(root) or "a" * 40)
@@ -418,7 +420,7 @@ def test_explain_record_pins_the_registry_commit(toy_runner, monkeypatch, reques
 
 
 def test_an_explanation_of_a_model_ci_may_not_run_fails(recorded, toy_runner, monkeypatch):
-    from openinterpretability.reproduce_explanation import check_path
+    from openinterpretability.reproduction.reproduce_explanation import check_path
 
     reproducer = _reproducer(toy_runner, monkeypatch, allowed_models=("other/model",))
     status, (message,), _ = check_path(reproducer, recorded[0])
@@ -427,7 +429,7 @@ def test_an_explanation_of_a_model_ci_may_not_run_fails(recorded, toy_runner, mo
 
 def test_an_explanation_whose_means_corpus_cannot_be_had_fails(recorded, toy_runner,
                                                                monkeypatch):  # fmt: skip
-    from openinterpretability.reproduce_explanation import check_path
+    from openinterpretability.reproduction.reproduce_explanation import check_path
 
     status, (message,), _ = check_path(_reproducer(toy_runner, monkeypatch), recorded[0])
     assert status == "FAILED"
@@ -435,7 +437,7 @@ def test_an_explanation_whose_means_corpus_cannot_be_had_fails(recorded, toy_run
 
 
 def test_check_path_loads_the_model_at_the_records_revision(recorded, toy_runner, monkeypatch):
-    from openinterpretability.reproduce_explanation import check_path
+    from openinterpretability.reproduction.reproduce_explanation import check_path
 
     path, record, _ = recorded
     env = record.inputs.environment.model_copy(update={"model_revision": "abc123"})
@@ -452,7 +454,7 @@ def test_check_path_loads_the_model_at_the_records_revision(recorded, toy_runner
 
 
 def test_check_path_fails_a_record_whose_numbers_differ(recorded, toy_runner, monkeypatch):
-    from openinterpretability.reproduce_explanation import check_path
+    from openinterpretability.reproduction.reproduce_explanation import check_path
 
     path, record, _ = recorded
     path.write_text(record.model_copy(update={"units": [_scaled(u) for u in record.units]})

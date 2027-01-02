@@ -4,9 +4,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from openinterpretability import experiment_loop, planner
-from openinterpretability.experiment_loop import Finished
-from openinterpretability.explanation_targets import Target, TargetedDraws
+from openinterpretability.loops import experiment_loop
+from openinterpretability.loops.experiment_loop import Finished
+from openinterpretability.planning import planner
+from openinterpretability.planning.explanation_targets import Target, TargetedDraws
 
 A = Target("m/L1/N2-positive", "m/x", 1, "open-interpretability audit --model m/x --layer 1 "
            "--neuron 2 --pole positive --selection attribution", "L1/N2+")  # fmt: skip
@@ -108,7 +109,7 @@ def test_the_run_stops_when_the_share_reaches_the_target(registry, tmp_path, cap
 def test_the_log_gives_the_measure_and_the_registry_read_times(registry, tmp_path, capsys,
                                                                 monkeypatch):  # fmt: skip
     # #7519: a draw's stages, so a slow gap can be read from the log.
-    from openinterpretability import explanation_targets as et
+    from openinterpretability.planning import explanation_targets as et
 
     clock = iter([10.0, 16.4, 20.0, 22.6])
     monkeypatch.setattr(et.time, "monotonic", lambda: next(clock))
@@ -149,7 +150,7 @@ def test_run_n_stops_after_n_experiments(registry, tmp_path):
 
 
 def test_an_unstudied_superposition_gets_its_draw(registry, tmp_path, monkeypatch):
-    from openinterpretability import planner_superpositions as ps
+    from openinterpretability.planning import planner_superpositions as ps
 
     seen = {}
 
@@ -166,9 +167,9 @@ def test_an_unstudied_superposition_gets_its_draw(registry, tmp_path, monkeypatc
 
 
 def test_targets_order_with_and_without_a_circuits_prompt():
-    from openinterpretability.explain_groups import GroupDef
-    from openinterpretability.explain_plan import PlannedExperiment
-    from openinterpretability.explanation_targets import by_gain, targets
+    from openinterpretability.explain.explain_groups import GroupDef
+    from openinterpretability.explain.explain_plan import PlannedExperiment
+    from openinterpretability.planning.explanation_targets import by_gain, targets
 
     def planned(target, entity, gain, units=()):
         commands = ["open-interpretability audit x"]
@@ -190,9 +191,10 @@ def test_targets_order_with_and_without_a_circuits_prompt():
 
 
 def test_the_meter_counts_verified_units_and_units_in_verified_groups(tmp_path, monkeypatch):
-    from openinterpretability import explain, explain_groups
-    from openinterpretability.explain_groups import GroupDef
-    from openinterpretability.explanation_targets import ShareMeter
+    from openinterpretability import explain
+    from openinterpretability.explain import explain_groups
+    from openinterpretability.explain.explain_groups import GroupDef
+    from openinterpretability.planning.explanation_targets import ShareMeter
 
     slug = explain._slug("m/x", (1, 2, "positive"))
     labels = {slug: ("VERIFIED", None, None)}
@@ -219,9 +221,10 @@ def test_a_target_already_done_is_skipped_on_later_draws(registry, tmp_path):
 
 
 def test_the_meter_counts_the_poles_of_a_verified_superposition(tmp_path, monkeypatch):
-    from openinterpretability import explain, explain_groups
-    from openinterpretability.explain_groups import GroupDef
-    from openinterpretability.explanation_targets import ShareMeter
+    from openinterpretability import explain
+    from openinterpretability.explain import explain_groups
+    from openinterpretability.explain.explain_groups import GroupDef
+    from openinterpretability.planning.explanation_targets import ShareMeter
 
     slug = "m--x/L2/S0123456789ab"
     monkeypatch.setattr(explain, "registry_labels", lambda wiki, model: {slug: ("VERIFIED",)})
@@ -257,8 +260,9 @@ def test_targeted_draws_scopes_model_and_meters_accept_preloaded_registry(
 ):
     from dataclasses import replace
 
-    from openinterpretability import explain, explain_coverage, explain_groups
-    from openinterpretability.explanation_targets import (
+    from openinterpretability import explain
+    from openinterpretability.explain import explain_coverage, explain_groups
+    from openinterpretability.planning.explanation_targets import (
         CoverageMeter,
         ShareMeter,
         explained_now,
@@ -349,7 +353,7 @@ def test_a_target_with_no_follow_up_gives_way_to_the_next_best(registry, tmp_pat
 
 
 def test_targets_carry_the_plans_gain():
-    from openinterpretability.explanation_targets import targets
+    from openinterpretability.planning.explanation_targets import targets
 
     planned = [SimpleNamespace(entity="pole", units=[(1, 2, "positive")], commands=[],
                                target="L1/N2+", gain=0.25)]  # fmt: skip
@@ -419,7 +423,7 @@ def test_a_standby_unit_with_no_gain_goes_last(registry, tmp_path):
 
 def test_standby_targets_are_the_orders_verified_units_not_already_chosen(tmp_path, monkeypatch):
     from openinterpretability import explain
-    from openinterpretability.explanation_targets import standby_targets
+    from openinterpretability.planning.explanation_targets import standby_targets
 
     order = [((1, 2, "positive"), 3.0, "", True), ((2, 3, "head"), 1.0, "", True),
              ((4, 5, "negative"), 4.0, "", False)]  # fmt: skip

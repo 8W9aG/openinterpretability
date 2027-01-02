@@ -12,9 +12,9 @@ from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
 
 from openinterpretability.agents.reviewer import decide, review_metrics
+from openinterpretability.checking.signing import SignatureError, sign_record, verify_record
 from openinterpretability.core.schemas import AdversarialTestResult, ReviewPolicy
 from openinterpretability.core.stats import cluster_texts
-from openinterpretability.signing import SignatureError, sign_record, verify_record
 from tests.test_compiler import _reviewed_by, _standing, experiment
 
 PROPERTY = settings(derandomize=True, max_examples=60, deadline=None)

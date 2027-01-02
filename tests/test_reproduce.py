@@ -10,7 +10,7 @@ from click.testing import CliRunner
 from openinterpretability.agents.reviewer import evaluate_submission
 from openinterpretability.cli import cli
 from openinterpretability.core.schemas import AuditRecord
-from openinterpretability.reproduce import reproduce_record, rotating_sample
+from openinterpretability.reproduction.reproduce import reproduce_record, rotating_sample
 from tests.test_agents import SMALL, _probes, _submission
 
 
@@ -96,7 +96,7 @@ def test_edited_scan_evidence_is_caught(record, toy_runner):
 
 def test_corpus_sample_is_redrawn(record, toy_runner):
     from openinterpretability.core.schemas import ExperimentProvenance
-    from openinterpretability.corpus import sample_tokens
+    from openinterpretability.corpora.corpus import sample_tokens
 
     docs = [e.text for e in record.submission.top_examples] + ["padding text"] * 3
     _, sample = sample_tokens(toy_runner.tokenizer, docs, 10**6, 0)
@@ -134,9 +134,9 @@ def test_other_protocol_versions_are_refused(record, toy_runner):
 
 def test_a_record_cannot_choose_its_own_review_thresholds(record, toy_runner, monkeypatch):
     """It is re-reviewed under its stored policy, so that policy must be the protocol's (#4750)."""
-    import openinterpretability.reproduce_policy as rp
+    import openinterpretability.reproduction.reproduce_policy as rp
     from openinterpretability.core.schemas import ReviewPolicy
-    from openinterpretability.reproduce import check_protocol
+    from openinterpretability.reproduction.reproduce import check_protocol
 
     monkeypatch.setattr(rp, "REVIEW_POLICY", ReviewPolicy())  # as outside the tests
     default = record.model_copy(
@@ -226,7 +226,7 @@ def test_cli_reports_to_github_actions(tmp_path, monkeypatch, record, toy_runner
 def test_changed_records_lists_added_records(tmp_path, monkeypatch):
     import subprocess
 
-    from openinterpretability.checks import changed_records
+    from openinterpretability.checking.checks import changed_records
 
     def git(*args):
         subprocess.run(["git", *args], cwd=tmp_path, check=True, capture_output=True)
@@ -295,7 +295,7 @@ def _wiki_record(tmp_path, record):
 
 
 def test_cli_sample_reproduces_signed_and_old_records(tmp_path, monkeypatch, record, toy_runner):
-    from openinterpretability.signing import sign_record
+    from openinterpretability.checking.signing import sign_record
     from tests.test_signing import keypair, signer_line
 
     monkeypatch.chdir(tmp_path)
@@ -322,7 +322,7 @@ def test_cli_sample_reproduces_signed_and_old_records(tmp_path, monkeypatch, rec
 
 
 def test_cli_include_signed_runs_the_review(tmp_path, monkeypatch, record, toy_runner):
-    from openinterpretability.signing import sign_record
+    from openinterpretability.checking.signing import sign_record
     from tests.test_signing import keypair, signer_line
 
     monkeypatch.setattr("openinterpretability.cli._load_runner", lambda *a, **k: toy_runner)
@@ -339,7 +339,7 @@ def test_cli_include_signed_runs_the_review(tmp_path, monkeypatch, record, toy_r
 def test_cli_reproduces_a_record_signed_outside_its_keys_window(
     tmp_path, monkeypatch, record, toy_runner
 ):
-    from openinterpretability.signing import sign_record
+    from openinterpretability.checking.signing import sign_record
     from tests.test_signing import keypair, signer_line
 
     monkeypatch.setattr("openinterpretability.cli._load_runner", lambda *a, **k: toy_runner)
@@ -376,8 +376,8 @@ def _pinned(record, dtype):
 
 
 def test_a_16_bit_record_is_reproduced_in_float32_with_a_wider_tolerance():
-    from openinterpretability.half_precision import reproduction_dtype
-    from openinterpretability.reproduce import HALF_TOLERANCE, Tolerance
+    from openinterpretability.reproduction.half_precision import reproduction_dtype
+    from openinterpretability.reproduction.reproduce import HALF_TOLERANCE, Tolerance
 
     assert reproduction_dtype("bfloat16") == "float32" == reproduction_dtype("float16")
     assert reproduction_dtype("float32") == "float32"
@@ -390,7 +390,11 @@ def test_a_16_bit_record_is_reproduced_in_float32_with_a_wider_tolerance():
 
 def test_a_head_gets_the_wider_head_tolerance_and_an_edit_still_fails():
     from openinterpretability.core.schemas import HeadIdentifier, NeuronIdentifier
-    from openinterpretability.reproduce import HALF_TOLERANCE, HEAD_TOLERANCE, Tolerance
+    from openinterpretability.reproduction.reproduce import (
+        HALF_TOLERANCE,
+        HEAD_TOLERANCE,
+        Tolerance,
+    )
 
     base = Tolerance()
     head = HeadIdentifier(model_name="EleutherAI/pythia-70m", layer=4, head_idx=4)
@@ -411,7 +415,7 @@ def test_a_neuron_gets_its_layers_float32_floor_and_an_edit_still_fails():
     # Its layer's floor is 1.5 × 152,323 × 2⁻²⁴ (#8595).
     from openinterpretability.core.schemas import HeadIdentifier, NeuronIdentifier
     from openinterpretability.harness.float32_floor import FLOAT32_STEP, FLOOR_FACTOR
-    from openinterpretability.reproduce import HEAD_TOLERANCE, Tolerance
+    from openinterpretability.reproduction.reproduce import HEAD_TOLERANCE, Tolerance
 
     floors = [0.0, 0.0, 0.0, 0.0, 0.0, FLOOR_FACTOR * 152_323 * FLOAT32_STEP]
     base = Tolerance()
@@ -451,8 +455,8 @@ def _at_threshold(record, toy_runner):
 
 
 def _flip(record, toy_runner, *, forge: bool):
-    from openinterpretability.half_precision import rederived
-    from openinterpretability.reproduce import (
+    from openinterpretability.reproduction.half_precision import rederived
+    from openinterpretability.reproduction.reproduce import (
         DEFAULT_TOLERANCE,
         ReproductionReport,
         _compare_verdicts,
@@ -484,7 +488,7 @@ def test_a_16_bit_pass_that_its_own_number_contradicts_is_caught(record, toy_run
 
 
 def test_a_16_bit_record_whose_status_doesnt_follow_from_its_results_is_caught(record, toy_runner):
-    from openinterpretability.reproduce import (
+    from openinterpretability.reproduction.reproduce import (
         DEFAULT_TOLERANCE,
         ReproductionReport,
         _compare_verdicts,
@@ -503,7 +507,7 @@ def test_a_16_bit_record_whose_status_doesnt_follow_from_its_results_is_caught(r
 
 
 def test_a_float32_result_that_flips_still_fails(record, toy_runner):
-    from openinterpretability.reproduce import (
+    from openinterpretability.reproduction.reproduce import (
         DEFAULT_TOLERANCE,
         ReproductionReport,
         _compare_verdicts,
@@ -536,10 +540,10 @@ def _edit_tokens(record, count: int, by: float):
 
 
 def test_a_16_bit_record_may_have_a_few_stray_tokens(record, toy_runner, monkeypatch):
-    import openinterpretability.reproduce
+    import openinterpretability.reproduction.reproduce
 
     monkeypatch.setattr(
-        openinterpretability.reproduce, "HALF_STRAY_TOKENS", 2
+        openinterpretability.reproduction.reproduce, "HALF_STRAY_TOKENS", 2
     )  # the toy has 5 tokens
     half = _pinned(record, "bfloat16")
     few = reproduce_record(_edit_tokens(half, 2, -0.2), toy_runner)
@@ -581,7 +585,7 @@ def _scanned_in(record, dtype):
 def test_a_bfloat16_scan_is_reproduced_in_bfloat16_and_its_review_in_float32(record, toy_runner):
     # #3801: a bfloat16 scan with a float32 review. Its scan evidence drifted by up to 1.4% of
     # the scale on another device, and failed the float32 tolerance.
-    from openinterpretability.reproduce import scan_dtype
+    from openinterpretability.reproduction.reproduce import scan_dtype
 
     mixed = _scanned_in(record, "bfloat16")
     assert scan_dtype(mixed) == "bfloat16" and mixed.verdict.environment.dtype == "float32"
@@ -616,8 +620,8 @@ def test_cli_loads_the_scan_dtype_for_the_scan_evidence(tmp_path, monkeypatch, r
 
 
 def test_reproduce_picks_each_records_scan_corpus_by_sha(record, tmp_path, monkeypatch):
-    from openinterpretability.cli_evidence import read_corpus
-    from openinterpretability.cli_reproduce import _Reproducer, scan_corpora
+    from openinterpretability.cli.archive.cli_reproduce import _Reproducer, scan_corpora
+    from openinterpretability.cli.auditing.cli_evidence import read_corpus
     from openinterpretability.core.schemas import CorpusSample, ExperimentProvenance
 
     monkeypatch.chdir(tmp_path)
@@ -651,8 +655,8 @@ def test_reproduce_picks_each_records_scan_corpus_by_sha(record, tmp_path, monke
 
 
 def test_an_unsigned_record_of_a_signed_only_model_fails_ci(record):
-    from openinterpretability.cli_reproduce import _Reproducer
-    from openinterpretability.planner import signed_models
+    from openinterpretability.cli.archive.cli_reproduce import _Reproducer
+    from openinterpretability.planning.planner import signed_models
 
     (model,) = signed_models()
     ident = record.submission.identifier.model_copy(update={"model_name": model})
@@ -713,7 +717,7 @@ def test_a_bfloat16_scans_counterfactuals_get_the_16_bit_tolerance(record, toy_r
 
 
 def _report(record):
-    from openinterpretability.reproduce import ReproductionReport
+    from openinterpretability.reproduction.reproduce import ReproductionReport
 
     return ReproductionReport(path=None, record=record)
 
@@ -743,7 +747,10 @@ def test_a_first_token_floor_that_does_not_reproduce_is_caught(record, toy_runne
 
 def test_counterfactuals_are_not_compared_without_a_scale(record, toy_runner):
     from openinterpretability.harness.units import submission_unit
-    from openinterpretability.reproduce import DEFAULT_TOLERANCE, _check_counterfactuals
+    from openinterpretability.reproduction.reproduce import (
+        DEFAULT_TOLERANCE,
+        _check_counterfactuals,
+    )
 
     report = _report(record)
     unit = submission_unit(record.submission)
@@ -810,7 +817,7 @@ def test_an_edited_explanation_score_window_is_a_warning(record, toy_runner):
 
 def test_another_model_revision_than_the_pinned_one_fails(record, toy_runner):
     from openinterpretability.harness.environment import run_environment
-    from openinterpretability.reproduce import _compare_environment
+    from openinterpretability.reproduction.reproduce import _compare_environment
 
     env = record.verdict.environment.model_copy(update={"model_revision": "abc"})
     pinned = record.model_copy(
@@ -824,7 +831,7 @@ def test_another_model_revision_than_the_pinned_one_fails(record, toy_runner):
 
 def test_a_record_from_before_environment_pinning_is_a_warning(record, toy_runner):
     from openinterpretability.harness.environment import run_environment
-    from openinterpretability.reproduce import _compare_environment
+    from openinterpretability.reproduction.reproduce import _compare_environment
 
     old = record.model_copy(update={"verdict": record.verdict.model_copy(
         update={"environment": None})})  # fmt: skip
@@ -836,7 +843,7 @@ def test_a_record_from_before_environment_pinning_is_a_warning(record, toy_runne
 
 def test_other_versions_warn_and_an_unrecorded_device_name_does_not(record, toy_runner):
     from openinterpretability.harness.environment import run_environment
-    from openinterpretability.reproduce import _compare_environment
+    from openinterpretability.reproduction.reproduce import _compare_environment
 
     now = run_environment(toy_runner).model_copy(update={"device_name": "Some CPU"})
     env = now.model_copy(update={"device_name": None, "torch_version": "0.0"})
@@ -850,7 +857,7 @@ def test_other_versions_warn_and_an_unrecorded_device_name_does_not(record, toy_
 
 
 def test_a_verdict_with_a_missing_test_result_fails(record):
-    from openinterpretability.reproduce import DEFAULT_TOLERANCE, _compare_verdicts
+    from openinterpretability.reproduction.reproduce import DEFAULT_TOLERANCE, _compare_verdicts
 
     old = record.verdict
     short = old.model_copy(update={"adversarial_test_results": old.adversarial_test_results[1:]})
@@ -862,7 +869,7 @@ def test_a_verdict_with_a_missing_test_result_fails(record):
 
 
 def test_a_test_that_does_not_match_its_stored_probe_fails(record):
-    from openinterpretability.reproduce import DEFAULT_TOLERANCE, _compare_verdicts
+    from openinterpretability.reproduction.reproduce import DEFAULT_TOLERANCE, _compare_verdicts
 
     old = record.verdict
     results = list(old.adversarial_test_results)
@@ -875,8 +882,8 @@ def test_a_test_that_does_not_match_its_stored_probe_fails(record):
 
 def _half_flip(record, toy_runner, old_update=None, new_update=None):
     """A 16-bit flip at a threshold, with ``old_update`` and ``new_update`` on the verdicts."""
-    from openinterpretability.half_precision import rederived
-    from openinterpretability.reproduce import DEFAULT_TOLERANCE, _compare_verdicts
+    from openinterpretability.reproduction.half_precision import rederived
+    from openinterpretability.reproduction.reproduce import DEFAULT_TOLERANCE, _compare_verdicts
 
     i, under, over = _at_threshold(record, toy_runner)
     old = edit_result(record, i, activation=under).verdict
@@ -908,7 +915,7 @@ def test_reproduce_record_passes_on_the_floors_the_dtype_and_the_scale(
     # What reproduce_record gives each check, with the checks themselves left out (#8595).
     from pathlib import Path
 
-    import openinterpretability.reproduce as rp
+    import openinterpretability.reproduction.reproduce as rp
 
     seen = {}
     floors = [0.0, 0.25, 0.0]
@@ -973,7 +980,7 @@ def _nudge_top_example(record, share: float):
 
 
 def test_pre_fix_ane_scan_uses_half_tolerance_for_top_examples_only(record, toy_runner):
-    from openinterpretability.reproduce import _unrescored_ane_scan
+    from openinterpretability.reproduction.reproduce import _unrescored_ane_scan
 
     record = _measured(record, toy_runner)
     assert _unrescored_ane_scan(record) is False

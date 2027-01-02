@@ -51,7 +51,9 @@ def test_cli_warns_about_skipped_sentences_and_an_unstated_licence(tmp_path, mon
         license=None,
         sha256="0" * 64,
     )
-    monkeypatch.setattr("openinterpretability.concepts.build_concept", lambda *a, **k: source)
+    monkeypatch.setattr(
+        "openinterpretability.corpora.concepts.build_concept", lambda *a, **k: source
+    )
     out = tmp_path / "det.jsonl"
     args = ["concepts", "--dataset", "ud-upos", "--label", "DET", "--out", str(out)]
     result = CliRunner().invoke(cli, args)

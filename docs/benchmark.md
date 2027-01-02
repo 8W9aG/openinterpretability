@@ -2,7 +2,7 @@
 
 This benchmark scores explanations. For the scores of the models and their fixes on public tasks, see [`capability-benchmarks.md`](capability-benchmarks.md).
 
-A frozen, versioned benchmark for tools that explain neurons. Other labs can score their own explainers on it. The data is in [`benchmark/`](../benchmark/), and `open-interpretability benchmark` freezes and scores it ([openinterpretability/benchmark.py](../openinterpretability/benchmark.py), [openinterpretability/cli_benchmark.py](../openinterpretability/cli_benchmark.py)).
+A frozen, versioned benchmark for tools that explain neurons. Other labs can score their own explainers on it. The data is in [`benchmark/`](../benchmark/), and `open-interpretability benchmark` freezes and scores it ([openinterpretability/benchmarks/benchmark.py](../openinterpretability/benchmarks/benchmark.py), [openinterpretability/cli/archive/cli_benchmark.py](../openinterpretability/cli/archive/cli_benchmark.py)).
 
 ## What it measures
 
@@ -24,7 +24,7 @@ Read the scores as scores on these units, not on whole models.
 
 ## Splits
 
-A hash of each unit's slug puts 20% of the units in the test split and the rest in the dev split (`openinterpretability.benchmark.split_of`). The version name salts the hash.
+A hash of each unit's slug puts 20% of the units in the test split and the rest in the dev split (`openinterpretability.benchmarks.benchmark.split_of`). The version name salts the hash.
 
 - **Dev.** `dev/probes.jsonl` publishes the probes and labels from the records. Use it to develop and tune your explainer.
 - **Test.** The records of test units are public too, so their record probes can't be held out. The test split uses fresh probes instead. A maintainer writes and measures them, and keeps them out of the repository. `manifest.json` publishes only the SHA-256 of the labels file (`test_labels_sha256`), so a reported test score can be checked against the file later. To have a test score, send your explanations file to a maintainer.

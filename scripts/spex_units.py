@@ -191,8 +191,8 @@ def main(out: Path, device: str, only: tuple[int, ...]) -> None:  # pragma: no c
         only: The indices of the prompts to run, or none for every prompt.
     """
     from openinterpretability.cli import _load_runner
-    from openinterpretability.evidence import read_corpus
     from openinterpretability.explain import unit_means
+    from openinterpretability.scans.evidence import read_corpus
 
     out.parent.mkdir(parents=True, exist_ok=True)
     corpus = read_corpus(Path("corpus.jsonl"))[0]

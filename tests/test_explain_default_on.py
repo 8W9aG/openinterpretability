@@ -7,7 +7,7 @@ import torch
 from click.testing import CliRunner
 
 from openinterpretability import explain as ex
-from openinterpretability import explain_default_on as edo
+from openinterpretability.explain import explain_default_on as edo
 from tests.test_explain import TEXTS
 from tests.test_explain_family import _args
 
@@ -81,7 +81,7 @@ def test_pole_shares_read_each_pole_on_the_unit_means_windows(toy_runner, monkey
 
 def test_default_on_poles_judge_a_record_by_it_and_measure_the_rest(monkeypatch):
     on, off = N(record=N(submission="on")), N(record=N(submission="off"))
-    monkeypatch.setattr("openinterpretability.planner_helpers._default_on",
+    monkeypatch.setattr("openinterpretability.planning.planner_helpers._default_on",
                         lambda record: record.submission != "off")  # fmt: skip
     monkeypatch.setattr("openinterpretability.core.schemas.scan_active_share",
                         lambda submission, policy: 0.7 if submission == "on" else None)  # fmt: skip
@@ -100,7 +100,7 @@ def test_default_on_poles_judge_a_record_by_it_and_measure_the_rest(monkeypatch)
 
 
 def test_default_on_poles_measure_nothing_when_every_pole_has_a_record(monkeypatch):
-    monkeypatch.setattr("openinterpretability.planner_helpers._default_on", lambda r: True)
+    monkeypatch.setattr("openinterpretability.planning.planner_helpers._default_on", lambda r: True)
     monkeypatch.setattr("openinterpretability.core.schemas.scan_active_share", lambda s, p: None)
     unit = (0, 1, "negative")
     states = {ex._slug("m", unit): N(record=N(submission="s"))}

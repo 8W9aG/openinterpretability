@@ -12,20 +12,22 @@ import click
 import numpy as np
 import pytest
 
-from openinterpretability import cli_benchmark, cli_review, concept_map
 from openinterpretability.agents.judge import DetectionAnswer, TaskWindow
 from openinterpretability.agents.reviewer import AdversarialProbe, ProbeSet
+from openinterpretability.cli.archive import cli_benchmark
+from openinterpretability.cli.auditing import cli_review
 from openinterpretability.core.costs import ExternalUsage, usage_path
 from openinterpretability.core.schemas import (
     ActivatingExample,
     CorpusSource,
     ExperimentProvenance,
 )
+from openinterpretability.crossmodel import concept_map
 
 
 def test_cli_benchmark_summary_explanations_and_judges(tmp_path, monkeypatch, capsys):
     import openinterpretability.agents.judge as judge_mod
-    import openinterpretability.benchmark as bench_mod
+    import openinterpretability.benchmarks.benchmark as bench_mod
 
     sum_calls = []
 
@@ -441,12 +443,12 @@ def test_cli_review_helpers_and_untested_functions(tmp_path, record, monkeypatch
     import openinterpretability.agents.reviewer as rev_mod
     import openinterpretability.builder.archive.wiki as wiki_mod
     import openinterpretability.cli as cli_mod
-    import openinterpretability.cli_evidence as cli_ev_mod
+    import openinterpretability.cli.auditing.cli_evidence as cli_ev_mod
     import openinterpretability.core.costs as costs_mod
-    import openinterpretability.crossref as crossref_mod
+    import openinterpretability.crossmodel.crossref as crossref_mod
+    import openinterpretability.crossmodel.sisters as sisters_mod
     import openinterpretability.harness.confounds as conf_mod
-    import openinterpretability.partner_context as partner_mod
-    import openinterpretability.sisters as sisters_mod
+    import openinterpretability.scans.partner_context as partner_mod
 
     sub = record.submission
 
@@ -462,17 +464,16 @@ def test_cli_review_helpers_and_untested_functions(tmp_path, record, monkeypatch
     assert cli_review.load_submission(rec_file) == sub
     assert cleared == [sub]
 
-    # sisters_text: skip wiki, exclude forwarding, exact newline count - 1.
+    # sisters_text: skip wiki, exclude forwarding, count the sister bullet lines.
+    section = "hdr\n- a\n- b\n"
     sis_calls = []
     monkeypatch.setattr(
         sisters_mod,
         "sister_context",
-        lambda ident, wd, role, exclude=(): (
-            sis_calls.append((ident, wd, role, exclude)) or "hdr\na\nb\n"
-        ),
+        lambda ident, wd, role, exclude=(): sis_calls.append((ident, wd, role, exclude)) or section,
     )
     assert cli_review.sisters_text(sub.identifier, "", "reviewer", ("ex",)) == ""
-    assert cli_review.sisters_text(sub.identifier, Path("w"), "reviewer", ("ex",)) == "hdr\na\nb\n"
+    assert cli_review.sisters_text(sub.identifier, Path("w"), "reviewer", ("ex",)) == section
     assert sis_calls == [(sub.identifier, Path("w"), "reviewer", ("ex",))]
     assert capsys.readouterr().err == "Showing the reviewer 2 studied sister neurons\n"
 

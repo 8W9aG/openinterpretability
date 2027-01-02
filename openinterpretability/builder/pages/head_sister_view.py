@@ -1,9 +1,9 @@
 """Sister heads on a head's page and in the model page's graph (#7683).
 
-The rows come from ``docs/analyses/sister-heads.jsonl`` (:mod:`openinterpretability.head_sisters`).
-A *sister* is a mutual best match above the rotated reference (``HeadSisterRow.sister``).
-Only poles have sister-match pages, because only a pole has sister studies. So a head
-links to its sister's head page.
+The rows come from ``docs/analyses/sister-heads.jsonl``
+(:mod:`openinterpretability.crossmodel.head_sisters`). A *sister* is a mutual best match above the
+rotated reference (``HeadSisterRow.sister``). Only poles have sister-match pages, because only a
+pole has sister studies. So a head links to its sister's head page.
 """
 
 from __future__ import annotations
@@ -12,7 +12,7 @@ from collections import defaultdict
 from collections.abc import Sequence
 
 from openinterpretability.builder.hrefs import head_href
-from openinterpretability.head_sisters import HeadSisterRow
+from openinterpretability.crossmodel.head_sisters import HeadSisterRow
 
 __all__ = ["by_source", "head_page_href", "head_sister_view"]
 

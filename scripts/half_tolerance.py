@@ -27,7 +27,7 @@ from pathlib import Path
 
 import click
 
-from openinterpretability.reproduce import Tolerance, reproduce_record
+from openinterpretability.reproduction.reproduce import Tolerance, reproduce_record
 
 NUMERIC = ("activations differ", "max_activation", "observed_delta", ": activation", ": Δ")
 
@@ -64,10 +64,11 @@ def labelled(name: str, label: str):
     """Wrap ``reproduce.<name>`` so that the numbers it compares carry ``label``.
 
     Args:
-        name: Attribute name of the function in ``openinterpretability.reproduce`` to wrap.
+        name: Attribute name of the function in ``openinterpretability.reproduction.reproduce`` to
+            wrap.
         label: Category label attached to numbers recorded while the wrapped function runs.
     """
-    import openinterpretability.reproduce as module
+    import openinterpretability.reproduction.reproduce as module
 
     inner = getattr(module, name)
 
@@ -129,7 +130,7 @@ def main(dtype, device, out, records):
     from openinterpretability.cli import _load_runner
     from openinterpretability.core.schemas import AuditRecord
     from openinterpretability.harness.units import attn_implementation
-    from openinterpretability.reproduce import pinned_environment
+    from openinterpretability.reproduction.reproduce import pinned_environment
 
     runners: dict[tuple, object] = {}
     for path in records:

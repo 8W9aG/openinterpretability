@@ -1,8 +1,8 @@
 """What `explain` prints for the units of an answer (explain_print.py)."""
 
 from openinterpretability.explain import Explanation, PoleAttribution
-from openinterpretability.explain_groups import GroupAttribution
-from openinterpretability.explain_print import print_result
+from openinterpretability.explain.explain_groups import GroupAttribution
+from openinterpretability.explain.explain_print import print_result
 
 
 def test_a_hub_and_the_groups_are_printed(capsys):
@@ -43,8 +43,8 @@ def test_print_result_header_truncation_and_unchanged_top_token(capsys):
 def test_spot_warnings_reach_print_narrator_and_record(capsys):
     from types import SimpleNamespace
 
-    from openinterpretability.cli_explain_helpers import _record
-    from openinterpretability.explain_narrate import evidence, spot_warnings
+    from openinterpretability.cli.runs.cli_explain_helpers import _record
+    from openinterpretability.explain.explain_narrate import evidence, spot_warnings
 
     poles = [
         PoleAttribution(1, n, pole, value, 1.0, ablation_change=change)

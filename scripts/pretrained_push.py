@@ -35,7 +35,7 @@ from train_resting import (
 )
 
 from openinterpretability.cli import resolve_device
-from openinterpretability.corpus import DEFAULT_SAMPLE_SEED, DEFAULT_SAMPLE_TOKENS
+from openinterpretability.corpora.corpus import DEFAULT_SAMPLE_SEED, DEFAULT_SAMPLE_TOKENS
 from openinterpretability.harness.attention_kernels import exact_attention_grads
 
 PYTHIA = "EleutherAI/pythia-70m"

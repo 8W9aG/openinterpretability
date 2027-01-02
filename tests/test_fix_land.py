@@ -9,10 +9,10 @@ from types import SimpleNamespace
 import pytest
 from click.testing import CliRunner
 
-from openinterpretability import experiment_loop as el
 from openinterpretability import fix_land
 from openinterpretability.cli import cli
 from openinterpretability.core.records.fix_records import FixRecord
+from openinterpretability.loops import experiment_loop as el
 from tests.test_experiment_loop import URL, repo  # noqa: F401  (a fixture)
 from tests.test_fix_records import MODEL, _plan
 
@@ -86,7 +86,7 @@ def test_the_fix_lands_on_its_own_branch_with_its_tensors_pushed(repo, monkeypat
     # Sealing the patch writes its unit summary only when the model's config is here (#15079).
     config = {"num_hidden_layers": 6, "num_attention_heads": 8, "hidden_size": 512,
               "intermediate_size": 2048}  # fmt: skip
-    monkeypatch.setattr("openinterpretability.planner_models.model_config",
+    monkeypatch.setattr("openinterpretability.planning.planner_models.model_config",
                         lambda model, download=True: config if units else None)  # fmt: skip
     (repo.work / "docs").mkdir()
     (repo.work / "docs" / "family.jsonl").write_bytes(family.read_bytes())
@@ -95,7 +95,7 @@ def test_the_fix_lands_on_its_own_branch_with_its_tensors_pushed(repo, monkeypat
     _git("push", "-q", "origin", "HEAD:main", cwd=repo.work)
     ran = []
     monkeypatch.setattr(el, "openinterpretability", lambda args: ran.append(args))
-    monkeypatch.setattr("openinterpretability.cli_loop.loop_worktree",
+    monkeypatch.setattr("openinterpretability.cli.runs.cli_loop.loop_worktree",
                         lambda: (repo.work, repo.work))  # fmt: skip
     url, merged = fix_land.land_fix(plan_dir, repo.work / "docs" / "family.jsonl", MODEL)
     assert (url, merged) == (URL, False)

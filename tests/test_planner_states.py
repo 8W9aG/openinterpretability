@@ -9,10 +9,10 @@ import json
 from datetime import timedelta
 from pathlib import Path
 
-from openinterpretability import planner_states
 from openinterpretability.builder.archive import wiki
 from openinterpretability.core.errata import Erratum, errata_path, record_ref
 from openinterpretability.core.schemas import AuditRecord
+from openinterpretability.planning import planner_states
 
 
 def later(record: AuditRecord, hours: int, reviewer: str | None = None) -> AuditRecord:

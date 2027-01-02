@@ -2,9 +2,9 @@ import json
 
 import pytest
 
-from openinterpretability import planner_models
 from openinterpretability.core.identifiers import HeadIdentifier, NeuronIdentifier
-from openinterpretability.planner_models import ModelCoverage, model_coverage
+from openinterpretability.planning import planner_models
+from openinterpretability.planning.planner_models import ModelCoverage, model_coverage
 
 
 def test_coverage_of_a_model_of_unknown_size_shows_no_total():

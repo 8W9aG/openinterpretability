@@ -168,6 +168,20 @@ def test_a_gate_that_reads_a_point_not_yet_reached_says_so():
     "function",
     [
         {"kind": "token_match", "tokens": [5]},
+        {"kind": "attention_score", "heads": [[0, 0]], "key_tokens": [5]},
+    ],
+)
+def test_a_gate_that_reads_tokens_not_yet_reached_says_so(function):
+    g = _gates({"g": {"function": function}}, {})
+    with pytest.raises(PatchError, match="^a gate reads hook_tokens, which the forward pass "
+                                         "hasn't reached yet$"):  # fmt: skip
+        g.output("g")
+
+
+@pytest.mark.parametrize(
+    "function",
+    [
+        {"kind": "token_match", "tokens": [5]},
         {"kind": "linear_probe", "input": POINT, "w": [1.0, 0.0]},
         {"kind": "threshold", "input": POINT, "direction": [1.0, 0.0]},
         {

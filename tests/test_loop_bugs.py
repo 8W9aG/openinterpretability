@@ -1,4 +1,4 @@
-"""Bugs that an experiment loop files (openinterpretability/loop_bugs.py, #3261), with a fake gh."""
+"""Bugs that an experiment loop files (loop_bugs.py, #3261), with a fake gh."""
 
 import importlib.util
 import json
@@ -9,8 +9,8 @@ from pathlib import Path
 import pytest
 from click.testing import CliRunner
 
-from openinterpretability import loop_bugs
 from openinterpretability.cli import cli
+from openinterpretability.loops import loop_bugs
 
 ERROR = 'Traceback:\n  File "/Users/alice/dev/x.py", line 3\nRuntimeError: verify failed at 42\n'
 

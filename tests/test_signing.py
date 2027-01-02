@@ -8,8 +8,7 @@ from pathlib import Path
 import pytest
 from click.testing import CliRunner
 
-from openinterpretability.cli import cli
-from openinterpretability.signing import (
+from openinterpretability.checking.signing import (
     SignatureError,
     SignatureOutsideWindow,
     landing_times,
@@ -19,6 +18,7 @@ from openinterpretability.signing import (
     verify_record,
     without_windows,
 )
+from openinterpretability.cli import cli
 
 
 def keypair(tmp_path: Path, name: str) -> Path:
@@ -228,7 +228,7 @@ def test_backfilled_records_are_never_signed(auto_signing, record):
 
 
 def test_an_expired_key_signs_nothing(auto_signing, keys, tmp_path):
-    from openinterpretability.signing import auto_sign
+    from openinterpretability.checking.signing import auto_sign
 
     auto_signing.write_text(signer_line("will", keys[0], 'valid-before="20200101Z"'))
     record = tmp_path / "r.json"
@@ -244,7 +244,7 @@ def test_an_old_ssh_keygen_is_named_not_mistaken_for_an_expired_key(
     """OpenSSH 8.9 cannot read times that end in "Z". Say so, and keep no signature."""
     import shutil
 
-    from openinterpretability.signing import auto_sign
+    from openinterpretability.checking.signing import auto_sign
 
     auto_signing.write_text(
         auto_signing.read_text().replace("will ", 'will valid-after="20200101Z",', 1)
@@ -270,7 +270,7 @@ def test_an_old_ssh_keygen_is_named_not_mistaken_for_an_expired_key(
 
 @pytest.mark.parametrize("setting", ["untrusted", "disabled", "no key"])
 def test_auto_sign_does_nothing_otherwise(auto_signing, keys, monkeypatch, setting, tmp_path):
-    from openinterpretability.signing import auto_sign
+    from openinterpretability.checking.signing import auto_sign
 
     record = tmp_path / "r.json"
     record.write_text("{}")
@@ -285,7 +285,8 @@ def test_auto_sign_does_nothing_otherwise(auto_signing, keys, monkeypatch, setti
 
 
 _ROOT = Path(__file__).parents[1]
-GATE = (_ROOT.parent if _ROOT.name == "mutants" else _ROOT) / "openinterpretability" / "signing.py"
+_CHECKOUT = _ROOT.parent if _ROOT.name == "mutants" else _ROOT
+GATE = _CHECKOUT / "openinterpretability" / "checking" / "signing.py"
 
 
 def gate_records(tmp_path, monkeypatch, keys):
@@ -339,7 +340,7 @@ def test_the_ci_gate_fails_toward_reproducing(tmp_path, monkeypatch, keys):
     def broken(*args):
         raise OSError("ssh-keygen not found")
 
-    monkeypatch.setattr("openinterpretability.signing.verify_record", broken)
+    monkeypatch.setattr("openinterpretability.checking.signing.verify_record", broken)
     assert needs_reproduction([paths["signed"]], signers, {})
 
 
@@ -364,7 +365,7 @@ def test_the_ci_gate_runs_alone_from_the_base_branch(tmp_path, monkeypatch, keys
 
 
 def test_the_default_key_is_the_new_name_without_an_old_key(tmp_path, monkeypatch):
-    from openinterpretability.signing import default_key, signing_key
+    from openinterpretability.checking.signing import default_key, signing_key
 
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.delenv("OPENINTERPRETABILITY_SIGNING_KEY", raising=False)
@@ -373,7 +374,7 @@ def test_the_default_key_is_the_new_name_without_an_old_key(tmp_path, monkeypatc
 
 
 def test_the_gate_prints_whether_records_need_a_reproduction(tmp_path, monkeypatch, keys, capsys):
-    from openinterpretability.signing import _gate
+    from openinterpretability.checking.signing import _gate
 
     paths, signers = gate_records(tmp_path, monkeypatch, keys)
     git = git_repo(tmp_path)
@@ -409,7 +410,7 @@ def test_signing_with_a_missing_key_names_the_failed_step(tmp_path):
 
 
 def test_configure_git_signing_signs_commits_and_tags_in_a_worktree(tmp_path, monkeypatch, keys):
-    from openinterpretability.signing import ALLOWED_TAG_SIGNERS, configure_git_signing
+    from openinterpretability.checking.signing import ALLOWED_TAG_SIGNERS, configure_git_signing
 
     maintainer, _ = keys
     main = tmp_path / "main"
@@ -470,7 +471,7 @@ def test_configure_git_signing_signs_commits_and_tags_in_a_worktree(tmp_path, mo
 
 
 def test_auto_sign_skips_when_either_half_of_the_keypair_is_missing(tmp_path, monkeypatch, keys):
-    from openinterpretability.signing import auto_sign
+    from openinterpretability.checking.signing import auto_sign
 
     maintainer, _ = keys
     signers = tmp_path / "allowed_signers"
@@ -501,7 +502,7 @@ def test_auto_sign_skips_when_either_half_of_the_keypair_is_missing(tmp_path, mo
 def test_configure_git_signing_respects_disabled_missing_key_and_custom_signers(
     tmp_path, monkeypatch, keys
 ):
-    from openinterpretability.signing import configure_git_signing
+    from openinterpretability.checking.signing import configure_git_signing
 
     maintainer, _ = keys
     repo = tmp_path / "repo"
@@ -560,7 +561,7 @@ def test_configure_git_signing_respects_disabled_missing_key_and_custom_signers(
 
 
 def test_the_tag_signers_file_is_separate_from_record_signers_and_matches_the_release_skill():
-    from openinterpretability.signing import ALLOWED_SIGNERS, ALLOWED_TAG_SIGNERS
+    from openinterpretability.checking.signing import ALLOWED_SIGNERS, ALLOWED_TAG_SIGNERS
 
     root = Path(__file__).resolve().parents[1]
     tag_file = root / ALLOWED_TAG_SIGNERS

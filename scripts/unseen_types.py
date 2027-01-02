@@ -167,7 +167,7 @@ def draw_rows(items: dict) -> list[dict]:
     Returns:
         One dict per draw.
     """
-    from openinterpretability.planner_models import model_dims
+    from openinterpretability.planning.planner_models import model_dims
 
     out = []
     for _, ident, kind in items.values():

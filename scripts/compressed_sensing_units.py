@@ -4,7 +4,7 @@ For each prompt it runs ``explain``'s analysis, as ``scripts/coverage_planner.py
 *universe* is every unit of the analysis. Every method searches it, and every unit outside
 it stays mean-ablated. No unit is kept in advance.
 
-- ``greedy``: :func:`openinterpretability.explain_joint.greedy` to a coverage of ``TARGET``.
+- ``greedy``: :func:`openinterpretability.explain.explain_joint.greedy` to a coverage of ``TARGET``.
   The script counts its forward and backward passes.
 - ``sensing``: ``M`` random keep-masks, each unit kept with probability ``KEEP``. The raw
   coverage of each mask is fitted against the mask with an L1 penalty and with orthogonal
@@ -77,7 +77,7 @@ def slots(units: list) -> tuple[list[int], list[int], list[int]]:
         >>> slots([(0, 1, "positive"), (2, 3, "negative"), (1, 4, "head")])
         ([0, 1, 2], [0, 2, 1], [1, 3, 4])
     """
-    from openinterpretability.explain_groups import HEAD
+    from openinterpretability.explain.explain_groups import HEAD
 
     kinds = [2 if pole == HEAD else 0 if pole == "positive" else 1 for _, _, pole in units]
     return kinds, [u[0] for u in units], [u[1] for u in units]
@@ -180,7 +180,7 @@ def coverage_path(sets, base, units: list, order: list[int], longest: int) -> li
     Returns:
         Each set's capped coverage, rounded.
     """
-    from openinterpretability.explain_joint import capped
+    from openinterpretability.explain.explain_joint import capped
 
     order = order[:longest]
     if not order:
@@ -203,8 +203,8 @@ def analyse(runner, means, model: str, prompt: str):
     Returns:
         ``(KeptSets with nothing kept in advance, every analysed unit, answer token)``.
     """
-    from openinterpretability import explain_coverage as ec
-    from openinterpretability.cli_explain import Ask, _analyse, _answer
+    from openinterpretability.cli.runs.cli_explain import Ask, _analyse, _answer
+    from openinterpretability.explain import explain_coverage as ec
 
     seen = {}
     original = ec.coverage_plan
@@ -278,7 +278,7 @@ def greedy_row(sets, count: Counted, units: list) -> dict:
         ``path`` (coverage after 0, 1, 2 … picks), ``units``, ``size``, ``reached``,
         ``forward``, ``backward`` and ``seconds``.
     """
-    from openinterpretability.explain_joint import greedy
+    from openinterpretability.explain.explain_joint import greedy
 
     count.take()
     start = time.time()
@@ -305,8 +305,8 @@ def run_prompt(runner, means, model: str, prompt: str) -> list[dict]:  # long-fu
     Returns:
         The prompt's rows.
     """
-    from openinterpretability.explain_coverage import matched_draw
-    from openinterpretability.explain_joint import capped
+    from openinterpretability.explain.explain_coverage import matched_draw
+    from openinterpretability.explain.explain_joint import capped
 
     sets, units, token = analyse(runner, means, model, prompt)
     count = Counted(sets)
@@ -364,8 +364,8 @@ def main(out: Path, device: str) -> None:  # pragma: no cover - loads the models
         device: The models' device.
     """
     from openinterpretability.cli import _load_runner
-    from openinterpretability.evidence import read_corpus
     from openinterpretability.explain import unit_means
+    from openinterpretability.scans.evidence import read_corpus
 
     out.parent.mkdir(parents=True, exist_ok=True)
     corpus = read_corpus(Path("corpus.jsonl"))[0]

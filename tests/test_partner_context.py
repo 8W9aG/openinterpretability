@@ -4,11 +4,11 @@ from types import SimpleNamespace
 
 import torch
 
-from openinterpretability import partner_context as pc
-from openinterpretability import sisters
 from openinterpretability.core.fence import FENCE_TAG
 from openinterpretability.core.partners import CorrelatedNeuron
+from openinterpretability.crossmodel import sisters
 from openinterpretability.harness.covariance import PartnerSearch
+from openinterpretability.scans import partner_context as pc
 from tests.test_covariance import _planted
 
 UNIT = SimpleNamespace(
@@ -76,7 +76,7 @@ def test_the_scan_gives_each_partner_its_top_tokens():
 
 def test_the_proposer_context_starts_with_the_partners(tmp_path):
     import openinterpretability.cli  # noqa: F401  (cli_evidence is loaded through it)
-    from openinterpretability.cli_evidence import proposer_context
+    from openinterpretability.cli.auditing.cli_evidence import proposer_context
 
     evidence = SimpleNamespace(identifier=UNIT, correlated_neurons=PARTNERS)
     text = proposer_context(evidence, tmp_path / "no-wiki", sisters=False)

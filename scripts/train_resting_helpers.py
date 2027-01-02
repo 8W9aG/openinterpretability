@@ -35,7 +35,7 @@ from resting_modules import (
     rotary_hook,
 )
 
-from openinterpretability.cli_evidence import read_corpus
+from openinterpretability.cli.auditing.cli_evidence import read_corpus
 from openinterpretability.harness.attention_kernels import exact_attention_grads
 
 PILE_GLOB = "datasets--NeelNanda--pile-10k/snapshots/*/data/*.parquet"

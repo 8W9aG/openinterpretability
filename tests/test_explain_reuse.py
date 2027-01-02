@@ -6,7 +6,7 @@ from click.testing import CliRunner
 
 from openinterpretability.core.records.explanation_records import CoverageDetail, ExplanationInputs
 from openinterpretability.core.runtime.run_environment import RunEnvironment
-from openinterpretability.explain_reuse import decide
+from openinterpretability.explain.running.explain_reuse import decide
 from tests.test_explanation_records import _record, _write
 
 MODEL, PROMPT = "openai-community/gpt2", "John gave a drink to"
@@ -72,8 +72,8 @@ def test_one_that_reaches_the_target_without_the_level_only_adds_it(tmp_path):
 
 
 def test_the_command_makes_no_new_explanation_when_one_reaches_the_target(tmp_path, monkeypatch):
-    from openinterpretability import cli_explain
     from openinterpretability.cli import cli
+    from openinterpretability.cli.runs import cli_explain
 
     wiki = _wiki(tmp_path, (0.5, False))
     before = sorted(wiki.rglob("*.json"))

@@ -46,6 +46,16 @@ def _gated_column_edit():
     return replay(patch.id, {patch.id: patch}.__getitem__)
 
 
+def _token_match_gated_column_edit():
+    """A weight edit on column 3 of layer 1's output, gated by a token match."""
+    reads = {"kind": "token_match", "tokens": [5]}
+    gate = Op(op_id="g", type="gate", params={"function": reads})
+    params = {"axis": "col", "index": [3], "values": put_tensor(torch.randn(32, 1))}
+    edit = Op(op_id="w", type="sparse_add", targets=["blocks.1.mlp.W_out"], gate="g", params=params)
+    patch = Patch(base=BASE, ops=[gate, edit]).sealed()
+    return replay(patch.id, {patch.id: patch}.__getitem__)
+
+
 def _verified(record, neuron=3):
     ident = NeuronIdentifier(model_name="tiny", layer=1, neuron_idx=neuron, pole="positive")
     probes = [AdversarialTestResult(kind=kind, prompt=text, passed=True, expected_active=active)
@@ -103,6 +113,18 @@ def test_a_verified_pole_and_an_explained_prompt_get_rows_on_every_side(record, 
 def test_output_side_computes_logit_cosine_for_changed_side_only(record):
     runner = _runner()
     ops = _gated_column_edit()
+    sides = {
+        "base": Plain(runner, "base"),
+        "floor:self": Plain(runner, "self"),
+        "changed": Patched(runner, ops, "patch"),
+    }
+    _, cosine = _output_side(sides, 2, [_verified(record)])
+    assert cosine["tiny/L1/N3-positive"] < 1.0 - 1e-4
+
+
+def test_a_token_match_gated_output_edit_is_read_with_its_gate_forced_open(record):
+    runner = _runner()
+    ops = _token_match_gated_column_edit()
     sides = {
         "base": Plain(runner, "base"),
         "floor:self": Plain(runner, "self"),

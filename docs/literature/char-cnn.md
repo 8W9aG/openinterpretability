@@ -4,7 +4,7 @@
 
 **Mismatch.** None found. The paper doesn't name AG News's four classes. The `ag_news` preset's comment names them World, Sports, Business and Sci/Tech.
 
-**Status.** Used. The `ag_news` preset of `openinterpretability/concepts.py` reads the AG News set that this paper built. `papers/default-on-poles` uses its topic labels in its decoding test.
+**Status.** Used. The `ag_news` preset of `openinterpretability/corpora/concepts.py` reads the AG News set that this paper built. `papers/default-on-poles` uses its topic labels in its decoding test.
 
 **Read.** On 2026-11-20 a `web-fetch` subagent read the abstract page and the HTML of version 3 for this page's author, a model (Claude Opus 5.5). It read the whole text in the source's own words, from the abstract to the references. We didn't read the figures or the PDF.
 

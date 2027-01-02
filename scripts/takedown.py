@@ -32,7 +32,7 @@ from labinacan.site.takedowns import (
     to_line,
 )
 
-from openinterpretability.checks import DISCUSSION_HEADING
+from openinterpretability.checking.checks import DISCUSSION_HEADING
 from openinterpretability.core.paths import DEFAULT_WIKI_DIR, experiments_dir
 
 

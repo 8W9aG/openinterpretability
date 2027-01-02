@@ -4,7 +4,7 @@
 
 **Mismatch.** Version 1 refers to Equation 3 in two places where version 2 refers to Equation 2. Both mean the attribution score.
 
-**Status.** Used. `openinterpretability/pole_effects.py` estimates each pole's effect on the loss by attribution patching, and `open-interpretability next` draws some units by that estimate. `openinterpretability/core/wiring.py` uses it for a unit's upstream links. The `activation-patching-practice` skill cites it.
+**Status.** Used. `openinterpretability/scans/pole_effects.py` estimates each pole's effect on the loss by attribution patching, and `open-interpretability next` draws some units by that estimate. `openinterpretability/core/wiring.py` uses it for a unit's upstream links. The `activation-patching-practice` skill cites it.
 
 **Read.** On 2026-11-21 a `web-fetch` subagent read the abstract page and the HTML of both versions for this page's author, a model (Claude Opus 5.5). It had Sections 1 to 6 in the source's own words. The HTML dropped the figures, the appendices and the reference list. So the AUC values, which are only in the figures, weren't seen.
 
@@ -40,7 +40,7 @@
 ## Use in this repo
 
 - **Our citations check out.** `papers/syntax-positive-controls` says attribution patching ranks each neuron "by its gradient times its change", and that the top 10 are then measured exactly. That matches Equation 2. Measuring the top ones exactly fits the authors' advice to "run EAP first and then apply ACDC". The three authors, 2023 and the arXiv link match.
-- **Neurons are our step.** The source scores edges between heads and MLPs. Scoring single neurons, in `papers/syntax-positive-controls` and `openinterpretability/pole_effects.py`, applies the footnote's "also applies to nodes", which the source doesn't test.
+- **Neurons are our step.** The source scores edges between heads and MLPs. Scoring single neurons, in `papers/syntax-positive-controls` and `openinterpretability/scans/pole_effects.py`, applies the footnote's "also applies to nodes", which the source doesn't test.
 - **Our check fits far better.** [`docs/analyses/pole-effects.md`](../analyses/pole-effects.md) measures 60 poles exactly per model. The Spearman correlation with the estimate is 0.97 on GPT-2 small and 0.85 on Qwen2.5-0.5B. Our reading: mean-ablating one pole is a small change, so a linear estimate suits it better than corrupting a whole edge does.
 - **The origin isn't cited.** Our papers cite this paper for the method. Our reading: the method's own origin, which this paper credits, would be a more exact citation. The text we have doesn't name it.
 - **No question for the maintainer.**

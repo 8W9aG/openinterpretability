@@ -91,13 +91,15 @@ Not changed, because no attention is in the graph: `copy_gate.py`, `verify_predi
 
 ## The scripts run again (#15636)
 
-We compared the stored CUDA results of three pythia-70m scripts with the same measurement made without the fused kernels. The machine was an Apple M1 Max. The stored results files stay as they are. Each paper has an addendum or a sentence with its new numbers.
+We compared the stored CUDA results of five scripts with the same measurement made without the fused kernels. The machine was an Apple M1 Max. The stored results files stay as they are. Each paper has an addendum or a sentence with its new numbers.
 
 | Script | Compared | Does a claim change? |
 | --- | --- | --- |
 | `traffic_map.py` | the whole map on the CPU, for the same 176 poles, joined to the stored site tests | The main claims hold. The loss Fisher column was wrong, and one statement on the median route changes |
 | `rome_keep.py` | the stored Apple GPU run at layer 2, on the 176 poles of the CUDA run | No. ROME flips 22 readings and not 25, and alignment predicts them less well |
 | `late_plasticity.py` | 55 of the 175 fine-tunes again on the CPU. Every stored cell at seed 0, and five cells at all five seeds | No. The final checkpoint loses slightly less than stored, and still loses at every rate from 3e-6 up |
+| `wrapper_prune.py` | the three stored score rows again on the CPU, for the same windows and failed-pole split | No. The top-K sets, the top-10 order and the top-500 measured candidates are the same |
+| `lora_units.py` | seed 5166 trained again on the MPS GPU, with the same script and data | No. All 144 adapter tensors agree at a median cosine of 0.998 and a minimum of 0.990 |
 
 **The loss Fisher took most of the error.** The table gives its sum over the 2,048 neurons of each layer. The loss passes back through every layer above, so the error grows from the last layer down, as the kernel gaps above do. Traffic changed much less: by 4.6% at the layer-0 neurons, 4.0% at the layer-0 heads and about 1% or less above. We didn't look for the reason.
 
@@ -123,7 +125,11 @@ Layer 5 has the same sum in both, because no attention lies above its MLP.
 
 Each value is the mean over five seeds, with the standard deviation in brackets. The final checkpoint still loses at every rate from $3 \times 10^{-6}$ up. At $10^{-6}$ without a warmup, it gains about an eighth of what the other checkpoints gain. At $10^{-4}$ single runs differ by up to 9.7 points, but the spread between seeds there is 4 points and every checkpoint loses. The new curves are in `papers/neuron-development/results.plasticity.exact.jsonl`.
 
-`wrapper_prune.py`, `lora_units.py` and the CUDA tables of `papers/why-neurons-rest` are still to compare. #15636 stays open for them.
+**`wrapper_prune` keeps every selection.** We measured the `write`/`base`, `input`/`base` and `write`/`failed` score rows again on the CPU. The sets of the top 5, 15, 50, 150 and 500 neurons are the same in all three variants, and so is the top-10 order. The 500 candidates of the measured-drop ranking are the same set. The stored forward-pass results therefore stand. The largest absolute score differences are $1.21 \times 10^{-5}$, $2.42 \times 10^{-5}$ and $2.46 \times 10^{-5}$. At 8 decimals, between a third and a half of the scores agree. `papers/wrapper-prune/addendum-exact-scores.jsonl` holds the new rows.
+
+**`lora_units` trains the same adapter.** The first seed (5166) trained on a CUDA GPU. We trained it again with the fixed script on an Apple M1 Max GPU. All 144 adapter tensors agree with the stored ones at a median cosine of 0.998 and a minimum of 0.990. For the 20 drawn `down_proj` directions the median is 0.998 and the minimum is 0.990. The held-out loss before training is 1.38520 against 1.38529, and after training 1.13020 against 1.13049. The medians of the cosine to the random start are 0.048, 0.0415 and 0.0145 against 0.047, 0.0431 and 0.0144. The stored audit results therefore stand. `papers/lora-units/addendum-exact-seed-5166/` holds the new adapter.
+
+The CUDA tables of `papers/why-neurons-rest` are still to compare. #15636 stays open for them.
 
 ## Limits
 

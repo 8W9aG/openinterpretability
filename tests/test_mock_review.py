@@ -23,7 +23,7 @@ from openinterpretability.core.schemas import (
     ReviewPolicy,
     ScanEvidence,
 )
-from openinterpretability.mock_review import (
+from openinterpretability.sessions.mock_review import (
     MAX_MOCK_REVIEW_ROUNDS,
     MOCK_REVIEWER_MODEL,
     MOCK_REVIEWER_ROLE,
@@ -147,7 +147,7 @@ def test_load_draft_submission_reads_files_from_disk(tmp_path):
 def test_an_answer_path_that_the_reviewer_hook_denies_gives_a_warning(
     tmp_path, monkeypatch, capsys
 ):
-    from openinterpretability.cli_review_checks import warn_unwritable_answer
+    from openinterpretability.cli.auditing.cli_review_checks import warn_unwritable_answer
 
     root, scratch = tmp_path / "repo", tmp_path / "sp"
     root.mkdir()

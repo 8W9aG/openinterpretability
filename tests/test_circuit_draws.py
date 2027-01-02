@@ -18,8 +18,8 @@ from openinterpretability.circuit_draws import targets as ct
 from openinterpretability.circuit_draws import write
 from openinterpretability.cli import cli
 from openinterpretability.core.records import circuit_records as cr
-from openinterpretability.experiment_loop import Finished
-from openinterpretability.explanation_targets import Target, TargetedDraws
+from openinterpretability.loops.experiment_loop import Finished
+from openinterpretability.planning.explanation_targets import Target, TargetedDraws
 from tests.test_explanation_targets import B, registry  # noqa: F401 (a fixture)
 
 SLUG = "toy--m/circuits/C4"

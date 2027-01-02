@@ -361,7 +361,6 @@ def main(out: Path, corpus: Path, steps: int) -> None:  # long-function: one run
         steps: The corrector's most optimiser steps.
     """
     from openinterpretability.cli import _load_runner
-    from openinterpretability.evidence import read_corpus
     from openinterpretability.fix.arms import Gentle, train
     from openinterpretability.fix.family import FAMILY, MODEL, read_family
     from openinterpretability.fix.gated import (
@@ -376,6 +375,7 @@ def main(out: Path, corpus: Path, steps: int) -> None:  # long-function: one run
     from openinterpretability.fix.plan import LAMBDA
     from openinterpretability.fix.wordings import item, pair, read_wordings, train_windows, unseen
     from openinterpretability.patches.graph import Graph
+    from openinterpretability.scans.evidence import read_corpus
 
     torch.manual_seed(mgf.SEED)
     runner = _load_runner(MODEL, "cpu", "float32", attn_implementation="eager")

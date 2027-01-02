@@ -10,10 +10,10 @@ from pathlib import Path
 import pytest
 from click.testing import CliRunner
 
-from openinterpretability import codex_sessions as codex
-from openinterpretability.claude_sessions import SESSION_RULES, follow
 from openinterpretability.cli import cli
 from openinterpretability.core.isolation import REVIEWER_AGENTS
+from openinterpretability.sessions import codex_sessions as codex
+from openinterpretability.sessions.claude_sessions import SESSION_RULES, follow
 from tests.conftest import unstamped
 
 ROOT = Path(__file__).resolve().parents[1]

@@ -5,11 +5,12 @@ import json
 import pytest
 from click.testing import CliRunner
 
-from openinterpretability import circuit_ids, hubs
+from openinterpretability import circuit_ids
 from openinterpretability import cli as cli_module
 from openinterpretability.builder.archive.wiki import archive_record
 from openinterpretability.cli import cli
 from openinterpretability.core.records import circuit_records as cr
+from openinterpretability.crossmodel import hubs
 from openinterpretability.harness.hooks import NeuronHookRunner
 from tests.conftest import FakeTokenizer
 from tests.test_circuits import at, wiring

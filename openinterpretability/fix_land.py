@@ -1,11 +1,11 @@
 """``fix record --land``: land a fix record and its patch as their own PR (#13500).
 
-It works as ``explain --record`` does (:mod:`openinterpretability.explain_land`). In the
-loop's worktree, at a fresh ``origin/main``, :func:`write_fix` seals the plan's chosen patch
+It works as ``explain --record`` does (:mod:`openinterpretability.explain.running.explain_land`). In
+the loop's worktree, at a fresh ``origin/main``, :func:`write_fix` seals the plan's chosen patch
 and writes the draft fix record. Both go on their own branch. ``open-interpretability
 check`` passes. ``evidence push`` puts the patch's tensors on ``evidence/<branch>``, and the
 deploy uploads them to the evidence dataset after the merge (#13495). Then a ready PR is
-opened, and :func:`~openinterpretability.experiment_loop.land` hands it to the merge rules.
+opened, and :func:`~openinterpretability.loops.experiment_loop.land` hands it to the merge rules.
 """
 
 from __future__ import annotations
@@ -129,8 +129,9 @@ def land_fix(plan_dir: Path, family: Path, model_name: str) -> tuple[str, bool]:
     Returns:
         Pair of ``(pr_url, merged)``.
     """
-    from openinterpretability.cli_loop import loop_worktree
-    from openinterpretability.experiment_loop import (
+    from openinterpretability.cli.runs.cli_loop import loop_worktree
+    from openinterpretability.fix.record import write_fix
+    from openinterpretability.loops.experiment_loop import (
         land,
         openinterpretability,
         pr_url,
@@ -138,7 +139,6 @@ def land_fix(plan_dir: Path, family: Path, model_name: str) -> tuple[str, bool]:
         say,
         sh,
     )
-    from openinterpretability.fix.record import write_fix
     from openinterpretability.patches.store import patches_dir
 
     repo, worktree = loop_worktree()

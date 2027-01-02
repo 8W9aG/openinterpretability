@@ -13,7 +13,7 @@ from openinterpretability.builder.pages.fix_pages import FixView
 from openinterpretability.builder.pages.model_facts import ModelFacts
 from openinterpretability.capability.definitions import LAMBADA
 from openinterpretability.core.records.capability_records import Scores
-from openinterpretability.planner import configured_models
+from openinterpretability.planning.planner import configured_models
 from tests.test_builder_fix_pages import MODEL, PATCH, _record
 from tests.test_capability import PIN, WHEN, score
 

@@ -1,11 +1,12 @@
 name: Evidence branch cleanup
 
-# A pull request's evidence blobs ride on evidence/<branch> until the deploy on main uploads
-# them to the dataset after the merge (openinterpretability/evidence_branch.py, issue #3254). This
-# deletes the branch once its PR is closed: at once if the PR did not merge, and only when
-# every blob is on the dataset if it did. Auto-merge closes PRs with the workflow token,
-# and events that token causes start no workflows. So a schedule also deletes every
-# evidence branch whose PR is closed, or that has no PR.
+# A pull request's evidence blobs ride on evidence/<branch> until the deploy on main
+# uploads them to the dataset after the merge
+# (openinterpretability/scans/evidence_branch.py, issue #3254). This deletes the branch
+# once its PR is closed: at once if the PR did not merge, and only when every blob is on
+# the dataset if it did. Auto-merge closes PRs with the workflow token, and events that
+# token causes start no workflows. So a schedule also deletes every evidence branch whose
+# PR is closed, or that has no PR.
 
 on:
   pull_request:

@@ -1,10 +1,10 @@
-"""Sister draws in the planner (openinterpretability/planner_sisters.py)."""
+"""Sister draws in the planner (openinterpretability/planning/planner_sisters.py)."""
 
 from datetime import UTC, datetime
 
 from openinterpretability.builder.archive.wiki import write_experiment_page
 from openinterpretability.core.schemas import NeuronIdentifier
-from openinterpretability.planner import plan_next
+from openinterpretability.planning.planner import plan_next
 from tests.test_sisters import _sister_registry
 
 NOW = datetime(2026, 10, 20, 12, tzinfo=UTC)

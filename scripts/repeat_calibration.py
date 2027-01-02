@@ -1,6 +1,6 @@
 """Calibrate the repeat check's threshold (issue #8912).
 
-``openinterpretability/repeat_check.py`` refuses a hypothesis whose explanation is too
+``openinterpretability/loops/repeat_check.py`` refuses a hypothesis whose explanation is too
 close to an explanation that a review already REJECTED on the same unit. This script
 measures the cosines that set the threshold, from the registry's records:
 
@@ -27,7 +27,7 @@ import torch
 from openinterpretability.core.paths import experiments_dir
 from openinterpretability.core.schemas import AuditRecord
 from openinterpretability.harness.explanation_scores import DEFAULT_EMBEDDING_MODEL, embed
-from openinterpretability.repeat_check import REPEAT_THRESHOLD
+from openinterpretability.loops.repeat_check import REPEAT_THRESHOLD
 
 PAIRS = 200_000  # random pairs of explanations from different units
 SEED = 0

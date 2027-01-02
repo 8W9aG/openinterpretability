@@ -7,9 +7,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from openinterpretability import names
-from openinterpretability.names import person_matches as real_person_matches
-from openinterpretability.names import pos_matches as real_pos_matches
+from openinterpretability.corpora import names
+from openinterpretability.corpora.names import person_matches as real_person_matches
+from openinterpretability.corpora.names import pos_matches as real_pos_matches
 
 
 def _wheel_bytes() -> bytes:

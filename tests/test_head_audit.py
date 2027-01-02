@@ -22,8 +22,8 @@ from openinterpretability.core.schemas import AuditRecord, HeadIdentifier, ScanE
 from openinterpretability.harness.heads import pattern_scores, scan_head
 from openinterpretability.harness.hooks import NeuronHookRunner, activation_histogram
 from openinterpretability.harness.units import HeadUnit, head_strength, submission_unit
-from openinterpretability.planner import plan_next
-from openinterpretability.reproduce import reproduce_record
+from openinterpretability.planning.planner import plan_next
+from openinterpretability.reproduction.reproduce import reproduce_record
 from tests.conftest import FakeTokenizer
 from tests.site_pages import unit_pages
 from tests.test_agents import SMALL
@@ -225,7 +225,7 @@ def test_head_pages_parquet_and_follow_ups(runner, scan, tmp_path, monkeypatch):
     assert "Heads studied" in (tmp_path / "dist" / "index.html").read_text()
 
     # The toy head is default-on, and the planner offers no new audit of such a unit.
-    monkeypatch.setattr("openinterpretability.planner._default_on", lambda record: False)
+    monkeypatch.setattr("openinterpretability.planning.planner._default_on", lambda record: False)
     plan = plan_next(wiki, epsilon=0.0, seed=0)
     kinds = {c.kind for c in plan.candidates}
     assert "opposite_pole" not in kinds
@@ -247,7 +247,7 @@ def test_cli_samples_a_random_head_with_eager_attention(runner, tmp_path, monkey
 
     monkeypatch.setattr("openinterpretability.cli._load_runner", load)
     # A randomly initialised head writes far from its mean on most tokens: default-on.
-    monkeypatch.setattr("openinterpretability.evidence.check_default_on", lambda *a: None)
+    monkeypatch.setattr("openinterpretability.scans.evidence.check_default_on", lambda *a: None)
     monkeypatch.chdir(tmp_path)
     (tmp_path / "corpus.txt").write_text("\n".join(TEXTS))
     args = ["audit", "--model", "tiny-gpt2", "--unit", "head", "--random", "--seed", "3",

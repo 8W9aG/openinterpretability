@@ -9,7 +9,7 @@ import huggingface_hub
 import pytest
 import transformers
 
-from openinterpretability.corpus_layouts import chat_formatter
+from openinterpretability.corpora.corpus_layouts import chat_formatter
 
 
 class _Tokenizer:

@@ -3,12 +3,13 @@
 import click
 import pytest
 
-from openinterpretability import cli, cli_submission  # noqa: F401 (cli first: import order)
+from openinterpretability import cli  # noqa: F401 (cli first: import order)
 from openinterpretability.agents.proposer import (
     CounterfactualDraft,
     HypothesisDraft,
     ProposerAgent,
 )
+from openinterpretability.cli.auditing import cli_submission  # noqa: F401 (cli first: import order)
 from openinterpretability.core.analysis.steering import OUTPUT_EFFECT_KINDS, require_output_effect
 from openinterpretability.core.identifiers import (
     FeatureIdentifier,

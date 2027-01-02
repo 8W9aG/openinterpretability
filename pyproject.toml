@@ -229,6 +229,7 @@ package_tests = [
   "tests/test_single_source.py",
   "tests/test_errata_readers.py",
   "tests/test_check_folder_size.py",
+  "tests/test_check_import_cycles.py",
   "tests/test_project_config.py",
 ]
 # Script-wide invariant tests that scan scripts/ without importing every script.
@@ -358,6 +359,7 @@ subprocess_tests = [
   "tests/test_check_line_limit.py",
   "tests/test_check_body_comments.py",
   "tests/test_check_folder_size.py",
+  "tests/test_check_import_cycles.py",
 ]
 "scripts/*.sh" = [
   "tests/test_install_harnesses.py",
@@ -378,7 +380,7 @@ subprocess_tests = [
 [tool.openinterpretability]
 # Models `open-interpretability next` explores: most draws go to the smallest model whose share is
 # below `coverage_target` verified (default 80%), the rest to the others (`others_share`, default 0.2;
-# openinterpretability/planner_models.py). Keep in
+# openinterpretability/planning/planner_models.py). Keep in
 # sync with ALLOWED_MODELS in .github/workflows/ci.yml (tests/test_planner.py checks), so
 # CI can reproduce every record the planner asks for. A new model follows
 # docs/adding-a-model.md first, with `open-interpretability model-check`.
@@ -396,7 +398,7 @@ models = [
 ]
 # LINT.ThenChange(.github/workflows/ci.yml)
 # Models that may be audited but that CI can't run: every record must be signed, and
-# reproduction trusts the signature (openinterpretability.planner.signed_models). Not explored.
+# reproduction trusts the signature (openinterpretability.planning.planner.signed_models). Not explored.
 signed_models = ["meta-llama/Llama-3.1-8B-Instruct"]
 
 [tool.openinterpretability.window_tokens]
@@ -553,11 +555,11 @@ only_mutate = [
     "openinterpretability/builder/registry/standing_types.py",
     "openinterpretability/agents/reviewer.py",
     "openinterpretability/agents/review_decision.py",
-    "openinterpretability/planner.py",
+    "openinterpretability/planning/planner.py",
     "openinterpretability/builder/registry/significance.py",
     "openinterpretability/core/errata.py",
-    "openinterpretability/planner_states.py",
-    "openinterpretability/planner_models.py",
+    "openinterpretability/planning/planner_states.py",
+    "openinterpretability/planning/planner_models.py",
     "openinterpretability/agents/review_measurements.py",
 ]
 # The repository data that the selected tests read.

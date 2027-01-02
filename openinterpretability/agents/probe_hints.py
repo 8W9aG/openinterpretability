@@ -1,9 +1,9 @@
 """What the reviewer is told about a scan's label sets, and the proposer's part-of-speech flag.
 
 A scan labels its corpus by language, by syntax (code) and by part of speech
-(``openinterpretability.names.pos_matches``, issue #3223). Each label set that a submission's scan
-has adds one hint to the reviewer's probe prompt. The part-of-speech set also tags each
-probe's words in the token check, and flags poles that it alone explains (issue #3631).
+(``openinterpretability.corpora.names.pos_matches``, issue #3223). Each label set that a
+submission's scan has adds one hint to the reviewer's probe prompt. The part-of-speech set also tags
+each probe's words in the token check, and flags poles that it alone explains (issue #3631).
 """
 
 from __future__ import annotations
@@ -121,7 +121,7 @@ def pos_line(text: str) -> str:
         >>> pos_line("")
         '   parts of speech: none'
     """
-    from openinterpretability.names import pos_matches
+    from openinterpretability.corpora.names import pos_matches
 
     tags = " ".join(f"{text[a:b]}/{tag}" for a, b, tag in pos_matches(text))
     return f"   parts of speech: {tags or 'none'}"

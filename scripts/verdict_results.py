@@ -148,6 +148,30 @@ def pilot_rows(outcomes: list[dict], world: dict) -> list[dict]:
     ]
 
 
+def joint_rows(outcomes: list[dict], world: dict) -> list[dict]:
+    """The joint run's size and verified targets (#8049).
+
+    Args:
+        outcomes: ``replay_draws.py outcomes --run``'s rows.
+        world: ``replay_draws.py world --prompts``'s output.
+
+    Returns:
+        One row: prompts, targets, joint picks, experiments, verified targets and start.
+    """
+    verified = {row.get("target") or row["slug"] for row in outcomes if row["status"] == "VERIFIED"}
+    return [
+        {
+            "table": "joint_run",
+            "prompts": len(world["prompts"]),
+            "targets": len(world["targets"]),
+            "picks": sum(t["gain"] is not None for t in world["targets"]),
+            "experiments": len(outcomes),
+            "verified": len(verified),
+            "start": world["coverage"],
+        }
+    ]
+
+
 def replay_rows(name: str, result: dict) -> list[dict]:
     """One row per rule of a replay, with the median trace of the rules that kept one.
 
@@ -337,6 +361,8 @@ def main(  # long-function: one table of results per input
         if path.exists():
             rows += replay_rows(path.stem, json.loads(path.read_text(encoding="utf-8")))
     rows += pilot_rows(load("outcomes.json"), load("world.json"))
+    if (runs / "joint-outcomes.json").exists() and (runs / "joint-world.json").exists():
+        rows += joint_rows(load("joint-outcomes.json"), load("joint-world.json"))
     rows += hazard_rows(runs)
     rows += cost_rows(wiki, sessions)
     if rows_file is not None:

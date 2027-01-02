@@ -320,8 +320,8 @@ def scan(plan_file, names):
     """
     from untrained_null import window
 
-    from openinterpretability.cli_evidence import write_evidence
-    from openinterpretability.evidence import ScanRequest, Unauditable, scan_evidence
+    from openinterpretability.cli.auditing.cli_evidence import write_evidence
+    from openinterpretability.scans.evidence import ScanRequest, Unauditable, scan_evidence
 
     for unit in pending(load_plan(plan_file), names, "", ("ev.json", "outcome.json")):
         out = Path(unit["dir"])

@@ -1,0 +1,163 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 460" width="760" height="460" role="img">
+<title>Three animated panels (Pythia-70m, GPT-2, Qwen2.5-0.5B) plotting held-out LAMBADA net gain against fresh WikiText-2 net gain. Across bonus scales 0.25x to 2.0x b0, the oracle curve saturates quickly (+10, +13, +9) while the ungated curve plunges to -18, -16, and -31. Moving dots step through 24 thresholds on local-scope gates: shifted-NLL reaches +4 on Pythia-70m and +2 on GPT-2, while Qwen2.5-0.5B stays at &lt;= +1.</title>
+<style>:root{--surface:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#6b6a66;--neutral:#8a8985;--wash:#d9d8d2;--grid:#e8e7e2;--axis:#bdbcb5;--c1:#2a78d6;--c2:#eb6834;--c3:#1baf7a}@media (prefers-color-scheme: dark){:root{--surface:#1a1a19;--ink:#f0efec;--ink2:#c3c2b7;--muted:#a3a299;--neutral:#8f8e86;--wash:#3f3f3b;--grid:#2c2c2a;--axis:#55554f;--c1:#3987e5;--c2:#d95926;--c3:#199e70}}
+.bg{fill:var(--surface)}
+text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;fill:var(--ink2);font-size:12px}
+.title{fill:var(--ink);font-size:17px;font-weight:600}
+.sub{font-size:13px}
+.head{fill:var(--ink);font-size:13px;font-weight:600}
+.ink{fill:var(--ink)}
+.small{fill:var(--muted);font-size:11px}
+.grid{stroke:var(--grid);stroke-width:1}
+.axis{stroke:var(--axis);stroke-width:1}
+.dip{stroke:var(--neutral);stroke-width:1}
+.curve{fill:none;stroke:var(--ink);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.line{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.range{stroke-width:2;stroke-linecap:round}
+.ring{stroke:var(--surface);stroke-width:2}
+.open{fill:var(--surface);stroke-width:2}
+.soft{opacity:.25}
+.ridge path{vector-effect:non-scaling-stroke}
+@media (prefers-reduced-motion: reduce){*{animation:none!important}}
+.bg2{fill:var(--surface)}
+.mesh{fill:none;stroke:var(--surface);stroke-width:.7;stroke-opacity:.8}
+.contour{stroke:var(--ink);stroke-width:2;stroke-linecap:round}
+.dipfloor{stroke:var(--ink);stroke-width:1.4;stroke-opacity:.75}
+.fc1{fill:var(--c1)}.fc2{fill:var(--c2)}.fc3{fill:var(--c3)}
+.fneutral{fill:var(--neutral)}.fwash{fill:var(--wash)}
+.sc1{stroke:var(--c1)}.sc2{stroke:var(--c2)}.sc3{stroke:var(--c3)}
+.sneutral{stroke:var(--neutral)}.swash{stroke:var(--wash)}
+.dash{stroke-dasharray:6 4}.dot{stroke-dasharray:2 4}.open{fill:none;stroke-width:1.6}.thin{stroke-width:1;opacity:.55}@keyframes tau0{0%{opacity:0}0.0%{opacity:1}3.5%{opacity:0}100%{opacity:0}}.tau0{animation:tau0 8s step-end infinite;opacity:0}@keyframes tau1{0%{opacity:0}3.5%{opacity:1}7.0%{opacity:0}100%{opacity:0}}.tau1{animation:tau1 8s step-end infinite;opacity:0}@keyframes tau2{0%{opacity:0}7.0%{opacity:1}10.4%{opacity:0}100%{opacity:0}}.tau2{animation:tau2 8s step-end infinite;opacity:0}@keyframes tau3{0%{opacity:0}10.4%{opacity:1}13.9%{opacity:0}100%{opacity:0}}.tau3{animation:tau3 8s step-end infinite;opacity:0}@keyframes tau4{0%{opacity:0}13.9%{opacity:1}17.4%{opacity:0}100%{opacity:0}}.tau4{animation:tau4 8s step-end infinite;opacity:0}@keyframes tau5{0%{opacity:0}17.4%{opacity:1}20.9%{opacity:0}100%{opacity:0}}.tau5{animation:tau5 8s step-end infinite;opacity:0}@keyframes tau6{0%{opacity:0}20.9%{opacity:1}24.3%{opacity:0}100%{opacity:0}}.tau6{animation:tau6 8s step-end infinite;opacity:0}@keyframes tau7{0%{opacity:0}24.3%{opacity:1}27.8%{opacity:0}100%{opacity:0}}.tau7{animation:tau7 8s step-end infinite;opacity:0}@keyframes tau8{0%{opacity:0}27.8%{opacity:1}31.3%{opacity:0}100%{opacity:0}}.tau8{animation:tau8 8s step-end infinite;opacity:0}@keyframes tau9{0%{opacity:0}31.3%{opacity:1}34.8%{opacity:0}100%{opacity:0}}.tau9{animation:tau9 8s step-end infinite;opacity:0}@keyframes tau10{0%{opacity:0}34.8%{opacity:1}38.3%{opacity:0}100%{opacity:0}}.tau10{animation:tau10 8s step-end infinite;opacity:0}@keyframes tau11{0%{opacity:0}38.3%{opacity:1}41.7%{opacity:0}100%{opacity:0}}.tau11{animation:tau11 8s step-end infinite;opacity:0}@keyframes tau12{0%{opacity:0}41.7%{opacity:1}45.2%{opacity:0}100%{opacity:0}}.tau12{animation:tau12 8s step-end infinite;opacity:0}@keyframes tau13{0%{opacity:0}45.2%{opacity:1}48.7%{opacity:0}100%{opacity:0}}.tau13{animation:tau13 8s step-end infinite;opacity:0}@keyframes tau14{0%{opacity:0}48.7%{opacity:1}52.2%{opacity:0}100%{opacity:0}}.tau14{animation:tau14 8s step-end infinite;opacity:0}@keyframes tau15{0%{opacity:0}52.2%{opacity:1}55.7%{opacity:0}100%{opacity:0}}.tau15{animation:tau15 8s step-end infinite;opacity:0}@keyframes tau16{0%{opacity:0}55.7%{opacity:1}59.1%{opacity:0}100%{opacity:0}}.tau16{animation:tau16 8s step-end infinite;opacity:0}@keyframes tau17{0%{opacity:0}59.1%{opacity:1}62.6%{opacity:0}100%{opacity:0}}.tau17{animation:tau17 8s step-end infinite;opacity:0}@keyframes tau18{0%{opacity:0}62.6%{opacity:1}66.1%{opacity:0}100%{opacity:0}}.tau18{animation:tau18 8s step-end infinite;opacity:0}@keyframes tau19{0%{opacity:0}66.1%{opacity:1}69.6%{opacity:0}100%{opacity:0}}.tau19{animation:tau19 8s step-end infinite;opacity:0}@keyframes tau20{0%{opacity:0}69.6%{opacity:1}73.0%{opacity:0}100%{opacity:0}}.tau20{animation:tau20 8s step-end infinite;opacity:0}@keyframes tau21{0%{opacity:0}73.0%{opacity:1}76.5%{opacity:0}100%{opacity:0}}.tau21{animation:tau21 8s step-end infinite;opacity:0}@keyframes tau22{0%{opacity:0}76.5%{opacity:1}80.0%{opacity:0}100%{opacity:0}}.tau22{animation:tau22 8s step-end infinite;opacity:0}@keyframes tau23{0%{opacity:0}80.0%{opacity:1}100%{opacity:1}}.tau23{animation:tau23 8s step-end infinite;opacity:1}@keyframes n0g0{0.0%{transform:translate(165.5px,202.6px)}3.5%{transform:translate(166.4px,194.5px)}7.0%{transform:translate(166.4px,186.4px)}10.4%{transform:translate(165.5px,186.4px)}13.9%{transform:translate(162.5px,190.5px)}17.4%{transform:translate(162.5px,190.5px)}20.9%{transform:translate(163.5px,194.5px)}24.3%{transform:translate(161.6px,198.6px)}27.8%{transform:translate(159.6px,198.6px)}31.3%{transform:translate(157.7px,198.6px)}34.8%{transform:translate(157.7px,198.6px)}38.3%{transform:translate(154.7px,202.6px)}41.7%{transform:translate(153.8px,202.6px)}45.2%{transform:translate(147.9px,198.6px)}48.7%{transform:translate(141.1px,198.6px)}52.2%{transform:translate(136.2px,198.6px)}55.7%{transform:translate(134.2px,198.6px)}59.1%{transform:translate(129.4px,198.6px)}62.6%{transform:translate(122.5px,202.6px)}66.1%{transform:translate(114.7px,202.6px)}69.6%{transform:translate(103.0px,190.5px)}73.0%{transform:translate(95.2px,194.5px)}76.5%{transform:translate(79.6px,198.6px)}80.0%{transform:translate(73.8px,202.6px)}100%{transform:translate(73.8px,202.6px)}}.n0g0{animation:n0g0 8s step-end infinite;transform:translate(73.8px,202.6px)}@keyframes n0g1{0.0%{transform:translate(165.5px,202.6px)}3.5%{transform:translate(165.5px,202.6px)}7.0%{transform:translate(165.5px,198.6px)}10.4%{transform:translate(165.5px,198.6px)}13.9%{transform:translate(166.4px,198.6px)}17.4%{transform:translate(166.4px,198.6px)}20.9%{transform:translate(166.4px,190.5px)}24.3%{transform:translate(164.5px,186.4px)}27.8%{transform:translate(162.5px,190.5px)}31.3%{transform:translate(162.5px,194.5px)}34.8%{transform:translate(157.7px,198.6px)}38.3%{transform:translate(151.8px,198.6px)}41.7%{transform:translate(142.0px,198.6px)}45.2%{transform:translate(132.3px,198.6px)}48.7%{transform:translate(125.5px,198.6px)}52.2%{transform:translate(108.9px,198.6px)}55.7%{transform:translate(94.2px,194.5px)}59.1%{transform:translate(82.5px,194.5px)}62.6%{transform:translate(76.7px,198.6px)}66.1%{transform:translate(74.7px,202.6px)}69.6%{transform:translate(73.8px,202.6px)}73.0%{transform:translate(73.8px,202.6px)}76.5%{transform:translate(73.8px,202.6px)}80.0%{transform:translate(73.8px,202.6px)}100%{transform:translate(73.8px,202.6px)}}.n0g1{animation:n0g1 8s step-end infinite;transform:translate(73.8px,202.6px)}@keyframes n0g2{0.0%{transform:translate(165.5px,202.6px)}3.5%{transform:translate(165.5px,202.6px)}7.0%{transform:translate(165.5px,202.6px)}10.4%{transform:translate(165.5px,202.6px)}13.9%{transform:translate(156.7px,202.6px)}17.4%{transform:translate(144.0px,202.6px)}20.9%{transform:translate(117.7px,206.7px)}24.3%{transform:translate(97.2px,206.7px)}27.8%{transform:translate(84.5px,206.7px)}31.3%{transform:translate(76.7px,202.6px)}34.8%{transform:translate(74.7px,198.6px)}38.3%{transform:translate(73.8px,202.6px)}41.7%{transform:translate(73.8px,202.6px)}45.2%{transform:translate(73.8px,202.6px)}48.7%{transform:translate(73.8px,202.6px)}52.2%{transform:translate(73.8px,202.6px)}55.7%{transform:translate(73.8px,202.6px)}59.1%{transform:translate(73.8px,202.6px)}62.6%{transform:translate(73.8px,202.6px)}66.1%{transform:translate(73.8px,202.6px)}69.6%{transform:translate(73.8px,202.6px)}73.0%{transform:translate(73.8px,202.6px)}76.5%{transform:translate(73.8px,202.6px)}80.0%{transform:translate(73.8px,202.6px)}100%{transform:translate(73.8px,202.6px)}}.n0g2{animation:n0g2 8s step-end infinite;transform:translate(73.8px,202.6px)}@keyframes n1g0{0.0%{transform:translate(393.4px,210.7px)}3.5%{transform:translate(393.4px,210.7px)}7.0%{transform:translate(393.4px,210.7px)}10.4%{transform:translate(393.4px,210.7px)}13.9%{transform:translate(393.4px,210.7px)}17.4%{transform:translate(393.4px,210.7px)}20.9%{transform:translate(393.4px,210.7px)}24.3%{transform:translate(393.4px,210.7px)}27.8%{transform:translate(392.4px,210.7px)}31.3%{transform:translate(391.4px,206.7px)}34.8%{transform:translate(390.4px,202.6px)}38.3%{transform:translate(389.5px,194.5px)}41.7%{transform:translate(386.5px,198.6px)}45.2%{transform:translate(383.6px,202.6px)}48.7%{transform:translate(377.8px,202.6px)}52.2%{transform:translate(369.0px,206.7px)}55.7%{transform:translate(356.3px,206.7px)}59.1%{transform:translate(346.5px,202.6px)}62.6%{transform:translate(332.9px,198.6px)}66.1%{transform:translate(320.2px,202.6px)}69.6%{transform:translate(307.5px,202.6px)}73.0%{transform:translate(299.7px,202.6px)}76.5%{transform:translate(297.8px,202.6px)}80.0%{transform:translate(297.8px,202.6px)}100%{transform:translate(297.8px,202.6px)}}.n1g0{animation:n1g0 8s step-end infinite;transform:translate(297.8px,202.6px)}@keyframes n1g1{0.0%{transform:translate(393.4px,210.7px)}3.5%{transform:translate(393.4px,210.7px)}7.0%{transform:translate(393.4px,210.7px)}10.4%{transform:translate(393.4px,210.7px)}13.9%{transform:translate(393.4px,210.7px)}17.4%{transform:translate(393.4px,210.7px)}20.9%{transform:translate(393.4px,210.7px)}24.3%{transform:translate(393.4px,210.7px)}27.8%{transform:translate(392.4px,210.7px)}31.3%{transform:translate(390.4px,206.7px)}34.8%{transform:translate(390.4px,198.6px)}38.3%{transform:translate(389.5px,194.5px)}41.7%{transform:translate(383.6px,198.6px)}45.2%{transform:translate(383.6px,202.6px)}48.7%{transform:translate(375.8px,198.6px)}52.2%{transform:translate(369.0px,206.7px)}55.7%{transform:translate(357.3px,206.7px)}59.1%{transform:translate(347.5px,202.6px)}62.6%{transform:translate(334.8px,202.6px)}66.1%{transform:translate(322.1px,202.6px)}69.6%{transform:translate(310.4px,202.6px)}73.0%{transform:translate(299.7px,202.6px)}76.5%{transform:translate(297.8px,202.6px)}80.0%{transform:translate(297.8px,202.6px)}100%{transform:translate(297.8px,202.6px)}}.n1g1{animation:n1g1 8s step-end infinite;transform:translate(297.8px,202.6px)}@keyframes n1g2{0.0%{transform:translate(393.4px,210.7px)}3.5%{transform:translate(393.4px,210.7px)}7.0%{transform:translate(393.4px,210.7px)}10.4%{transform:translate(393.4px,210.7px)}13.9%{transform:translate(393.4px,210.7px)}17.4%{transform:translate(393.4px,210.7px)}20.9%{transform:translate(377.8px,210.7px)}24.3%{transform:translate(348.5px,210.7px)}27.8%{transform:translate(331.9px,206.7px)}31.3%{transform:translate(318.2px,206.7px)}34.8%{transform:translate(305.6px,218.8px)}38.3%{transform:translate(304.6px,214.7px)}41.7%{transform:translate(298.7px,206.7px)}45.2%{transform:translate(297.8px,202.6px)}48.7%{transform:translate(297.8px,202.6px)}52.2%{transform:translate(297.8px,202.6px)}55.7%{transform:translate(297.8px,202.6px)}59.1%{transform:translate(297.8px,202.6px)}62.6%{transform:translate(297.8px,202.6px)}66.1%{transform:translate(297.8px,202.6px)}69.6%{transform:translate(297.8px,202.6px)}73.0%{transform:translate(297.8px,202.6px)}76.5%{transform:translate(297.8px,202.6px)}80.0%{transform:translate(297.8px,202.6px)}100%{transform:translate(297.8px,202.6px)}}.n1g2{animation:n1g2 8s step-end infinite;transform:translate(297.8px,202.6px)}@keyframes n2g0{0.0%{transform:translate(578.3px,259.2px)}3.5%{transform:translate(577.4px,259.2px)}7.0%{transform:translate(577.4px,259.2px)}10.4%{transform:translate(578.3px,263.2px)}13.9%{transform:translate(576.4px,263.2px)}17.4%{transform:translate(574.4px,259.2px)}20.9%{transform:translate(569.6px,234.9px)}24.3%{transform:translate(560.8px,222.8px)}27.8%{transform:translate(560.8px,214.7px)}31.3%{transform:translate(555.9px,210.7px)}34.8%{transform:translate(557.9px,206.7px)}38.3%{transform:translate(553.0px,206.7px)}41.7%{transform:translate(548.1px,198.6px)}45.2%{transform:translate(543.2px,202.6px)}48.7%{transform:translate(538.3px,202.6px)}52.2%{transform:translate(527.6px,202.6px)}55.7%{transform:translate(523.7px,202.6px)}59.1%{transform:translate(524.7px,202.6px)}62.6%{transform:translate(525.7px,202.6px)}66.1%{transform:translate(523.7px,202.6px)}69.6%{transform:translate(520.8px,202.6px)}73.0%{transform:translate(521.8px,202.6px)}76.5%{transform:translate(521.8px,202.6px)}80.0%{transform:translate(521.8px,202.6px)}100%{transform:translate(521.8px,202.6px)}}.n2g0{animation:n2g0 8s step-end infinite;transform:translate(521.8px,202.6px)}@keyframes n2g1{0.0%{transform:translate(578.3px,259.2px)}3.5%{transform:translate(578.3px,259.2px)}7.0%{transform:translate(578.3px,259.2px)}10.4%{transform:translate(578.3px,259.2px)}13.9%{transform:translate(578.3px,259.2px)}17.4%{transform:translate(578.3px,259.2px)}20.9%{transform:translate(577.4px,259.2px)}24.3%{transform:translate(541.3px,214.7px)}27.8%{transform:translate(521.8px,202.6px)}31.3%{transform:translate(521.8px,202.6px)}34.8%{transform:translate(521.8px,202.6px)}38.3%{transform:translate(521.8px,202.6px)}41.7%{transform:translate(521.8px,202.6px)}45.2%{transform:translate(521.8px,202.6px)}48.7%{transform:translate(521.8px,202.6px)}52.2%{transform:translate(521.8px,202.6px)}55.7%{transform:translate(521.8px,202.6px)}59.1%{transform:translate(521.8px,202.6px)}62.6%{transform:translate(521.8px,202.6px)}66.1%{transform:translate(521.8px,202.6px)}69.6%{transform:translate(521.8px,202.6px)}73.0%{transform:translate(521.8px,202.6px)}76.5%{transform:translate(521.8px,202.6px)}80.0%{transform:translate(521.8px,202.6px)}100%{transform:translate(521.8px,202.6px)}}.n2g1{animation:n2g1 8s step-end infinite;transform:translate(521.8px,202.6px)}@keyframes n2g2{0.0%{transform:translate(578.3px,259.2px)}3.5%{transform:translate(578.3px,259.2px)}7.0%{transform:translate(578.3px,259.2px)}10.4%{transform:translate(576.4px,259.2px)}13.9%{transform:translate(570.5px,259.2px)}17.4%{transform:translate(563.7px,259.2px)}20.9%{transform:translate(563.7px,259.2px)}24.3%{transform:translate(554.9px,263.2px)}27.8%{transform:translate(550.0px,255.1px)}31.3%{transform:translate(546.1px,243.0px)}34.8%{transform:translate(535.4px,239.0px)}38.3%{transform:translate(533.5px,239.0px)}41.7%{transform:translate(530.5px,234.9px)}45.2%{transform:translate(525.7px,226.9px)}48.7%{transform:translate(525.7px,214.7px)}52.2%{transform:translate(523.7px,202.6px)}55.7%{transform:translate(521.8px,202.6px)}59.1%{transform:translate(520.8px,202.6px)}62.6%{transform:translate(521.8px,202.6px)}66.1%{transform:translate(521.8px,202.6px)}69.6%{transform:translate(521.8px,202.6px)}73.0%{transform:translate(521.8px,202.6px)}76.5%{transform:translate(521.8px,202.6px)}80.0%{transform:translate(521.8px,202.6px)}100%{transform:translate(521.8px,202.6px)}}.n2g2{animation:n2g2 8s step-end infinite;transform:translate(521.8px,202.6px)}</style>
+<rect class="bg" width="760" height="460" rx="10"/>
+<text x="20.0" y="30.0" class="title">Bonus-scale sweeps saturate the WikiText-2 oracle while plunging ungated prose negative</text>
+<text x="20.0" y="50.0" class="sub">WikiText-2 vs LAMBADA net gain: 24-threshold sweeps (τ = 0.00 to 1.00) of linear</text>
+<text x="20.0" y="68.0" class="sub">shifted cross-entropy (solid), MLP shifted cross-entropy (dashed) and MLP missed-copy</text>
+<text x="20.0" y="86.0" class="sub">(dotted) scope gates alongside oracle (squares) and ungated (thin) 0.25×–2.0× curves.</text>
+<text x="712.0" y="128.0" class="small tau0" text-anchor="end">τ = 0.00</text>
+<text x="712.0" y="128.0" class="small tau1" text-anchor="end">τ = 0.02</text>
+<text x="712.0" y="128.0" class="small tau2" text-anchor="end">τ = 0.04</text>
+<text x="712.0" y="128.0" class="small tau3" text-anchor="end">τ = 0.06</text>
+<text x="712.0" y="128.0" class="small tau4" text-anchor="end">τ = 0.08</text>
+<text x="712.0" y="128.0" class="small tau5" text-anchor="end">τ = 0.10</text>
+<text x="712.0" y="128.0" class="small tau6" text-anchor="end">τ = 0.15</text>
+<text x="712.0" y="128.0" class="small tau7" text-anchor="end">τ = 0.20</text>
+<text x="712.0" y="128.0" class="small tau8" text-anchor="end">τ = 0.25</text>
+<text x="712.0" y="128.0" class="small tau9" text-anchor="end">τ = 0.30</text>
+<text x="712.0" y="128.0" class="small tau10" text-anchor="end">τ = 0.35</text>
+<text x="712.0" y="128.0" class="small tau11" text-anchor="end">τ = 0.40</text>
+<text x="712.0" y="128.0" class="small tau12" text-anchor="end">τ = 0.45</text>
+<text x="712.0" y="128.0" class="small tau13" text-anchor="end">τ = 0.50</text>
+<text x="712.0" y="128.0" class="small tau14" text-anchor="end">τ = 0.55</text>
+<text x="712.0" y="128.0" class="small tau15" text-anchor="end">τ = 0.60</text>
+<text x="712.0" y="128.0" class="small tau16" text-anchor="end">τ = 0.65</text>
+<text x="712.0" y="128.0" class="small tau17" text-anchor="end">τ = 0.70</text>
+<text x="712.0" y="128.0" class="small tau18" text-anchor="end">τ = 0.75</text>
+<text x="712.0" y="128.0" class="small tau19" text-anchor="end">τ = 0.80</text>
+<text x="712.0" y="128.0" class="small tau20" text-anchor="end">τ = 0.85</text>
+<text x="712.0" y="128.0" class="small tau21" text-anchor="end">τ = 0.90</text>
+<text x="712.0" y="128.0" class="small tau22" text-anchor="end">τ = 0.95</text>
+<text x="712.0" y="128.0" class="small tau23" text-anchor="end">τ = 1.00</text>
+<text x="64.0" y="134.0" class="head">Pythia-70m</text>
+<path class="grid" d="M73.8 142.0L73.8 340.0"/>
+<text x="73.8" y="355.0" class="small" text-anchor="middle">0</text>
+<path class="grid" d="M132.3 142.0L132.3 340.0"/>
+<text x="132.3" y="355.0" class="small" text-anchor="middle">+60</text>
+<path class="grid" d="M190.8 142.0L190.8 340.0"/>
+<text x="190.8" y="355.0" class="small" text-anchor="middle">+120</text>
+<path class="grid" d="M249.4 142.0L249.4 340.0"/>
+<text x="249.4" y="355.0" class="small" text-anchor="middle">+180</text>
+<path class="grid" d="M64.0 323.8L264.0 323.8"/>
+<text x="56.0" y="327.8" class="small" text-anchor="end">-30</text>
+<path class="grid" d="M64.0 283.4L264.0 283.4"/>
+<text x="56.0" y="287.4" class="small" text-anchor="end">-20</text>
+<path class="grid" d="M64.0 243.0L264.0 243.0"/>
+<text x="56.0" y="247.0" class="small" text-anchor="end">-10</text>
+<path class="line" d="M64.0 202.6L264.0 202.6"/>
+<text x="56.0" y="206.6" class="small" text-anchor="end">0</text>
+<path class="grid" d="M64.0 162.2L264.0 162.2"/>
+<text x="56.0" y="166.2" class="small" text-anchor="end">+10</text>
+<text x="16.0" y="118.0" class="small">WikiText-2 net gain</text>
+<path class="line sneutral thin" d="M73.8 202.6L102.0 206.7L121.6 210.7L146.0 206.7L165.5 202.6L195.7 239.0L215.2 275.3"/>
+<path class="line sneutral thin dot" d="M104.0 194.5L126.4 190.5L150.8 178.4L173.3 166.2L206.4 162.2L231.8 162.2"/>
+<rect class="ink" x="100.8" y="191.3" width="6.4" height="6.4" rx="1.5"/>
+<rect class="ink" x="123.2" y="187.3" width="6.4" height="6.4" rx="1.5"/>
+<rect class="ink" x="147.6" y="175.2" width="6.4" height="6.4" rx="1.5"/>
+<rect class="ink" x="170.1" y="163.0" width="6.4" height="6.4" rx="1.5"/>
+<rect class="ink" x="203.2" y="159.0" width="6.4" height="6.4" rx="1.5"/>
+<rect class="ink" x="228.6" y="159.0" width="6.4" height="6.4" rx="1.5"/>
+<path class="curve" d="M165.5 202.6L166.4 194.5L166.4 186.4L165.5 186.4L162.5 190.5L162.5 190.5L163.5 194.5L161.6 198.6L159.6 198.6L157.7 198.6L157.7 198.6L154.7 202.6L153.8 202.6L147.9 198.6L141.1 198.6L136.2 198.6L134.2 198.6L129.4 198.6L122.5 202.6L114.7 202.6L103.0 190.5L95.2 194.5L79.6 198.6L73.8 202.6"/>
+<circle class="ink ring n0g0" cx="0.0" cy="0.0" r="4.0"/>
+<path class="line sneutral dash" d="M165.5 202.6L165.5 202.6L165.5 198.6L165.5 198.6L166.4 198.6L166.4 198.6L166.4 190.5L164.5 186.4L162.5 190.5L162.5 194.5L157.7 198.6L151.8 198.6L142.0 198.6L132.3 198.6L125.5 198.6L108.9 198.6L94.2 194.5L82.5 194.5L76.7 198.6L74.7 202.6L73.8 202.6L73.8 202.6L73.8 202.6L73.8 202.6"/>
+<circle class="fneutral n0g1" cx="0.0" cy="0.0" r="4.0"/>
+<path class="line sneutral dot" d="M165.5 202.6L165.5 202.6L165.5 202.6L165.5 202.6L156.7 202.6L144.0 202.6L117.7 206.7L97.2 206.7L84.5 206.7L76.7 202.6L74.7 198.6L73.8 202.6L73.8 202.6L73.8 202.6L73.8 202.6L73.8 202.6L73.8 202.6L73.8 202.6L73.8 202.6L73.8 202.6L73.8 202.6L73.8 202.6L73.8 202.6L73.8 202.6"/>
+<circle class="sneutral open n0g2" cx="0.0" cy="0.0" r="4.0"/>
+<text x="164.0" y="371.0" class="small" text-anchor="middle">LAMBADA net gain</text>
+<text x="288.0" y="134.0" class="head">GPT-2</text>
+<path class="grid" d="M297.8 142.0L297.8 340.0"/>
+<text x="297.8" y="355.0" class="small" text-anchor="middle">0</text>
+<path class="grid" d="M356.3 142.0L356.3 340.0"/>
+<text x="356.3" y="355.0" class="small" text-anchor="middle">+60</text>
+<path class="grid" d="M414.8 142.0L414.8 340.0"/>
+<text x="414.8" y="355.0" class="small" text-anchor="middle">+120</text>
+<path class="grid" d="M473.4 142.0L473.4 340.0"/>
+<text x="473.4" y="355.0" class="small" text-anchor="middle">+180</text>
+<path class="grid" d="M288.0 323.8L488.0 323.8"/>
+<path class="grid" d="M288.0 283.4L488.0 283.4"/>
+<path class="grid" d="M288.0 243.0L488.0 243.0"/>
+<path class="line" d="M288.0 202.6L488.0 202.6"/>
+<path class="grid" d="M288.0 162.2L488.0 162.2"/>
+<path class="line sneutral thin" d="M297.8 202.6L329.0 202.6L353.4 194.5L375.8 202.6L393.4 210.7L428.5 243.0L450.9 267.3"/>
+<path class="line sneutral thin dot" d="M332.9 190.5L360.2 170.3L387.5 162.2L407.0 162.2L449.0 158.2L479.2 150.1"/>
+<rect class="ink" x="329.7" y="187.3" width="6.4" height="6.4" rx="1.5"/>
+<rect class="ink" x="357.0" y="167.1" width="6.4" height="6.4" rx="1.5"/>
+<rect class="ink" x="384.3" y="159.0" width="6.4" height="6.4" rx="1.5"/>
+<rect class="ink" x="403.8" y="159.0" width="6.4" height="6.4" rx="1.5"/>
+<rect class="ink" x="445.8" y="155.0" width="6.4" height="6.4" rx="1.5"/>
+<rect class="ink" x="476.0" y="146.9" width="6.4" height="6.4" rx="1.5"/>
+<path class="curve" d="M393.4 210.7L393.4 210.7L393.4 210.7L393.4 210.7L393.4 210.7L393.4 210.7L393.4 210.7L393.4 210.7L392.4 210.7L391.4 206.7L390.4 202.6L389.5 194.5L386.5 198.6L383.6 202.6L377.8 202.6L369.0 206.7L356.3 206.7L346.5 202.6L332.9 198.6L320.2 202.6L307.5 202.6L299.7 202.6L297.8 202.6L297.8 202.6"/>
+<circle class="ink ring n1g0" cx="0.0" cy="0.0" r="4.0"/>
+<path class="line sneutral dash" d="M393.4 210.7L393.4 210.7L393.4 210.7L393.4 210.7L393.4 210.7L393.4 210.7L393.4 210.7L393.4 210.7L392.4 210.7L390.4 206.7L390.4 198.6L389.5 194.5L383.6 198.6L383.6 202.6L375.8 198.6L369.0 206.7L357.3 206.7L347.5 202.6L334.8 202.6L322.1 202.6L310.4 202.6L299.7 202.6L297.8 202.6L297.8 202.6"/>
+<circle class="fneutral n1g1" cx="0.0" cy="0.0" r="4.0"/>
+<path class="line sneutral dot" d="M393.4 210.7L393.4 210.7L393.4 210.7L393.4 210.7L393.4 210.7L393.4 210.7L377.8 210.7L348.5 210.7L331.9 206.7L318.2 206.7L305.6 218.8L304.6 214.7L298.7 206.7L297.8 202.6L297.8 202.6L297.8 202.6L297.8 202.6L297.8 202.6L297.8 202.6L297.8 202.6L297.8 202.6L297.8 202.6L297.8 202.6L297.8 202.6"/>
+<circle class="sneutral open n1g2" cx="0.0" cy="0.0" r="4.0"/>
+<text x="388.0" y="371.0" class="small" text-anchor="middle">LAMBADA net gain</text>
+<text x="512.0" y="134.0" class="head">Qwen2.5-0.5B</text>
+<path class="grid" d="M521.8 142.0L521.8 340.0"/>
+<text x="521.8" y="355.0" class="small" text-anchor="middle">0</text>
+<path class="grid" d="M580.3 142.0L580.3 340.0"/>
+<text x="580.3" y="355.0" class="small" text-anchor="middle">+60</text>
+<path class="grid" d="M638.8 142.0L638.8 340.0"/>
+<text x="638.8" y="355.0" class="small" text-anchor="middle">+120</text>
+<path class="grid" d="M697.4 142.0L697.4 340.0"/>
+<text x="697.4" y="355.0" class="small" text-anchor="middle">+180</text>
+<path class="grid" d="M512.0 323.8L712.0 323.8"/>
+<path class="grid" d="M512.0 283.4L712.0 283.4"/>
+<path class="grid" d="M512.0 243.0L712.0 243.0"/>
+<path class="line" d="M512.0 202.6L712.0 202.6"/>
+<path class="grid" d="M512.0 162.2L712.0 162.2"/>
+<path class="line sneutral thin" d="M521.8 202.6L557.9 218.8L565.7 234.9L567.6 243.0L578.3 259.2L589.1 295.6L594.0 327.9"/>
+<path class="line sneutral thin dot" d="M561.8 194.5L585.2 190.5L602.7 186.4L622.2 182.4L664.2 170.3L693.5 166.2"/>
+<rect class="ink" x="558.6" y="191.3" width="6.4" height="6.4" rx="1.5"/>
+<rect class="ink" x="582.0" y="187.3" width="6.4" height="6.4" rx="1.5"/>
+<rect class="ink" x="599.5" y="183.2" width="6.4" height="6.4" rx="1.5"/>
+<rect class="ink" x="619.0" y="179.2" width="6.4" height="6.4" rx="1.5"/>
+<rect class="ink" x="661.0" y="167.1" width="6.4" height="6.4" rx="1.5"/>
+<rect class="ink" x="690.3" y="163.0" width="6.4" height="6.4" rx="1.5"/>
+<path class="curve" d="M578.3 259.2L577.4 259.2L577.4 259.2L578.3 263.2L576.4 263.2L574.4 259.2L569.6 234.9L560.8 222.8L560.8 214.7L555.9 210.7L557.9 206.7L553.0 206.7L548.1 198.6L543.2 202.6L538.3 202.6L527.6 202.6L523.7 202.6L524.7 202.6L525.7 202.6L523.7 202.6L520.8 202.6L521.8 202.6L521.8 202.6L521.8 202.6"/>
+<circle class="ink ring n2g0" cx="0.0" cy="0.0" r="4.0"/>
+<path class="line sneutral dash" d="M578.3 259.2L578.3 259.2L578.3 259.2L578.3 259.2L578.3 259.2L578.3 259.2L577.4 259.2L541.3 214.7L521.8 202.6L521.8 202.6L521.8 202.6L521.8 202.6L521.8 202.6L521.8 202.6L521.8 202.6L521.8 202.6L521.8 202.6L521.8 202.6L521.8 202.6L521.8 202.6L521.8 202.6L521.8 202.6L521.8 202.6L521.8 202.6"/>
+<circle class="fneutral n2g1" cx="0.0" cy="0.0" r="4.0"/>
+<path class="line sneutral dot" d="M578.3 259.2L578.3 259.2L578.3 259.2L576.4 259.2L570.5 259.2L563.7 259.2L563.7 259.2L554.9 263.2L550.0 255.1L546.1 243.0L535.4 239.0L533.5 239.0L530.5 234.9L525.7 226.9L525.7 214.7L523.7 202.6L521.8 202.6L520.8 202.6L521.8 202.6L521.8 202.6L521.8 202.6L521.8 202.6L521.8 202.6L521.8 202.6"/>
+<circle class="sneutral open n2g2" cx="0.0" cy="0.0" r="4.0"/>
+<text x="612.0" y="371.0" class="small" text-anchor="middle">LAMBADA net gain</text>
+<path class="curve" d="M44.0 390.0L68.0 390.0"/>
+<text x="74.0" y="394.0" class="small">Lin. NLL scope</text>
+<path class="line sneutral dash" d="M184.0 390.0L208.0 390.0"/>
+<text x="214.0" y="394.0" class="small">MLP NLL scope</text>
+<path class="line sneutral dot" d="M326.0 390.0L350.0 390.0"/>
+<text x="356.0" y="394.0" class="small">MLP miss scope</text>
+<path class="line sneutral thin" d="M472.0 390.0L496.0 390.0"/>
+<text x="502.0" y="394.0" class="small">Ungated 0.25–2×</text>
+<rect class="ink" x="616.0" y="386.8" width="6.4" height="6.4" rx="1.5"/>
+<text x="628.0" y="394.0" class="small">Oracle 0.25–2×</text>
+</svg>

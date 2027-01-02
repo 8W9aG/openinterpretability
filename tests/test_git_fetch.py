@@ -5,8 +5,8 @@ from types import SimpleNamespace
 import click
 import pytest
 
-from openinterpretability import git_fetch
-from openinterpretability.git_fetch import TRIES, fetch_main
+from openinterpretability.loops import git_fetch
+from openinterpretability.loops.git_fetch import TRIES, fetch_main
 
 LOCK = (
     "error: cannot lock ref 'refs/remotes/origin/main': is at d4f1e3d but expected b4ffcd6\n"
@@ -66,7 +66,8 @@ def test_the_default_runner_and_wait_are_looked_up_at_the_call(monkeypatch):
 
 
 def test_the_loop_and_its_worktree_raise_with_gits_error(monkeypatch, tmp_path):
-    from openinterpretability import cli_loop, experiment_loop
+    from openinterpretability.cli.runs import cli_loop
+    from openinterpretability.loops import experiment_loop
 
     monkeypatch.setattr(git_fetch, "fetch_main", lambda: "fatal: no remote\nmiddle\nlast line")
     monkeypatch.setattr(experiment_loop, "sh", lambda *a, **kw: pytest.fail(f"ran sh({a!r})"))

@@ -2,7 +2,11 @@
 
 import subprocess
 
-from openinterpretability.experiment_loop_helpers import STOP_MARKER, loop_stop_marker, stop_asked
+from openinterpretability.loops.experiment_loop_helpers import (
+    STOP_MARKER,
+    loop_stop_marker,
+    stop_asked,
+)
 
 
 def test_a_worktree_has_its_marker_in_its_git_folder(tmp_path):

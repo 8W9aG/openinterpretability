@@ -13,7 +13,6 @@ import torch
 from click.testing import CliRunner
 from pydantic import ValidationError
 
-from openinterpretability import capability_checks, cli_capability
 from openinterpretability.capability import needed, run
 from openinterpretability.capability.definitions import (
     ARC_EASY,
@@ -22,7 +21,9 @@ from openinterpretability.capability.definitions import (
     LAMBADA,
     Question,
 )
-from openinterpretability.capability_checks import check_capability, pin_problem
+from openinterpretability.checking import capability_checks
+from openinterpretability.checking.capability_checks import check_capability, pin_problem
+from openinterpretability.cli.runs import cli_capability
 from openinterpretability.core.records.capability_records import (
     BASE,
     Scores,
@@ -478,7 +479,7 @@ def test_the_check_compares_the_pin_with_the_definition():
 
 
 def test_check_registry_checks_the_scores(tmp_path, monkeypatch):
-    from openinterpretability.checks import check_registry
+    from openinterpretability.checking.checks import check_registry
 
     monkeypatch.setattr(capability_checks, "configured_models", lambda: [MODEL])
     wiki = tmp_path / "wiki"
@@ -561,7 +562,7 @@ def test_run_refuses_a_draft_and_an_unknown_patch(cli_run, tmp_path):
 
 
 def test_missing_prints_a_command_for_each_missing_score(cli_run, monkeypatch, only_lambada):
-    from openinterpretability import planner
+    from openinterpretability.planning import planner
 
     monkeypatch.setattr(planner, "configured_models", lambda: [MODEL, "org/m"])
     write(cli_run.wiki, score())

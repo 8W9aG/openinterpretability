@@ -7,10 +7,10 @@ from types import SimpleNamespace
 
 import torch
 
-from openinterpretability import evidence_lenses
 from openinterpretability.harness import input_attribution as ia
 from openinterpretability.harness import jlens
 from openinterpretability.harness.hooks import NeuronHookRunner
+from openinterpretability.scans import evidence_lenses
 from tests.conftest import N_LAYERS, FakeTokenizer
 from tests.test_input_attribution import TEXT, example, peak_pole
 

@@ -1,0 +1,34 @@
+{
+  "0-0": {
+    "direct": 16,
+    "transfer": 7,
+    "wrong": 0,
+    "other": 0,
+    "outside": 2,
+    "kl": 0.13731983304023743
+  },
+  "0-1": {
+    "direct": 16,
+    "transfer": 5,
+    "wrong": 0,
+    "other": 0,
+    "outside": 0,
+    "kl": 0.0
+  },
+  "1-0": {
+    "direct": 16,
+    "transfer": 3,
+    "wrong": 0,
+    "other": 0,
+    "outside": 0,
+    "kl": 0.0
+  },
+  "1-1": {
+    "direct": 16,
+    "transfer": 1,
+    "wrong": 0,
+    "other": 0,
+    "outside": 0,
+    "kl": 0.0
+  }
+}

@@ -401,7 +401,7 @@ def _any_review_policy(monkeypatch):
 
     ``tests/test_reproduce.py`` turns the check back on to test it.
     """
-    monkeypatch.setattr("openinterpretability.reproduce_policy.REVIEW_POLICY", None)
+    monkeypatch.setattr("openinterpretability.reproduction.reproduce_policy.REVIEW_POLICY", None)
 
 
 @pytest.fixture(autouse=True)
@@ -411,7 +411,7 @@ def _no_head_wait(monkeypatch):
     Without this, each test that lands a PR waits a minute. The tests of ``mark_ready``
     set their own wait.
     """
-    monkeypatch.setattr("openinterpretability.experiment_loop_helpers.HEAD_WAIT_SECONDS", 0)
+    monkeypatch.setattr("openinterpretability.loops.experiment_loop_helpers.HEAD_WAIT_SECONDS", 0)
 
 
 @pytest.fixture(autouse=True)
@@ -426,7 +426,7 @@ def _no_rate_limit_wait(monkeypatch):
 @pytest.fixture(autouse=True)
 def _no_fetch_pause(monkeypatch):
     """A failed fetch of the evidence branches is tried again with no pause (#14767)."""
-    monkeypatch.setattr("openinterpretability.evidence_branch.FETCH_PAUSE", 0.0)
+    monkeypatch.setattr("openinterpretability.scans.evidence_branch.FETCH_PAUSE", 0.0)
 
 
 @pytest.fixture(autouse=True)
@@ -439,8 +439,8 @@ def _no_unit_rest(monkeypatch):
     """
     rested: list[tuple[str, BaseException]] = []
     rest = lambda key, exc: rested.append((key, exc))  # noqa: E731
-    monkeypatch.setattr("openinterpretability.experiment_loop_helpers.rest_unit", rest)
-    monkeypatch.setattr("openinterpretability.experiment_loop.rest_unit", rest)
+    monkeypatch.setattr("openinterpretability.loops.experiment_loop_helpers.rest_unit", rest)
+    monkeypatch.setattr("openinterpretability.loops.experiment_loop.rest_unit", rest)
     return rested
 
 
@@ -469,15 +469,15 @@ def _not_quiet(monkeypatch):
 @pytest.fixture(autouse=True)
 def no_name_model(monkeypatch):
     """Scans in tests find no names: the real model is a 460 MB download."""
-    monkeypatch.setattr("openinterpretability.names.person_matches", lambda text: ())
-    monkeypatch.setattr("openinterpretability.names.pos_matches", lambda text: ())
+    monkeypatch.setattr("openinterpretability.corpora.names.person_matches", lambda text: ())
+    monkeypatch.setattr("openinterpretability.corpora.names.pos_matches", lambda text: ())
 
 
 @pytest.fixture(autouse=True)
 def no_toxicity_models(monkeypatch):
     """Scans in tests find no toxic text: the real models are 500 MB downloads."""
-    monkeypatch.setattr("openinterpretability.toxicity.toxicity_matches", lambda text: ())
-    monkeypatch.setattr("openinterpretability.toxicity.hate_matches", lambda text: ())
+    monkeypatch.setattr("openinterpretability.corpora.toxicity.toxicity_matches", lambda text: ())
+    monkeypatch.setattr("openinterpretability.corpora.toxicity.hate_matches", lambda text: ())
 
 
 @pytest.fixture(autouse=True)
@@ -670,7 +670,7 @@ def _no_costs_ledger(monkeypatch):
 @pytest.fixture(autouse=True)
 def _no_wordnet(monkeypatch):
     """Keep WordNet out of agent prompts, so tests never download it (tests opt back in)."""
-    from openinterpretability import wordnet
+    from openinterpretability.corpora import wordnet
 
     monkeypatch.setattr(wordnet, "lexicon", lambda: None)
 
@@ -705,7 +705,7 @@ def _letter_embedder(tmp_path_factory, monkeypatch):
     """Near misses embed a text as its letter counts: the real encoder is a download (#9208)."""
     import torch
 
-    from openinterpretability import near_misses
+    from openinterpretability.scans import near_misses
 
     def embed(model_name, texts):
         counts = [[float(t.lower().count(chr(97 + i))) for i in range(26)] for t in texts]
@@ -755,6 +755,6 @@ def _no_real_dotenv(monkeypatch):
     A test run from a checkout with real keys would find them, and pass or fail by
     machine. A test that needs ``.env`` points ``providers.dotenv_paths`` at its own file.
     """
-    from openinterpretability import providers
+    from openinterpretability.sessions import providers
 
     monkeypatch.setattr(providers, "dotenv_paths", lambda: [])

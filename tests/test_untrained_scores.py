@@ -122,8 +122,8 @@ def _rows_file(tmp_path):
 
 
 def test_emit_scans_each_unit_on_its_arm_and_skips_written_tasks(tmp_path, monkeypatch):
-    import openinterpretability.cli_score_helpers as helpers
-    import openinterpretability.evidence as evidence
+    import openinterpretability.cli.auditing.cli_score_helpers as helpers
+    import openinterpretability.scans.evidence as evidence
 
     rows, work = _rows_file(tmp_path), tmp_path / "work"
     (work / "u00").mkdir(parents=True)
@@ -156,7 +156,7 @@ def test_emit_scans_each_unit_on_its_arm_and_skips_written_tasks(tmp_path, monke
 
 def test_collect_scores_each_unit_on_its_arm_and_writes_rows_and_summary(tmp_path, monkeypatch):
     import openinterpretability.cli as oi_cli
-    import openinterpretability.cli_score as cli_score
+    import openinterpretability.cli.auditing.cli_score as cli_score
 
     rows, work, out = _rows_file(tmp_path), tmp_path / "work", tmp_path / "out" / "s"
     out.parent.mkdir()

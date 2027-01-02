@@ -5,7 +5,7 @@ from types import SimpleNamespace
 import pytest
 
 import openinterpretability.cli  # noqa: F401  (cli_evidence imports it first)
-import openinterpretability.cli_score_helpers as helpers
+import openinterpretability.cli.auditing.cli_score_helpers as helpers
 from openinterpretability.core.analysis.explanation import ExplanationScores, ScoredWindow
 from openinterpretability.harness.explanation_scores import Window, remeasure, sample_heldout
 from openinterpretability.harness.rule_baseline import _best_cut
@@ -30,7 +30,7 @@ def test_draw_task_passes_each_part_of_the_draw_on(monkeypatch, capsys):
         inactive_sampling="uniform",
     )  # fmt: skip
     monkeypatch.setattr(
-        "openinterpretability.cli_evidence.read_corpus", lambda c: ([], "c", "s", 0)
+        "openinterpretability.cli.auditing.cli_evidence.read_corpus", lambda c: ([], "c", "s", 0)
     )
     monkeypatch.setattr(helpers, "_threshold", lambda s: 1.0)
     monkeypatch.setattr(helpers, "_with_first_token_floor", lambda r, s: s)
@@ -109,7 +109,7 @@ def test_summary_line_gives_each_split(monkeypatch):
 
 
 def test_summary_lists_the_rules_and_the_controls_gap(monkeypatch):
-    monkeypatch.setattr("openinterpretability.score_controls.gap_summary", lambda s: "GAP")
+    monkeypatch.setattr("openinterpretability.scans.score_controls.gap_summary", lambda s: "GAP")
     scores = SimpleNamespace(
         detection=None, fuzzing=None, embedding_auroc=None, active_windows=1,
         candidate_windows=2, rule_baseline={"b": 0.25, "a": 0.5}, scrubbing=None, controls=[1],

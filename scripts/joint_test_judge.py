@@ -174,7 +174,7 @@ def _call_judge(
     Returns:
         ``out_path`` after writing the validated answer JSON.
     """
-    from openinterpretability.ask_direct import ONLY_JSON, valid
+    from openinterpretability.sessions.ask_direct import ONLY_JSON, valid
 
     messages = [{"role": "user", "content": f"{prompt}\n\n{ONLY_JSON}"}]
     ans, _ = valid(provider, system, messages, check, send=send, effort="none")
@@ -245,7 +245,7 @@ def _unit_judge_jobs(unit: dict[str, Any], unit_dir: Path) -> list[tuple[str, st
         List of ``(system, prompt, validator, out_path)`` tuples for unanswered tasks.
     """
     from openinterpretability.agents.steering_judge import EffectAnswer, SteeringJudge
-    from openinterpretability.steering_effect import SteeringEffectTask, judge_texts
+    from openinterpretability.scans.steering_effect import SteeringEffectTask, judge_texts
 
     # Skip any task with an existing answer file so interrupted runs resume cleanly.
     exp = unit["explanation"]
@@ -302,8 +302,8 @@ def run_judges(
     Returns:
         Tuple ``(completed_count, failed_count)``.
     """
-    from openinterpretability import providers
-    from openinterpretability.ask_direct import DirectError
+    from openinterpretability.sessions import providers
+    from openinterpretability.sessions.ask_direct import DirectError
 
     # Log API errors per task so one failed call never aborts the rest of the batch.
     provider = providers.load(provider_name)

@@ -10,7 +10,7 @@ from click.testing import CliRunner
 
 from openinterpretability import explain as ex
 from openinterpretability.capability.definitions import LAMBADA, Question
-from openinterpretability.explain_groups import HEAD
+from openinterpretability.explain.explain_groups import HEAD
 from openinterpretability.fix.benchmark import cli_proxies
 from openinterpretability.fix.benchmark import proxies as px
 

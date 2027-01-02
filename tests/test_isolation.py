@@ -9,7 +9,7 @@ import pytest
 from click.testing import CliRunner
 
 from openinterpretability.cli import cli
-from openinterpretability.cli_review import refuse_unisolated
+from openinterpretability.cli.auditing.cli_review import refuse_unisolated
 from openinterpretability.core import costs
 from openinterpretability.core.isolation import forbidden
 from openinterpretability.core.records.transcripts import forbidden_reads

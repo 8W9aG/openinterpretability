@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 import torch
 
-from openinterpretability import signing
+from openinterpretability.checking import signing
 from openinterpretability.patches import schema, session, tensors
 from openinterpretability.patches.schema import Op, Patch, PatchError
 from openinterpretability.patches.store import PatchStore, model_slug, patches_dir

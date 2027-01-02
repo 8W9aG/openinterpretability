@@ -4,10 +4,10 @@ import pytest
 import torch
 from torch import nn
 
-from openinterpretability import embedding_space, sweep
 from openinterpretability.core.exceptions import ArchitectureNotSupportedError
 from openinterpretability.core.identifiers import HeadIdentifier, NeuronIdentifier
 from openinterpretability.core.profiles import SuperpositionMember, SuperpositionProfile
+from openinterpretability.crossmodel import embedding_space
 from openinterpretability.harness import jlens, wiring
 from openinterpretability.harness.features import patch_features
 from openinterpretability.harness.hooks import NeuronHookRunner
@@ -33,6 +33,7 @@ from openinterpretability.harness.wiring_helpers import (
     _head_outputs,
     _mlp_outputs,
 )
+from openinterpretability.scans import sweep
 from tests.test_memory import _runner
 
 IDS = torch.arange(1, 9)[None]

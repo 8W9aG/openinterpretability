@@ -4,7 +4,6 @@ from types import SimpleNamespace
 
 import pytest
 
-from openinterpretability import draw_steps
 from openinterpretability.builder.archive.wiki import write_experiment_page
 from openinterpretability.core.schemas import (
     BUILTIN_CORPUS,
@@ -12,9 +11,10 @@ from openinterpretability.core.schemas import (
     ReviewMetrics,
     ReviewPolicy,
 )
-from openinterpretability.draw_steps import draw_slug, random_neuron, render, steps
-from openinterpretability.evidence import ScanRequest, pick_unit
-from openinterpretability.planner import plan_next
+from openinterpretability.loops import draw_steps
+from openinterpretability.loops.draw_steps import draw_slug, random_neuron, render, steps
+from openinterpretability.planning.planner import plan_next
+from openinterpretability.scans.evidence import ScanRequest, pick_unit
 
 NOW = datetime(2026, 10, 20, 12, 0, tzinfo=UTC)
 
@@ -196,7 +196,7 @@ def test_cli_next_steps(tmp_path, record):
 
 
 def _candidate(**kwargs):
-    from openinterpretability.planner import Candidate
+    from openinterpretability.planning.planner import Candidate
 
     return Candidate(model="Qwen/Qwen2.5-0.5B", weight=1.0, rationale="", commands=[], **kwargs)
 
@@ -207,7 +207,7 @@ def test_a_random_draw_without_a_seed_has_no_known_unit():
 
 
 def test_reevaluate_steps_rerun_the_record_without_llm_calls():
-    from openinterpretability.planner import Plan
+    from openinterpretability.planning.planner import Plan
 
     record = "wiki/experiments/Qwen--Qwen2.5-0.5B/L3/N5-positive/20261020T120000Z.json"
     choice = _candidate(kind="reevaluate", slug="Qwen--Qwen2.5-0.5B/L3/N5-positive", record=record)
@@ -277,7 +277,7 @@ def test_sister_study_skips_mock_review_step():
 
 
 def test_steps_passes_judge_model_to_verify_for_scan_and_independent_review():
-    from openinterpretability.planner import Candidate
+    from openinterpretability.planning.planner import Candidate
 
     scan_plan = SimpleNamespace(
         seed=1,

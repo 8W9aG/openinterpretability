@@ -9,8 +9,8 @@ from types import SimpleNamespace
 import pyarrow as pa
 import pyarrow.parquet as pq
 
-from openinterpretability import concepts, syntax, wordnet
 from openinterpretability.core.analysis.examples import ActivatingExample
+from openinterpretability.corpora import concepts, syntax, wordnet
 from openinterpretability.harness.annotations import Span
 
 

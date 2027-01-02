@@ -441,7 +441,7 @@ def _steer_one(runner: Any, idx: int, u: dict[str, Any], unit_dir: Path) -> None
     from openinterpretability.core.schemas import NeuronIdentifier
     from openinterpretability.harness.steering import steering_samples
     from openinterpretability.harness.units import NeuronUnit
-    from openinterpretability.steering_effect import effect_task
+    from openinterpretability.scans.steering_effect import effect_task
 
     # Pass the explanation text uniformly so trained and untrained arms share one protocol.
     own = json.loads((unit_dir / "own.windows.json").read_text(encoding="utf-8"))

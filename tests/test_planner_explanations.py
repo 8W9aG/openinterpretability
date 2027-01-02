@@ -4,14 +4,14 @@ import json
 from datetime import UTC, datetime
 from types import SimpleNamespace
 
-from openinterpretability import draw_steps
 from openinterpretability.core.records.explanation_records import (
     ExplainedUnit,
     ExplanationRecord,
     record_path,
 )
-from openinterpretability.planner import Plan, claim_key
-from openinterpretability.planner_explanations import (
+from openinterpretability.loops import draw_steps
+from openinterpretability.planning.planner import Plan, claim_key
+from openinterpretability.planning.planner_explanations import (
     PROMPTS,
     explanation_candidates,
     explanation_slug,
@@ -113,7 +113,7 @@ def test_an_explanation_draw_explains_narrates_and_records(tmp_path):
 
 
 def test_the_loop_posts_an_explanation_draw_as_explained(monkeypatch):
-    from openinterpretability import experiment_loop as el
+    from openinterpretability.loops import experiment_loop as el
 
     monkeypatch.setattr(
         el, "new_files", lambda prefix: ["x.json"] if "explanations" in str(prefix) else []

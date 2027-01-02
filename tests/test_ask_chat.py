@@ -8,9 +8,9 @@ import urllib.error
 
 import pytest
 
-from openinterpretability import ask_chat, providers
-from openinterpretability import ask_direct as ad
-from openinterpretability import experiment_loop as el
+from openinterpretability.loops import experiment_loop as el
+from openinterpretability.sessions import ask_chat, providers
+from openinterpretability.sessions import ask_direct as ad
 
 GROQ = providers.Provider("g", "o/m", "K", base_url="https://api.test/openai", api="openai",
                           max_tokens=7, reasoning_effort="high")  # fmt: skip
@@ -95,7 +95,7 @@ def test_the_groq_profile_answers_plain_calls():
 
 
 def test_the_sonnet_profile_answers_plain_calls_at_anthropics_endpoint():
-    from openinterpretability import ask_direct as ad
+    from openinterpretability.sessions import ask_direct as ad
 
     sonnet = providers.load("sonnet")
     assert (sonnet.base_url, sonnet.model, sonnet.api) == (

@@ -58,6 +58,6 @@
 
 **Top unembeds add little, in the post and perhaps here.** The proposer already gets lens tokens, a form of top unembeds (`format_lens` in `openinterpretability/agents/proposer.py`). In the post, unembeds moved the rank only from 0.457 to 0.446. Output-side evidence from an intervention is #7334, TokenChange. The post's gain from downstream features supports that kind of evidence, so we noted it on #7334.
 
-**`explain` doesn't need the prediction.** The post predicts which feature steers a prompt without running it. `explain` measures each unit's attribution on the prompt itself, and its *Paths* step gives first-order edges (`openinterpretability/explain.py`). So `explain` already has the measured answer that the post's grader estimates.
+**`explain` doesn't need the prediction.** The post predicts which feature steers a prompt without running it. `explain` measures each unit's attribution on the prompt itself, and its *Paths* step gives first-order edges (`openinterpretability/explain/__init__.py`). So `explain` already has the measured answer that the post's grader estimates.
 
 **The repo's own tests would add a null.** The post's 10 groups have no chance level and no interval. Any test of TWERA here reports both, as #8852 asks.

@@ -6,9 +6,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from openinterpretability import experiment_loop as el
-from openinterpretability import loop_commands
-from openinterpretability import push_retry as pr
+from openinterpretability.loops import experiment_loop as el
+from openinterpretability.loops import loop_commands
+from openinterpretability.loops import push_retry as pr
 
 PUSH = ["git", "push", "--quiet"]
 REJECTED = " ! [remote rejected] experiment/x -> experiment/x (failed)\nerror: failed to push"

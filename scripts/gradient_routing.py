@@ -356,7 +356,7 @@ def measure_command(models, corpus, texts, device, out):
     from transformers import AutoTokenizer, GPT2LMHeadModel
 
     from openinterpretability.cli import resolve_device
-    from openinterpretability.corpus import DEFAULT_SAMPLE_SEED, DEFAULT_SAMPLE_TOKENS
+    from openinterpretability.corpora.corpus import DEFAULT_SAMPLE_SEED, DEFAULT_SAMPLE_TOKENS
 
     tokenizer = AutoTokenizer.from_pretrained(TOKENIZER)
     split = load_split(tokenizer, corpus, DEFAULT_SAMPLE_TOKENS, DEFAULT_SAMPLE_SEED)

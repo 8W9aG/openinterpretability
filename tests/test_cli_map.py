@@ -7,10 +7,10 @@ import types
 import numpy as np
 from click.testing import CliRunner
 
-from openinterpretability import concept_map as cm
 from openinterpretability.builder.archive.wiki import write_experiment_page
 from openinterpretability.cli import cli
-from openinterpretability.planner import configured_models
+from openinterpretability.crossmodel import concept_map as cm
+from openinterpretability.planning.planner import configured_models
 from tests.test_circuits import at
 from tests.test_dead import PROVENANCE
 

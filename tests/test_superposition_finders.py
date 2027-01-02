@@ -8,9 +8,8 @@ import pytest
 import torch
 from click.testing import CliRunner
 
-from openinterpretability.audit_options import read_superposition
 from openinterpretability.cli import cli
-from openinterpretability.superposition_finders import (
+from openinterpretability.crossmodel.superposition_finders import (
     NUMBER_SOURCE,
     agreement_examples,
     compare,
@@ -19,6 +18,7 @@ from openinterpretability.superposition_finders import (
     sparse_probe,
     split_by_group,
 )
+from openinterpretability.scans.audit_options import read_superposition
 from tests.test_wiring import qwen_runner  # noqa: F401  (fixture)
 
 

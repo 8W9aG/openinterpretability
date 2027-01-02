@@ -1,7 +1,7 @@
 """Circuit record checks: scope, invalid files and records of an older rule version."""
 
-from openinterpretability.checks import CheckReport
-from openinterpretability.circuit_checks import check_circuits
+from openinterpretability.checking.checks import CheckReport
+from openinterpretability.checking.circuit_checks import check_circuits
 from openinterpretability.core.records import circuit_records as cr
 from tests.test_circuit_records import _record, _write
 

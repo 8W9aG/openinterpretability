@@ -276,7 +276,7 @@ def test_a_scan_on_the_ane_has_its_own_layer_cache_key(tiny_gpt2, tmp_path):
 
 
 def test_the_record_names_the_scan_backend_when_the_ane_ran(tiny_gpt2):
-    from openinterpretability.evidence import _scan_environment
+    from openinterpretability.scans.evidence import _scan_environment
 
     runner = NeuronHookRunner(tiny_gpt2, FakeTokenizer())
     assert _scan_environment(runner).scan_backend is None

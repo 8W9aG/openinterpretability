@@ -56,11 +56,11 @@ The model's summary also gave numbers that we did not see in a quote. They are a
 
 ## Use in this repo
 
-**Edge knockout is now a measure (#5059).** Answer experiments mean-ablate whole units and patch them (`openinterpretability/answer_review.py`). A head ablation removes all of the head's output. Edge knockout blocks only the attention from the last position to chosen positions. This lets a test ask which source position carries the answer, without a change to the rest of the head. `open-interpretability answers knockout` blocks those edges in a window of layers around each layer and prints the answer's cut (`openinterpretability/knockout/`). It is reported, not gated.
+**Edge knockout is now a measure (#5059).** Answer experiments mean-ablate whole units and patch them (`openinterpretability/answers/answer_review.py`). A head ablation removes all of the head's output. Edge knockout blocks only the attention from the last position to chosen positions. This lets a test ask which source position carries the answer, without a change to the rest of the head. `open-interpretability answers knockout` blocks those edges in a window of layers around each layer and prints the answer's cut (`openinterpretability/knockout/`). It is reported, not gated.
 
 **The repo has no vocabulary lens for heads.** The `attention-head-audit` skill says, "There is no vocabulary lens or partner search for heads." The paper's appendix G projects head parameters to the vocabulary to read subject-to-attribute mappings. The `vocab-projection-lookahead` skill already does this for MLP neurons, after Geva et al. 2021 and 2022.
 
-**The logit lens is already there.** `openinterpretability/answer_lens.py` reads the last token's residual stream through the final norm and the unembedding, layer by layer (#4917). The paper's attribute rate is the same projection, but at the last subject token, not at the last token.
+**The logit lens is already there.** `openinterpretability/answers/answer_lens.py` reads the last token's residual stream through the final norm and the unembedding, layer by layer (#4917). The paper's attribute rate is the same projection, but at the last subject token, not at the last token.
 
 **The #4781 route fits the paper's frame, but at the wrong source.** #4781 explains why EleutherAI/pythia-70m answers " days" to "A week has seven days and a year has twelve". The answer route has the verdict VERIFIED, with necessity 0.68, sufficiency 0.62 and patching 0.75. The copy heads L3/H3, L4/H0 and L4/H7 carry " days" to the last position. In the paper's terms, these heads are the extraction step. But they read the earlier clause's unit, not an enriched " year". No verified unit supplies " months".
 

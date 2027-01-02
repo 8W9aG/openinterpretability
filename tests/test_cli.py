@@ -1,4 +1,4 @@
-"""The core CLI (openinterpretability/cli.py): model loading, devices, reevaluate and deploy."""
+"""The core CLI (cli/__init__.py): model loading, devices, reevaluate and deploy."""
 
 import os
 import runpy
@@ -124,7 +124,7 @@ def test_a_record_that_cannot_be_signed_is_kept_with_a_warning(
     capsys,
 ):
     from openinterpretability.builder.archive.wiki import archive_path
-    from openinterpretability.signing import signature_path
+    from openinterpretability.checking.signing import signature_path
     from tests.test_signing import signer_line
 
     auto_signing.write_text(signer_line("will", keys[0], 'valid-before="20200101Z"'))  # expired

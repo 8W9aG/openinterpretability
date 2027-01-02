@@ -24,7 +24,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from openinterpretability.sisters import MIN_PROMPT_PEARSON, load_rows  # noqa: E402
+from openinterpretability.crossmodel.sisters import MIN_PROMPT_PEARSON, load_rows  # noqa: E402
 
 ROWS = ROOT / "docs" / "analyses" / "fitted-directions.jsonl"
 SISTERS = ROOT / "docs" / "analyses" / "sister-neurons.jsonl"

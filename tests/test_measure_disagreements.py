@@ -9,7 +9,6 @@ import click
 import pytest
 from click.testing import CliRunner
 
-from openinterpretability import measure_disagreements as md
 from openinterpretability.agents import jev
 from openinterpretability.agents.proposer import (
     CounterfactualDraft,
@@ -29,6 +28,7 @@ from openinterpretability.core.schemas import (
     ScanEvidence,
 )
 from openinterpretability.harness.units import NeuronUnit, peak_strength
+from openinterpretability.scans import measure_disagreements as md
 
 IDENT = NeuronIdentifier(model_name="toy/model", layer=1, neuron_idx=5, pole="positive")
 HIGH, LOW = "aaaa", "mmm"  # the toy neuron peaks at 0.67 and 0.01 on these

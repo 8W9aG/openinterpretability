@@ -42,7 +42,7 @@ from default_on_poles import GPT2  # noqa: E402
 from default_on_poles_helpers import batched, load_split, write_row  # noqa: E402
 
 from openinterpretability.cli import _load, resolve_device  # noqa: E402
-from openinterpretability.corpus import DEFAULT_SAMPLE_SEED, DEFAULT_SAMPLE_TOKENS  # noqa: E402
+from openinterpretability.corpora.corpus import DEFAULT_SAMPLE_SEED, DEFAULT_SAMPLE_TOKENS  # noqa: E402
 
 LAYER = 11
 NULL_DIRECTIONS = 12  # the unembedding's bottom right singular directions, as in the screen

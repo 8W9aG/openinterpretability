@@ -1,7 +1,7 @@
 """Edge selection in the cross-model sister graph."""
 
 from openinterpretability.builder.figures.sister_graph import sister_graphs
-from openinterpretability.sisters import SisterRow
+from openinterpretability.crossmodel.sisters import SisterRow
 
 
 def _row(slug, other, matches, rotated=0.1):

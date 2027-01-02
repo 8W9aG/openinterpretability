@@ -381,7 +381,7 @@ def layer_rows(runner, windows, clean, layer, chosen, maxes, record):  # pragma:
         record: :func:`record_maxes`.
     """
     from openinterpretability.coverage import pole_means
-    from openinterpretability.pole_effects import single_pole
+    from openinterpretability.scans.pole_effects import single_pole
 
     fit, test = windows
     bands = {pole: layer_band_means(runner, fit, layer, pole, maxes[pole], BATCH)

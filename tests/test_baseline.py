@@ -3,7 +3,12 @@ import json
 import pytest
 from click.testing import CliRunner
 
-from openinterpretability.baseline import (
+from openinterpretability.cli import cli
+from openinterpretability.core.analysis.explanation import ExplanationScores, ScoredWindow
+from openinterpretability.core.analysis.patchscope import PatchscopeReading, PatchscopeReadout
+from openinterpretability.core.schemas import NeuronIdentifier
+from openinterpretability.harness.explanation_scores import finalize_scores
+from openinterpretability.scans.baseline import (
     BaselineRow,
     blind_explanation,
     blind_reading,
@@ -13,11 +18,6 @@ from openinterpretability.baseline import (
     rescored,
     sign_test,
 )
-from openinterpretability.cli import cli
-from openinterpretability.core.analysis.explanation import ExplanationScores, ScoredWindow
-from openinterpretability.core.analysis.patchscope import PatchscopeReading, PatchscopeReadout
-from openinterpretability.core.schemas import NeuronIdentifier
-from openinterpretability.harness.explanation_scores import finalize_scores
 
 
 def readout(texts: dict[tuple[str, int, float], str]) -> PatchscopeReadout:
@@ -172,7 +172,7 @@ def test_neuronpedia_baseline_scores_their_machine_explanation_and_credits_it(
     tmp_path, record, monkeypatch
 ):
     from openinterpretability.core.identifiers import FeatureIdentifier
-    from openinterpretability.crossref import Explanation
+    from openinterpretability.crossmodel.crossref import Explanation
 
     ident = FeatureIdentifier(model_name="toy", layer=1, dictionary="toy-tc", feature_idx=7)
     other = ident.model_copy(update={"feature_idx": 8})  # Neuronpedia has none for it
@@ -187,7 +187,7 @@ def test_neuronpedia_baseline_scores_their_machine_explanation_and_credits_it(
         lambda _w: [audited(ident), audited(other)],
     )
     monkeypatch.setattr(
-        "openinterpretability.crossref.latent_url",
+        "openinterpretability.crossmodel.crossref.latent_url",
         lambda d, layer, i, api=False: f"https://www.neuronpedia.org/toy/{layer}-tc/{i}",
     )
     found = {
@@ -198,7 +198,7 @@ def test_neuronpedia_baseline_scores_their_machine_explanation_and_credits_it(
         8: [],
     }
     monkeypatch.setattr(
-        "openinterpretability.crossref.latent_explanations", lambda d, layer, i: found[i]
+        "openinterpretability.crossmodel.crossref.latent_explanations", lambda d, layer, i: found[i]
     )
     monkeypatch.setattr(
         "openinterpretability.harness.explanation_scores.embedding_similarities",

@@ -14,17 +14,13 @@ from types import SimpleNamespace
 import pytest
 import torch
 
-from openinterpretability import (
-    claude_sessions,
-    concept_regions,
-    corpus_rebuild,
-    coverage,
-    explain_backend,
-    providers,
-    score_controls,
-    toxicity,
-)
+from openinterpretability import coverage
 from openinterpretability.core.schemas import CorpusSource
+from openinterpretability.corpora import corpus_rebuild, toxicity
+from openinterpretability.crossmodel import concept_regions
+from openinterpretability.explain.running import explain_backend
+from openinterpretability.scans import score_controls
+from openinterpretability.sessions import claude_sessions, providers
 
 
 def test_explain_backend_claude_bin_defaults_and_env(monkeypatch):

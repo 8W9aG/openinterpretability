@@ -99,7 +99,7 @@ def test_scrubbing_needs_a_neuron_pole_and_both_labels(toy_runner):
 
 
 def test_the_score_summary_reports_the_scrubbing():
-    from openinterpretability.cli_score import _summary
+    from openinterpretability.cli.auditing.cli_score import _summary
 
     scores = ExplanationScores(
         slug="toy/L1/N2-positive", explanation="x", threshold=1.0, window_tokens=8,

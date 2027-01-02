@@ -27,7 +27,7 @@ def _record(wiki, rid, selection, status, ts, layer=1):
 
 def test_each_random_pole_counts_once_at_its_first_draw_and_stops_are_kinds(tmp_path, monkeypatch):
     monkeypatch.setattr(
-        "openinterpretability.planner_models.model_dims", lambda m, download=True: (6, 8)
+        "openinterpretability.planning.planner_models.model_dims", lambda m, download=True: (6, 8)
     )
     wiki = tmp_path / "wiki"
     _record(wiki, "m/L1/N1-positive/a.json", "random", "NEEDS_REVISION", "1")

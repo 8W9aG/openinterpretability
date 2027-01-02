@@ -88,7 +88,7 @@ def window(model: str = MODEL) -> int | None:
     Args:
         model: The model's name. The default is GPT-2 small.
     """
-    from openinterpretability.planner import configured_windows
+    from openinterpretability.planning.planner import configured_windows
 
     return configured_windows().get(model)
 
@@ -160,8 +160,8 @@ def scan(plan_file, names):
         plan_file: Path to the study plan JSON file.
         names: Unit names to scan, or empty for all pending units.
     """
-    from openinterpretability.cli_evidence import write_evidence
-    from openinterpretability.evidence import ScanRequest, Unauditable, scan_evidence
+    from openinterpretability.cli.auditing.cli_evidence import write_evidence
+    from openinterpretability.scans.evidence import ScanRequest, Unauditable, scan_evidence
 
     plan = load_plan(plan_file)
     for unit in pending(plan, names, "", ("ev.json", "outcome.json")):
@@ -268,8 +268,8 @@ def build_and_write(out: Path, run, agent_model: str) -> None:
         agent_model: Proposer model identifier to record in the submission.
     """
     from openinterpretability.agents.proposer import HypothesisDraft, ProposerAgent
-    from openinterpretability.cli_review import write_review_prompt
-    from openinterpretability.cli_submission import build_submission
+    from openinterpretability.cli.auditing.cli_review import write_review_prompt
+    from openinterpretability.cli.auditing.cli_submission import build_submission
     from openinterpretability.core.schemas import ScanEvidence
 
     evidence = ScanEvidence.model_validate_json((out / "ev.json").read_text())

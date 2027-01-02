@@ -331,7 +331,7 @@ wait_while_paused() {
 # The kill switch: while this file exists, no loop on the machine starts an experiment.
 # The stop file's folder may still have the old name (openinterpretability/core/legacy_names.py).
 stop_file() {
-  echo "${OPENINTERPRETABILITY_STOP_FILE:-$(uv run --quiet python -c 'from openinterpretability.experiment_loop import stop_file; print(stop_file())')}"
+  echo "${OPENINTERPRETABILITY_STOP_FILE:-$(uv run --quiet python -c 'from openinterpretability.loops.experiment_loop import stop_file; print(stop_file())')}"
 }
 stop_requested() { [[ -e $(stop_file) ]]; }
 
@@ -346,7 +346,7 @@ spent() {
 }
 
 # Every loop's ledgers and sessions logged today (UTC), as `open-interpretability costs` arguments.
-# openinterpretability/loop_budget.py's todays_logs reads the same files: change both together.
+# openinterpretability/loops/loop_budget.py's todays_logs reads the same files: change both together.
 todays_logs() {
   local f day
   day=$(date -u +%Y%m%d)
@@ -457,12 +457,12 @@ while [[ $MAX -eq 0 || $i -lt $MAX ]]; do
   (cd "$WORKTREE" && uv sync --quiet) || true
   # Configure worktree-scoped SSH commit and tag signing when a signing key exists (#3174).
   (cd "$WORKTREE" && uv run --quiet python -c \
-    'from pathlib import Path; from openinterpretability.signing import configure_git_signing; configure_git_signing(Path.cwd())') || true
+    'from pathlib import Path; from openinterpretability.checking.signing import configure_git_signing; configure_git_signing(Path.cwd())') || true
   if [[ $SKILL == land-experiment ]]; then wait_while_paused "$i"; fi # pauses hold experiments only
   check_lock "$LOCK" "$i" || exit 1
   check_limits "$i"
 
-  # One launcher for this script and `explain --run` (openinterpretability/claude_sessions.py):
+  # One launcher for this script and `explain --run` (openinterpretability/sessions/claude_sessions.py):
   # the allowed tools, claude's arguments, the provider wrapper and the costs ledger. The
   # session runs in its own process group, so Ctrl+C reaches this script alone (#8433).
   set -m

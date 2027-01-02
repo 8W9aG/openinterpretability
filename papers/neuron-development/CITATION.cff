@@ -7,7 +7,11 @@ authors:
   family-names: Sackfield
 - name: Open Interpretability
 date-released: '2026-11-16'
-version: preprint
+version: '1.0'
 url: https://open-interpretability.com/research/neuron-development/index.html
 repository-code: https://github.com/8W9aG/openinterpretability
 license: CC-BY-4.0
+identifiers:
+- type: other
+  value: sha256:75b7cc9bba4c1c990e004b68f66d0d65238c38f560d546fa03f5d8fdb69c4424
+  description: SHA-256 of the published text above its addenda, and of its results files

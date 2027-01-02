@@ -32,7 +32,9 @@ import click
 CATEGORIES = ("model", "kind", "protocol", "proposer", "reviewer", "selection", "prev_status")
 AGENTS = ("proposer", "reviewer")  # left out to see what the unit alone predicts
 TEXTS = ("activating_text", "promoted_text", "prev_text")
-EMBEDDER = "sentence-transformers/all-MiniLM-L6-v2"  # openinterpretability.concept_map.EMBEDDER
+EMBEDDER = (
+    "sentence-transformers/all-MiniLM-L6-v2"  # openinterpretability.crossmodel.concept_map.EMBEDDER
+)
 NEAR = 0.8  # verify_odds.NEAR
 PRIOR = 5.0  # verify_odds.PRIOR_WEIGHT
 SEED = 3960

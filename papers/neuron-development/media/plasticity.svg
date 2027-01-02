@@ -29,8 +29,8 @@ text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetic
 .sneutral{stroke:var(--neutral)}.swash{stroke:var(--wash)}
 </style>
 <rect class="bg" width="760" height="503" rx="10"/>
-<text x="20.0" y="30.0" class="title">Late checkpoints of Pythia-70m do not learn new text faster</text>
-<text x="20.0" y="53.0" class="title">than the step-4,000 checkpoint, and the final one forgets</text>
+<text x="20.0" y="30.0" class="title">At a rate of 1e-5, only the final checkpoint shows</text>
+<text x="20.0" y="53.0" class="title">a rise in held-out loss on the original corpus</text>
 <text x="20.0" y="73.0" class="sub">Left: the fall in held-out loss while each checkpoint trains on new text at a rate of</text>
 <text x="20.0" y="91.0" class="sub">1e-05, as the mean of 5 seeds. Right: the fall after 120 updates</text>
 <text x="20.0" y="109.0" class="sub">at each rate. One line for each checkpoint, named at its right end. A fall below zero</text>

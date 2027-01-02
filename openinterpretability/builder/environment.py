@@ -25,7 +25,7 @@ from openinterpretability.builder.registry.standing import ROLES
 from openinterpretability.core.agent_names import canonical_agent
 from openinterpretability.core.analysis.explanation import is_broad
 from openinterpretability.core.project import project_links
-from openinterpretability.planner import configured_licenses
+from openinterpretability.planning.planner import configured_licenses
 
 # Paths the builder (and the Pagefind step after it) owns inside the output dir.
 # They are removed before each build so deleted records leave no stale pages.

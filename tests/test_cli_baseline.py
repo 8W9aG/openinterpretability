@@ -139,10 +139,12 @@ def test_neuronpedia_baseline_skips_unhosted_units_and_stops_when_it_cannot_read
         lambda _w: [(None, r) for r in archive],
     )
     monkeypatch.setattr(
-        "openinterpretability.crossref.latent_url",
+        "openinterpretability.crossmodel.crossref.latent_url",
         lambda d, layer, i, api=False: None if i == 9 else f"https://np.example/{layer}/{i}",
     )
-    monkeypatch.setattr("openinterpretability.crossref.latent_explanations", lambda *_a: None)
+    monkeypatch.setattr(
+        "openinterpretability.crossmodel.crossref.latent_explanations", lambda *_a: None
+    )
     out = tmp_path / "out" / "np"
     args = ["neuronpedia-baseline", "--work-dir", str(tmp_path / "work"), "--out", str(out)]
     result = CliRunner().invoke(cli, args)

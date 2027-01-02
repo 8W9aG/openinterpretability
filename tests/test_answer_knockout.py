@@ -8,8 +8,8 @@ import pytest
 import torch
 from click.testing import CliRunner
 
-from openinterpretability import cli_answers
 from openinterpretability.cli import cli
+from openinterpretability.cli.runs import cli_answers
 from openinterpretability.core.exceptions import ArchitectureNotSupportedError
 from openinterpretability.harness.hooks import NeuronHookRunner
 from openinterpretability.knockout import measure as ak
@@ -222,7 +222,7 @@ def test_a_bool_mask_gets_false_at_the_blocked_edges():
 
 
 def test_a_known_clean_value_is_used_and_scan_runs_one_clean_pass(tiny_gpt2, monkeypatch):
-    from openinterpretability.explain_coverage import _log_prob
+    from openinterpretability.explain.explain_coverage import _log_prob
 
     runner = NeuronHookRunner(tiny_gpt2.double(), FakeTokenizer())
     clean = _log_prob(runner, "abcd", 7, -1)

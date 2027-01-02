@@ -3,9 +3,9 @@
 from click.testing import CliRunner
 
 from openinterpretability.builder.archive.wiki import write_experiment_page
+from openinterpretability.checking.wiring_backfill import load_rows
 from openinterpretability.cli import cli
 from openinterpretability.harness.hooks import NeuronHookRunner
-from openinterpretability.wiring_backfill import load_rows
 from tests.conftest import FakeTokenizer
 from tests.test_circuits import at
 from tests.test_dead import PROVENANCE
@@ -21,7 +21,7 @@ def test_backfill_loads_each_records_pinned_model_and_sorts_the_rows(
         loads.append((name, device, dtype, revision, attn))
         return runner
 
-    monkeypatch.setattr("openinterpretability.cli_wiring._load_runner", load)
+    monkeypatch.setattr("openinterpretability.cli.archive.cli_wiring._load_runner", load)
     pinned = PROVENANCE.model_copy(update={"dtype": "bfloat16", "model_revision": "abc123"})
     with_prov = at(record, 1, 7)
     with_prov = with_prov.model_copy(
@@ -45,7 +45,9 @@ def test_backfill_loads_each_records_pinned_model_and_sorts_the_rows(
 
 
 def test_a_backfill_with_nothing_to_wire_writes_no_file(tmp_path, monkeypatch):
-    monkeypatch.setattr("openinterpretability.cli_wiring._load_runner", lambda *a, **k: None)
+    monkeypatch.setattr(
+        "openinterpretability.cli.archive.cli_wiring._load_runner", lambda *a, **k: None
+    )
     out = tmp_path / "wiring.jsonl"
     args = ["wiring-backfill", "--wiki-dir", str(tmp_path / "wiki"), "--out", str(out)]
     result = CliRunner().invoke(cli, args)

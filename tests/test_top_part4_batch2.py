@@ -11,17 +11,15 @@ import click
 import pytest
 import torch
 
-from openinterpretability import (
-    answer_prompts,
-    audit_options,
-    cli_neuronpedia,
-    hubs,
-    planner_states,
-)
+from openinterpretability.answers import answer_prompts
+from openinterpretability.cli.archive import cli_neuronpedia
 from openinterpretability.core.fence import FENCE_RULE
 from openinterpretability.core.identifiers import HubIdentifier
 from openinterpretability.core.records.answer_records import AnswerClaim, Counterfactual
+from openinterpretability.crossmodel import hubs
 from openinterpretability.harness.layer_cache import LayerCache
+from openinterpretability.planning import planner_states
+from openinterpretability.scans import audit_options
 
 
 def test_planner_states_studied_unions_states_and_stops(tmp_path, monkeypatch):
@@ -59,12 +57,12 @@ def test_cli_neuronpedia_helpers_and_command(tmp_path, record, monkeypatch, caps
     from click.testing import CliRunner
 
     import openinterpretability.agents.reviewer as reviewer_mod
+    import openinterpretability.benchmarks.neuronpedia_review as nr_mod
     import openinterpretability.builder.archive.wiki as wiki_mod
     import openinterpretability.cli as cli_mod
-    import openinterpretability.cli_review as cli_review_mod
-    import openinterpretability.crossref as crossref_mod
-    import openinterpretability.neuronpedia_review as nr_mod
-    import openinterpretability.reproduce as reproduce_mod
+    import openinterpretability.cli.auditing.cli_review as cli_review_mod
+    import openinterpretability.crossmodel.crossref as crossref_mod
+    import openinterpretability.reproduction.reproduce as reproduce_mod
     from openinterpretability.core.schemas import FeatureIdentifier, ReviewMetrics
 
     metrics = ReviewMetrics(

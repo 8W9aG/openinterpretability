@@ -10,7 +10,7 @@ from pathlib import Path
 import click
 import torch
 
-from openinterpretability.corpus import sample_tokens
+from openinterpretability.corpora.corpus import sample_tokens
 
 WINDOW_TOKENS = 128
 FIT_WINDOWS = 300
@@ -146,7 +146,7 @@ def load_split(tokenizer, corpus: Path, max_tokens: int, sample_seed: int) -> Sp
         Document-disjoint :class:`Split` of corpus windows.
     """
     # Imported here because cli_evidence expects openinterpretability.cli to load first.
-    from openinterpretability.cli_evidence import read_corpus
+    from openinterpretability.cli.auditing.cli_evidence import read_corpus
 
     texts, *_ = read_corpus(corpus)
     texts, sample = sample_tokens(tokenizer, texts, max_tokens, sample_seed)

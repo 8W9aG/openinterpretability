@@ -2,7 +2,7 @@
 
 The judge reads the hypothesis's ``output_effect`` and a shuffled list of continuations,
 each after its neutral prompt. It never sees which condition (baseline, ablated, clamped,
-control or prompted) wrote a text. :mod:`openinterpretability.steering_effect` builds the
+control or prompted) wrote a text. :mod:`openinterpretability.scans.steering_effect` builds the
 list and turns the answer into a concept rate per condition.
 """
 

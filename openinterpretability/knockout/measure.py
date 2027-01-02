@@ -15,7 +15,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from openinterpretability.explain_coverage import _log_prob
+from openinterpretability.explain.explain_coverage import _log_prob
 from openinterpretability.knockout.mask import edge_knockout
 
 WINDOW = 9  # layers in a window: the paper's choice for GPT-2

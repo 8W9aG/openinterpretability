@@ -19,7 +19,7 @@ from openinterpretability.core import costs
 from openinterpretability.core.agent_names import EXTERNAL_PREFIX, spelling_problem
 from openinterpretability.core.exceptions import AgentError
 from openinterpretability.core.paths import DEFAULT_EXCHANGE_DIR
-from openinterpretability.default_agents import default_model
+from openinterpretability.sessions.default_agents import default_model
 
 T = TypeVar("T", bound=BaseModel)
 
@@ -236,7 +236,7 @@ class LLMAgent:
 
     def _completion_kwargs(self) -> dict[str, Any]:
         """Extra kwargs for LiteLLM: temperature, reasoning effort and ``.env`` API key."""
-        from openinterpretability.providers import dotenv_key_for_model
+        from openinterpretability.sessions.providers import dotenv_key_for_model
 
         kwargs: dict[str, Any] = {}
         if self.temperature is not None:

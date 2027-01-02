@@ -7,15 +7,16 @@ from types import SimpleNamespace
 import pytest
 from click.testing import CliRunner
 
-from openinterpretability import cli_priorities, planner_models, priorities
 from openinterpretability.builder.archive.wiki import write_experiment_page
-from openinterpretability.checks import check_registry
+from openinterpretability.checking.checks import check_registry
 from openinterpretability.cli import cli
+from openinterpretability.cli.runs import cli_priorities
 from openinterpretability.core.schemas import AuditRecord, ReviewPolicy
-from openinterpretability.draw_steps import _STOPPED_CHOSEN, _post
-from openinterpretability.planner import SKILLS, Candidate, claim_key, plan_next
-from openinterpretability.planner_states import EXHAUST_AFTER, exhaustion
-from openinterpretability.priorities import PriorityUnit
+from openinterpretability.loops.draw_steps import _STOPPED_CHOSEN, _post
+from openinterpretability.planning import planner_models, priorities
+from openinterpretability.planning.planner import SKILLS, Candidate, claim_key, plan_next
+from openinterpretability.planning.planner_states import EXHAUST_AFTER, exhaustion
+from openinterpretability.planning.priorities import PriorityUnit
 
 NOW = datetime(2026, 12, 3, 12, 0, tzinfo=UTC)
 MODEL = "Qwen/Qwen2.5-0.5B"
@@ -87,7 +88,7 @@ def test_finished_and_prune(tmp_path, record, monkeypatch):
     state = SimpleNamespace(standing=("NEEDS_REVISION", None), experiments=1, exhausted=None)
     assert priorities.finished(units[1].slug, {units[1].slug: state}, []) is None
 
-    from openinterpretability import planner
+    from openinterpretability.planning import planner
 
     stop = SimpleNamespace(slug=units[2].slug)
     monkeypatch.setattr(planner, "stopped", lambda wiki_dir: [stop])
@@ -143,7 +144,7 @@ def test_from_plan_adds_the_best_unskipped_reserves_after_the_plan():
 
 
 def test_from_plan_leaves_out_a_reserve_with_a_gain_of_minus_epsilon():
-    from openinterpretability.explain_joint import EPSILON
+    from openinterpretability.explain.explain_joint import EPSILON
 
     chosen = [SimpleNamespace(slug="EleutherAI--pythia-70m/L5/N1-positive", gain=None,
                               reserve_gain=-EPSILON)]  # fmt: skip
@@ -151,7 +152,8 @@ def test_from_plan_leaves_out_a_reserve_with_a_gain_of_minus_epsilon():
 
 
 def test_write_priorities_skips_finished_reserves(tmp_path, monkeypatch):
-    from openinterpretability import cli_explain_family, planner
+    from openinterpretability.cli.runs import cli_explain_family
+    from openinterpretability.planning import planner
 
     done, free = f"{SLUG}/L1/N3-positive", f"{SLUG}/L1/N4-positive"
     monkeypatch.setattr(planner, "load_states", lambda wiki: {done: "VERIFIED"})
@@ -195,7 +197,7 @@ def test_priority_choice_order_and_skips(record):
 
 
 def test_plan_next_draws_the_priority_unit_first(tmp_path, record, monkeypatch):
-    from openinterpretability import planner
+    from openinterpretability.planning import planner
 
     monkeypatch.setattr(planner, "focus_model", lambda coverage, target: "m/focus")
     wiki = tmp_path / "wiki"
@@ -218,7 +220,7 @@ def test_plan_next_draws_the_priority_unit_first(tmp_path, record, monkeypatch):
 
 
 def test_a_studied_unit_with_no_follow_up_is_skipped(monkeypatch):
-    from openinterpretability import planner
+    from openinterpretability.planning import planner
 
     state = SimpleNamespace(standing=("REJECTED", None), experiments=1, exhausted=None)
     opposite = SimpleNamespace(slug="other", weight=9.0)
@@ -230,7 +232,7 @@ def test_a_studied_unit_with_no_follow_up_is_skipped(monkeypatch):
 
 
 def test_each_attempt_after_the_first_moves_a_unit_back(monkeypatch):
-    from openinterpretability import planner
+    from openinterpretability.planning import planner
 
     a, b, c = _unit(index=1, rank=10), _unit(index=2, rank=20), _unit(index=3, rank=30)
     tried = SimpleNamespace(standing=("NEEDS_REVISION", None), experiments=4, exhausted=None)
@@ -334,7 +336,7 @@ def test_the_post_step_prunes_before_the_commit():
 
 
 def test_explain_family_writes_priorities_only_without_run(tmp_path, monkeypatch):
-    from openinterpretability import cli_explain_family
+    from openinterpretability.cli.runs import cli_explain_family
 
     prompts = tmp_path / "p.txt"
     prompts.write_text("A b\n")
@@ -369,8 +371,8 @@ def test_explain_family_writes_priorities_only_without_run(tmp_path, monkeypatch
 def test_a_studied_unit_gets_its_heaviest_follow_up_on_its_own_pole(monkeypatch):
     from dataclasses import replace
 
-    from openinterpretability import planner
-    from openinterpretability.planner import Candidate
+    from openinterpretability.planning import planner
+    from openinterpretability.planning.planner import Candidate
 
     u = _unit(issue=7005)
     light = Candidate(kind="replicate", model=MODEL, weight=1.0, rationale="light", commands=[],
@@ -397,7 +399,7 @@ def test_priority_unit_selection_controls_audit_command_flag():
 
 
 def test_a_follow_up_that_cannot_run_is_passed_over_before_the_lock(monkeypatch):  # #16315
-    from openinterpretability import planner
+    from openinterpretability.planning import planner
 
     a, b, c = _unit(index=1, rank=10), _unit(index=2, rank=20), _unit(index=3, rank=30)
     state = SimpleNamespace(standing=("NEEDS_REVISION", None), experiments=1, exhausted=None)
@@ -444,7 +446,7 @@ def test_plan_next_applies_runnable_to_the_list(tmp_path, record):  # #16315
 def test_a_random_follow_up_that_cannot_run_is_drawn_again():  # #16315
     import random
 
-    from openinterpretability.planner_helpers import _follow_up
+    from openinterpretability.planning.planner_helpers import _follow_up
 
     heavy, light = (
         Candidate(kind=kind, model=MODEL, weight=weight, rationale="", commands=[])

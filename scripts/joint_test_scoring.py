@@ -212,7 +212,7 @@ def score_steering_unit(unit_dir: Path) -> SteeringResult | None:
         :class:`SteeringResult`, or ``None`` if any required file is absent.
     """
     from openinterpretability.agents.steering_judge import EffectAnswer
-    from openinterpretability.steering_effect import SteeringEffectTask, concept_rate
+    from openinterpretability.scans.steering_effect import SteeringEffectTask, concept_rate
 
     # Pair best clamped rate against the control rate at the same clamp multiple.
     paths = [unit_dir / f for f in ("steering.task.json", "steering.meta.json", "steering.json")]

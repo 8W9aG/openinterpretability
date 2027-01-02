@@ -31,7 +31,7 @@ def documents(tokenizer) -> list[list[int]]:
     Returns:
         Token id lists for each corpus document with at least two tokens.
     """
-    from openinterpretability.evidence import read_corpus
+    from openinterpretability.scans.evidence import read_corpus
 
     return [ids[:1024] for t in read_corpus(CORPUS)[0] if len(ids := tokenizer.encode(t)) > 1]
 

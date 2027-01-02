@@ -7,13 +7,15 @@ from types import SimpleNamespace
 import pytest
 from click.testing import CliRunner
 
-from openinterpretability import cli_registry, draw_steps, planner_claims, priorities
-from openinterpretability import experiment_loop as el
 from openinterpretability.cli import cli
-from openinterpretability.draw_steps import _claim
-from openinterpretability.planner import Candidate
-from openinterpretability.planner_claims import LOCK_PREFIX, release_lock, take_lock
-from openinterpretability.priorities import PriorityUnit
+from openinterpretability.cli.archive import cli_registry
+from openinterpretability.loops import draw_steps
+from openinterpretability.loops import experiment_loop as el
+from openinterpretability.loops.draw_steps import _claim
+from openinterpretability.planning import planner_claims, priorities
+from openinterpretability.planning.planner import Candidate
+from openinterpretability.planning.planner_claims import LOCK_PREFIX, release_lock, take_lock
+from openinterpretability.planning.priorities import PriorityUnit
 
 NOW = datetime(2026, 12, 3, 12, 0, tzinfo=UTC)
 KEY = "Qwen--Qwen2.5-0.5B-L2-N7-positive"
@@ -143,7 +145,7 @@ def test_the_unlock_command_releases_the_lock(monkeypatch):
     (["--steps"], True), ([], False), (["--steps", "--no-claims"], False),
 ])  # fmt: skip
 def test_next_locks_only_a_draw_that_will_claim(monkeypatch, options, locks):
-    from openinterpretability import planner
+    from openinterpretability.planning import planner
 
     seen = {}
 
@@ -192,7 +194,7 @@ def test_the_claims_are_read_again_under_the_lock(monkeypatch, free, claims, got
 
 
 def test_an_iteration_runs_the_work_with_the_draws_own_runner(monkeypatch):
-    from openinterpretability import experiment_run
+    from openinterpretability.loops import experiment_run
 
     choice = SimpleNamespace(kind="explore", model="m/a")
     runner, seen = object(), []

@@ -273,7 +273,7 @@ def write_version(wiki_dir: Path, record: FixRecord, sign: bool = True) -> Path:
     Returns:
         The record's path.
     """
-    from openinterpretability.signing import sign_written
+    from openinterpretability.checking.signing import sign_written
 
     path = record_path(wiki_dir, record)
     if path.exists():

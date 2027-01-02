@@ -13,7 +13,7 @@ in the plan is the chosen patch's own, and nothing in it can be measured again e
 
 ``open-interpretability fix reproducible`` writes the result into a new version of the
 record (:func:`add_reproduction`). ``reproduce`` calls :func:`measure` with the record's own
-inputs, and compares (:mod:`openinterpretability.reproduce_fix`).
+inputs, and compares (:mod:`openinterpretability.reproduction.reproduce_fix`).
 """
 
 from __future__ import annotations

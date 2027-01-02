@@ -3,11 +3,11 @@
 import pytest
 from pydantic import ValidationError
 
-from openinterpretability import hubs
 from openinterpretability.builder.registry.circuits import circuits_and_hubs
 from openinterpretability.builder.registry.tree import build_tree
 from openinterpretability.core.identifiers import HubIdentifier
 from openinterpretability.core.schemas import ReviewPolicy, scan_active_share
+from openinterpretability.crossmodel import hubs
 from openinterpretability.harness.hooks import NeuronHookRunner
 from tests.test_circuits import at, wiring
 

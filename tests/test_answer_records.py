@@ -108,7 +108,7 @@ def test_attempts_stop_at_a_verified_claim_or_the_cap():
 
 
 def test_check_rederives_each_verdict_and_its_path(tmp_path):
-    from openinterpretability.checks import CheckReport
+    from openinterpretability.checking.checks import CheckReport
 
     good = _record()
     path = ar.record_path(tmp_path, good)
@@ -155,7 +155,7 @@ def means(gpt2, tmp_path, monkeypatch):
 
 
 def test_review_measures_a_route_on_a_real_architecture(gpt2, means):
-    from openinterpretability.answer_review import every_unit, patch_hooks, review
+    from openinterpretability.answers.answer_review import every_unit, patch_hooks, review
 
     record = review(gpt2, means, _claim(), _probes(), ar.AnswerPolicy(null_sets=3))
     m = record.verdict.measures
@@ -175,21 +175,21 @@ def test_review_measures_a_route_on_a_real_architecture(gpt2, means):
     assert set(one.attribution.values()) == {0.0} and one.edges == []
     assert len(every_unit(gpt2, means)) == 2 * (2 * 128 + 2)  # 2 layers, 128 neurons, 2 heads
     # Patching every unit from the prompt itself changes nothing.
-    from openinterpretability.explain_coverage import _log_prob
+    from openinterpretability.explain.explain_coverage import _log_prob
 
     hooks = patch_hooks(gpt2, "abcd", every_unit(gpt2, means))
     assert _log_prob(gpt2, "abcd", 5, -1, hooks) == pytest.approx(_log_prob(gpt2, "abcd", 5, -1))
 
 
 def test_review_refuses_a_corrupted_prompt_of_another_length(gpt2, means):
-    from openinterpretability.answer_review import review
+    from openinterpretability.answers.answer_review import review
 
     with pytest.raises(ValueError, match="the corrupted prompt is 3 tokens"):
         review(gpt2, means, _claim(corrupted="abc"), _probes())
 
 
 def test_the_plan_lists_the_next_attempt_until_the_cap(tmp_path):
-    from openinterpretability.explain_plan import answer_lines, answer_step
+    from openinterpretability.explain.explain_plan import answer_lines, answer_step
 
     args = (tmp_path, "EleutherAI/pythia-70m", "abcd", -1, "e")
     assert "explain the units first" in answer_step(*args, {})["reason"]
@@ -217,13 +217,13 @@ def test_the_plan_lists_the_next_attempt_until_the_cap(tmp_path):
     ],
 )
 def test_the_all_unit_cut_must_beat_every_random_set(all_cut, null_cuts, expected):
-    from openinterpretability.answer_review import measurable
+    from openinterpretability.answers.answer_review import measurable
 
     assert measurable(all_cut, null_cuts) is expected
 
 
 def test_the_plan_notes_the_fallback_when_the_effects_cancel(tmp_path):
-    from openinterpretability.explain_plan import answer_lines, answer_step
+    from openinterpretability.explain.explain_plan import answer_lines, answer_step
 
     args = (tmp_path, "EleutherAI/pythia-70m", "abcd", -1, "e", {"minimal_units": [(0, 1, "head")]})
     cancel = {"all_cut": -0.149, "null_cuts": [0.0, -0.024], "measurable": False}
@@ -239,9 +239,9 @@ def test_the_plan_notes_the_fallback_when_the_effects_cancel(tmp_path):
 
 
 def test_dependence_measures_the_random_sets_as_the_review_measures_a_route(gpt2, means):
-    from openinterpretability.answer_review import dependence, every_unit, measurable
+    from openinterpretability.answers.answer_review import dependence, every_unit, measurable
     from openinterpretability.explain import mean_ablation
-    from openinterpretability.explain_coverage import _log_prob, keep_hooks, matched_draw
+    from openinterpretability.explain.explain_coverage import _log_prob, keep_hooks, matched_draw
 
     clean = _log_prob(gpt2, "abcd", 5, -1)
     ablated = _log_prob(gpt2, "abcd", 5, -1, keep_hooks(gpt2, means, []))
@@ -259,7 +259,7 @@ def test_dependence_measures_the_random_sets_as_the_review_measures_a_route(gpt2
 
 
 def test_the_prompts_show_earlier_claims_to_the_proposer_and_no_measure_to_the_reviewer():
-    from openinterpretability.answer_prompts import proposer_prompt, reviewer_prompt
+    from openinterpretability.answers.answer_prompts import proposer_prompt, reviewer_prompt
 
     failed = _record(_measures(patching=0.0))
     text = proposer_prompt("c.json", "EleutherAI/pythia-70m", "abcd", -1, "e", None, [failed], 2)
@@ -317,8 +317,8 @@ def test_the_page_leads_with_the_answer_verdict(tmp_path, record):
 def test_the_narrator_reads_the_answer_claim_and_may_cite_its_route(tmp_path):
     from types import SimpleNamespace
 
-    from openinterpretability.explain_narrate import _answer, check_citations
-    from openinterpretability.explain_plan import answer_step
+    from openinterpretability.explain.explain_narrate import _answer, check_citations
+    from openinterpretability.explain.explain_plan import answer_step
 
     r = _record()
     path = ar.record_path(tmp_path, r)
@@ -339,7 +339,7 @@ def test_the_narrator_reads_the_answer_claim_and_may_cite_its_route(tmp_path):
 
 def test_the_page_draws_the_route_on_every_prompt(gpt2, means, tmp_path, record):
     """Each prompt's route measures and figure are on the answer page (#4905, #4917)."""
-    from openinterpretability.answer_review import review
+    from openinterpretability.answers.answer_review import review
     from openinterpretability.builder.compiler import compile_site
     from openinterpretability.builder.pages.explanation_pages import load_views
     from tests.test_explanation_records import _record as explanation
@@ -389,7 +389,7 @@ def test_the_page_draws_the_route_on_every_prompt(gpt2, means, tmp_path, record)
 
 def test_the_lens_and_spectrum_follow_the_layers_on_shared_axes(gpt2, means):
     """Each prompt's last token through the layers (#4917): one row per layer, shared axes."""
-    from openinterpretability.answer_review import review
+    from openinterpretability.answers.answer_review import review
 
     m = review(gpt2, means, _claim(), _probes(), ar.AnswerPolicy(null_sets=1)).verdict.measures
     first = m.readings["abcd"]
@@ -410,7 +410,7 @@ def test_the_lens_and_spectrum_follow_the_layers_on_shared_axes(gpt2, means):
 
 def test_with_the_corpus_the_record_holds_the_routes_space(gpt2, means):
     """#4934: the space where the route writes, its cloud, its arrows and each prompt's place."""
-    from openinterpretability.answer_review import review
+    from openinterpretability.answers.answer_review import review
 
     r = review(gpt2, means, _claim(), _probes(), ar.AnswerPolicy(null_sets=1), texts=TEXTS * 4)
     space = r.verdict.measures.route_space
@@ -418,5 +418,8 @@ def test_with_the_corpus_the_record_holds_the_routes_space(gpt2, means):
     assert set(space.arrows) == {"L0/H1", "L1/N3+"} and len(space.arrows["L0/H1"]) == 3
     first = r.verdict.measures.readings["abcd"]
     assert len(first.route_place) == 3 and len(first.route_place[0]) == len(first.tokens)
+    # Each run with one unit off is placed in the same space, not only the clean run.
+    assert set(first.unit_off) == {"L0/H1", "L1/N3+"}
+    assert all(len(view.route_place) == 3 for view in first.unit_off.values())
     plain = review(gpt2, means, _claim(), _probes(), ar.AnswerPolicy(null_sets=1))
     assert plain.verdict.measures.route_space is None  # no corpus, no route space

@@ -20,7 +20,7 @@ from openinterpretability.core.schemas import (
     ReviewPolicy,
     ScanEvidence,
 )
-from openinterpretability.measure_drafts import (
+from openinterpretability.scans.measure_drafts import (
     _fmt_rate,
     _pick_winner,
     _same_test_set,
@@ -275,7 +275,9 @@ def test_measure_drafts_with_jev_ranks_by_auroc_and_reuses_sample(monkeypatch):
             ],
         }
 
-    monkeypatch.setattr("openinterpretability.measure_drafts.sample_scan_windows", fake_sample)
+    monkeypatch.setattr(
+        "openinterpretability.scans.measure_drafts.sample_scan_windows", fake_sample
+    )
     monkeypatch.setenv(jev.API_KEY_ENV, "test-key")
 
     # Draft 1 has higher self_check BA (1.0), draft 2 has empty self_checks but better Jev AUROC.

@@ -7,8 +7,8 @@ import pytest
 import torch
 from click.testing import CliRunner
 
-from openinterpretability import sweep as sw
 from openinterpretability.explain import _captured
+from openinterpretability.scans import sweep as sw
 
 TEXTS = ["a b c d e f g h", "h g f e d c b a", "a c e g b d f h"] * 20
 WIDTH = 8
@@ -94,7 +94,9 @@ def test_no_variance_explains_nothing():
 def test_the_command_writes_one_row_per_pole(toy_runner, tmp_path, monkeypatch):
     from openinterpretability.cli import cli
 
-    monkeypatch.setattr("openinterpretability.cli_sweep._load_runner", lambda *a, **k: toy_runner)
+    monkeypatch.setattr(
+        "openinterpretability.cli.auditing.cli_sweep._load_runner", lambda *a, **k: toy_runner
+    )
     corpus = tmp_path / "corpus.jsonl"
     corpus.write_text("".join(json.dumps({"text": t}) + "\n" for t in TEXTS))
     out = tmp_path / "sweep.jsonl"
@@ -265,7 +267,9 @@ def test_block_wise_sweep_matches_single_block_and_cli_layers(toy_runner, tmp_pa
     assert sw.block_size(24, 4864, 2214, layers=0) == 1
 
     seen = []
-    monkeypatch.setattr("openinterpretability.cli_sweep._load_runner", lambda *a, **k: toy_runner)
+    monkeypatch.setattr(
+        "openinterpretability.cli.auditing.cli_sweep._load_runner", lambda *a, **k: toy_runner
+    )
     monkeypatch.setattr(
         sw, "sweep", lambda r, texts, tokens, width, layers=None: seen.append(layers) or []
     )

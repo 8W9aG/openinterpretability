@@ -10,7 +10,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 from dataclasses import dataclass
 
-from openinterpretability.planner_models import config_dims, model_config
+from openinterpretability.planning.planner_models import config_dims, model_config
 
 
 @dataclass(frozen=True)
@@ -87,7 +87,7 @@ def load_model_facts(models: Iterable[str], download: bool = True) -> dict[str, 
     Args:
         models: Model names whose configs to load.
         download: Whether to fetch missing configs from the Hub
-            (:func:`openinterpretability.planner_models.model_config`).
+            (:func:`openinterpretability.planning.planner_models.model_config`).
 
     Returns:
         Mapping from each loaded model name to its :class:`ModelFacts`.
@@ -223,7 +223,7 @@ def render_models(render, models, facts: dict, render_model, draws=()) -> list[d
         >>> pages, "openai-community/gpt2" in [r["name"] for r in rows]
         (['models/index.html'], True)
     """
-    from openinterpretability.planner import configured_models
+    from openinterpretability.planning.planner import configured_models
 
     configured = configured_models()
     empty = placeholder_models(configured, models, facts)

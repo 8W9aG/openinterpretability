@@ -19,7 +19,7 @@ import random
 from collections import Counter
 from collections.abc import Callable, Sequence
 
-from openinterpretability.explain_groups import HEAD
+from openinterpretability.explain.explain_groups import HEAD
 
 SEED = 15498
 RANK_FROM, RANK_TO = 2, 30  # the right token is near the top: the benchmark's median is 10 to 13

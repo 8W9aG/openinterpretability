@@ -156,14 +156,14 @@ def measure_record(runner, means, record, name: str) -> list[dict]:  # pragma: n
     """
     import random
 
-    from openinterpretability.answer_review import (
+    from openinterpretability.answers.answer_review import (
         _measure_lp,
         answer_token,
         every_unit,
         patch_hooks,
     )
     from openinterpretability.core.records.answer_records import parse_unit
-    from openinterpretability.explain_coverage import matched_draw
+    from openinterpretability.explain.explain_coverage import matched_draw
 
     claim, policy = record.claim, record.verdict.policy
     token = answer_token(runner, claim.answer)
@@ -204,8 +204,8 @@ def main(records: Path, out: Path, corpus: Path, device: str) -> None:  # pragma
     """
     from openinterpretability.cli import _load_runner
     from openinterpretability.core.records.answer_records import AnswerRecord
-    from openinterpretability.evidence import read_corpus
     from openinterpretability.explain import unit_means
+    from openinterpretability.scans.evidence import read_corpus
 
     found = []
     for path in sorted(records.rglob("*.json")):

@@ -4,7 +4,7 @@
 
 **Mismatch.** None found. We read the arXiv version, not the LREC PDF, so we didn't check the two against each other.
 
-**Status.** Used. The `ud-upos` and `ud-deprel` presets of `openinterpretability/concepts.py` label tokens with UD parts of speech and relations, from the English Web Treebank by default. `papers/default-on-poles` uses UD labels in its decoding test.
+**Status.** Used. The `ud-upos` and `ud-deprel` presets of `openinterpretability/corpora/concepts.py` label tokens with UD parts of speech and relations, from the English Web Treebank by default. `papers/default-on-poles` uses UD labels in its decoding test.
 
 **Read.** On 2026-11-20 a `web-fetch` subagent read the anthology page, the arXiv abstract page and the arXiv HTML for this page's author, a model (Claude Opus 5.5). It read the whole text in the source's own words, in two fetches: Sections 1 to 6 and the references. The LREC PDF came back as bytes that it couldn't read. Figures 1 and 2 are images, and Tables 1 and 2 came back flattened, so this page quotes their prose only.
 

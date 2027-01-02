@@ -1,0 +1,21 @@
+- section: Introduction
+  text: >-
+    Can non-linear MLP gates, local-scope prefix features, or joint bonus-scale tuning
+    break past +2 net gain on fresh WikiText-2 without losing LAMBADA gains? We tested
+    54 corpus-trained gate arms across Pythia-70m, GPT-2, and Qwen2.5-0.5B. {link}
+  media:
+    - auroc_and_nll
+- section: Do non-linear or jointly tuned gates break past +2 on fresh WikiText-2?
+  text: >-
+    Two-layer MLPs lift fresh WikiText-2 missed-copy AUROC to 0.665, 0.741, and 0.761,
+    yet 0 of 54 calibrated hard gates exceed +1 net gain (-5 to +1). Only local-scope
+    features reach +3 in soft mode on GPT-2 (and +4 in Pythia-70m sweeps).
+  media:
+    - wikitext_and_lambada
+- section: Why does joint scale optimisation fail to unlock the WikiText-2 oracle ceiling?
+  text: >-
+    Bonus-scale sweeps explain why: doubling the bonus scale saturates the WikiText-2
+    oracle ceiling (+10, +13, +9) while tripling non-copyable losses (28, 28, and 39).
+    Ordinary prose needs token-selective copy mechanisms, not richer scalar gates. {link}
+  media:
+    - scale_and_pareto

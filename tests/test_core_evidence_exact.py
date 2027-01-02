@@ -9,9 +9,9 @@ import re
 
 import pytest
 
-from openinterpretability import evidence_branch as eb
 from openinterpretability.core.records import evidence
 from openinterpretability.core.schemas import AuditRecord
+from openinterpretability.scans import evidence_branch as eb
 
 SHA = "ab" + "0" * 62
 

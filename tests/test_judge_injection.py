@@ -9,8 +9,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from openinterpretability import benchmark as bench
 from openinterpretability.agents.judge import ExplanationJudge, TaskWindow
+from openinterpretability.benchmarks import benchmark as bench
 from openinterpretability.core.fence import FENCE_TAG, fence_id
 
 PROBES = [{"text": f"active text {n}", "active": True} for n in range(4)] + [

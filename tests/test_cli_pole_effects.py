@@ -7,7 +7,7 @@ from click.testing import CliRunner
 
 from openinterpretability import __version__
 from openinterpretability.cli import cli
-from openinterpretability.planner_effects import table_path
+from openinterpretability.planning.planner_effects import table_path
 from tests.conftest import N_LAYERS
 
 

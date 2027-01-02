@@ -1,0 +1,295 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 614" width="760" height="614" role="img">
+<title>Six panels across Pythia-70m, GPT-2, and Qwen2.5-0.5B comparing nine copy-bonus mechanisms at 1.00x b0 in ungated and soft dist_scope gated modes. Top row shows held-out LAMBADA net gain; recency arms drop sharply while leading-only matches uniform exactly. Bottom row shows fresh WikiText-2 net gain: only GPT-2 gated induction_top4_norm breaks past +3 (+4), while Pythia-70m stays at most +2 and Qwen2.5-0.5B stays at or below 0.</title>
+<style>:root{--surface:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#6b6a66;--neutral:#8a8985;--wash:#d9d8d2;--grid:#e8e7e2;--axis:#bdbcb5;--c1:#2a78d6;--c2:#eb6834;--c3:#1baf7a}@media (prefers-color-scheme: dark){:root{--surface:#1a1a19;--ink:#f0efec;--ink2:#c3c2b7;--muted:#a3a299;--neutral:#8f8e86;--wash:#3f3f3b;--grid:#2c2c2a;--axis:#55554f;--c1:#3987e5;--c2:#d95926;--c3:#199e70}}
+.bg{fill:var(--surface)}
+text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;fill:var(--ink2);font-size:12px}
+.title{fill:var(--ink);font-size:17px;font-weight:600}
+.sub{font-size:13px}
+.head{fill:var(--ink);font-size:13px;font-weight:600}
+.ink{fill:var(--ink)}
+.small{fill:var(--muted);font-size:11px}
+.grid{stroke:var(--grid);stroke-width:1}
+.axis{stroke:var(--axis);stroke-width:1}
+.dip{stroke:var(--neutral);stroke-width:1}
+.curve{fill:none;stroke:var(--ink);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.line{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.range{stroke-width:2;stroke-linecap:round}
+.ring{stroke:var(--surface);stroke-width:2}
+.open{fill:var(--surface);stroke-width:2}
+.soft{opacity:.25}
+.ridge path{vector-effect:non-scaling-stroke}
+@media (prefers-reduced-motion: reduce){*{animation:none!important}}
+.bg2{fill:var(--surface)}
+.mesh{fill:none;stroke:var(--surface);stroke-width:.7;stroke-opacity:.8}
+.contour{stroke:var(--ink);stroke-width:2;stroke-linecap:round}
+.dipfloor{stroke:var(--ink);stroke-width:1.4;stroke-opacity:.75}
+.fc1{fill:var(--c1)}.fc2{fill:var(--c2)}.fc3{fill:var(--c3)}
+.fneutral{fill:var(--neutral)}.fwash{fill:var(--wash)}
+.sc1{stroke:var(--c1)}.sc2{stroke:var(--c2)}.sc3{stroke:var(--c3)}
+.sneutral{stroke:var(--neutral)}.swash{stroke:var(--wash)}
+.dash{stroke-dasharray:6 4}.dot{stroke-dasharray:2 4}.open{fill:none;stroke-width:1.6}.thin{stroke-width:1;opacity:.55}.bold{stroke-width:2.2}</style>
+<rect class="bg" width="760" height="614" rx="10"/>
+<text x="20.0" y="30.0" class="title">Token-selective copy bonuses reach +4 on gated GPT-2 yet stall on two other models</text>
+<text x="20.0" y="50.0" class="sub">Top: held-out LAMBADA net gain at 1.00x b0 (ungated circle, dist_scope gated square).</text>
+<text x="20.0" y="68.0" class="sub">Bottom: fresh WikiText-2 net gain vs +3 target (solid) and uniform oracle (dotted).</text>
+<text x="128.0" y="112.0" class="head">Pythia-70m (LAMBADA)</text>
+<path class="grid" d="M139.1 120.0L139.1 292.0"/>
+<text x="139.1" y="306.0" class="small" text-anchor="middle">-50</text>
+<path class="line" d="M194.4 120.0L194.4 292.0"/>
+<text x="194.4" y="306.0" class="small" text-anchor="middle">0</text>
+<path class="grid" d="M249.6 120.0L249.6 292.0"/>
+<text x="249.6" y="306.0" class="small" text-anchor="middle">+50</text>
+<path class="grid" d="M304.9 120.0L304.9 292.0"/>
+<text x="304.9" y="306.0" class="small" text-anchor="middle">+100</text>
+<text x="128.0" y="328.0" class="head">Pythia-70m (WikiText-2)</text>
+<path class="grid" d="M134.7 336.0L134.7 508.0"/>
+<text x="134.7" y="522.0" class="small" text-anchor="middle">-15</text>
+<path class="grid" d="M168.3 336.0L168.3 508.0"/>
+<text x="168.3" y="522.0" class="small" text-anchor="middle">-10</text>
+<path class="grid" d="M201.9 336.0L201.9 508.0"/>
+<text x="201.9" y="522.0" class="small" text-anchor="middle">-5</text>
+<path class="line" d="M235.4 336.0L235.4 508.0"/>
+<text x="235.4" y="522.0" class="small" text-anchor="middle">0</text>
+<path class="grid" d="M269.0 336.0L269.0 508.0"/>
+<text x="269.0" y="522.0" class="small" text-anchor="middle">+5</text>
+<path class="grid" d="M302.6 336.0L302.6 508.0"/>
+<text x="302.6" y="522.0" class="small" text-anchor="middle">+10</text>
+<path class="line sneutral" d="M255.6 336.0L255.6 508.0"/>
+<path class="line sneutral dot" d="M295.9 336.0L295.9 508.0"/>
+<text x="120.0" y="135.2" class="small" text-anchor="end">Uniform</text>
+<text x="120.0" y="351.2" class="small" text-anchor="end">Uniform</text>
+<path class="line thin" d="M298.3 131.2L264.0 131.2"/>
+<circle class="ink" cx="298.3" cy="131.2" r="3.8"/>
+<rect class="sneutral open" x="260.7" y="127.9" width="6.6" height="6.6" rx="1.5"/>
+<path class="line thin" d="M235.4 347.2L228.7 347.2"/>
+<circle class="ink" cx="235.4" cy="347.2" r="3.8"/>
+<rect class="sneutral open" x="225.4" y="343.9" width="6.6" height="6.6" rx="1.5"/>
+<text x="120.0" y="153.9" class="small" text-anchor="end">Leading only</text>
+<text x="120.0" y="369.9" class="small" text-anchor="end">Leading only</text>
+<path class="line thin" d="M298.3 149.9L264.0 149.9"/>
+<circle class="ink" cx="298.3" cy="149.9" r="3.8"/>
+<rect class="sneutral open" x="260.7" y="146.6" width="6.6" height="6.6" rx="1.5"/>
+<path class="line thin" d="M235.4 365.9L228.7 365.9"/>
+<circle class="ink" cx="235.4" cy="365.9" r="3.8"/>
+<rect class="sneutral open" x="225.4" y="362.6" width="6.6" height="6.6" rx="1.5"/>
+<text x="120.0" y="172.6" class="small" text-anchor="end">Recency H=8</text>
+<text x="120.0" y="388.6" class="small" text-anchor="end">Recency H=8</text>
+<path class="line thin" d="M189.9 168.6L193.2 168.6"/>
+<circle class="ink" cx="189.9" cy="168.6" r="3.8"/>
+<rect class="sneutral open" x="189.9" y="165.3" width="6.6" height="6.6" rx="1.5"/>
+<path class="line thin" d="M228.7 384.6L242.1 384.6"/>
+<circle class="ink" cx="228.7" cy="384.6" r="3.8"/>
+<rect class="sneutral open" x="238.8" y="381.3" width="6.6" height="6.6" rx="1.5"/>
+<text x="120.0" y="191.3" class="small" text-anchor="end">Recency H=16</text>
+<text x="120.0" y="407.3" class="small" text-anchor="end">Recency H=16</text>
+<path class="line thin" d="M205.4 187.3L202.1 187.3"/>
+<circle class="ink" cx="205.4" cy="187.3" r="3.8"/>
+<rect class="sneutral open" x="198.8" y="184.0" width="6.6" height="6.6" rx="1.5"/>
+<path class="line thin" d="M235.4 403.3L242.1 403.3"/>
+<circle class="ink" cx="235.4" cy="403.3" r="3.8"/>
+<rect class="sneutral open" x="238.8" y="400.0" width="6.6" height="6.6" rx="1.5"/>
+<text x="120.0" y="210.0" class="small" text-anchor="end">Recency H=32</text>
+<text x="120.0" y="426.0" class="small" text-anchor="end">Recency H=32</text>
+<path class="line thin" d="M235.3 206.0L224.2 206.0"/>
+<circle class="ink" cx="235.3" cy="206.0" r="3.8"/>
+<rect class="sneutral open" x="220.9" y="202.7" width="6.6" height="6.6" rx="1.5"/>
+<path class="line thin" d="M222.0 422.0L248.9 422.0"/>
+<circle class="ink" cx="222.0" cy="422.0" r="3.8"/>
+<rect class="sneutral open" x="245.6" y="418.7" width="6.6" height="6.6" rx="1.5"/>
+<text x="120.0" y="228.7" class="small" text-anchor="end">Local win 16</text>
+<text x="120.0" y="444.7" class="small" text-anchor="end">Local win 16</text>
+<path class="line thin" d="M168.9 224.7L181.1 224.7"/>
+<circle class="ink" cx="168.9" cy="224.7" r="3.8"/>
+<rect class="sneutral open" x="177.8" y="221.4" width="6.6" height="6.6" rx="1.5"/>
+<path class="line thin" d="M195.1 440.7L242.1 440.7"/>
+<circle class="ink" cx="195.1" cy="440.7" r="3.8"/>
+<rect class="sneutral open" x="238.8" y="437.4" width="6.6" height="6.6" rx="1.5"/>
+<text x="120.0" y="247.4" class="small" text-anchor="end">Ind. top-4 raw</text>
+<text x="120.0" y="463.4" class="small" text-anchor="end">Ind. top-4 raw</text>
+<path class="line thin" d="M212.0 243.4L203.2 243.4"/>
+<circle class="ink" cx="212.0" cy="243.4" r="3.8"/>
+<rect class="sneutral open" x="199.9" y="240.1" width="6.6" height="6.6" rx="1.5"/>
+<path class="line thin" d="M222.0 459.4L228.7 459.4"/>
+<circle class="ink" cx="222.0" cy="459.4" r="3.8"/>
+<rect class="sneutral open" x="225.4" y="456.1" width="6.6" height="6.6" rx="1.5"/>
+<text x="120.0" y="266.1" class="small" text-anchor="end">Ind. top-4 norm</text>
+<text x="120.0" y="482.1" class="small" text-anchor="end">Ind. top-4 norm</text>
+<path class="line thin" d="M232.0 262.1L216.5 262.1"/>
+<circle class="ink" cx="232.0" cy="262.1" r="3.8"/>
+<rect class="sneutral open" x="213.2" y="258.8" width="6.6" height="6.6" rx="1.5"/>
+<path class="line thin" d="M168.3 478.1L208.6 478.1"/>
+<circle class="ink" cx="168.3" cy="478.1" r="3.8"/>
+<rect class="sneutral open" x="205.3" y="474.8" width="6.6" height="6.6" rx="1.5"/>
+<text x="120.0" y="284.8" class="small" text-anchor="end">Ind. top-4 top-1</text>
+<text x="120.0" y="500.8" class="small" text-anchor="end">Ind. top-4 top-1</text>
+<path class="line thin" d="M202.1 280.8L198.8 280.8"/>
+<circle class="ink" cx="202.1" cy="280.8" r="3.8"/>
+<rect class="sneutral open" x="195.5" y="277.5" width="6.6" height="6.6" rx="1.5"/>
+<path class="line thin" d="M201.9 496.8L215.3 496.8"/>
+<circle class="ink" cx="201.9" cy="496.8" r="3.8"/>
+<rect class="sneutral open" x="212.0" y="493.5" width="6.6" height="6.6" rx="1.5"/>
+<text x="336.0" y="112.0" class="head">GPT-2 (LAMBADA)</text>
+<path class="grid" d="M347.1 120.0L347.1 292.0"/>
+<text x="347.1" y="306.0" class="small" text-anchor="middle">-50</text>
+<path class="line" d="M402.4 120.0L402.4 292.0"/>
+<text x="402.4" y="306.0" class="small" text-anchor="middle">0</text>
+<path class="grid" d="M457.6 120.0L457.6 292.0"/>
+<text x="457.6" y="306.0" class="small" text-anchor="middle">+50</text>
+<path class="grid" d="M512.9 120.0L512.9 292.0"/>
+<text x="512.9" y="306.0" class="small" text-anchor="middle">+100</text>
+<text x="336.0" y="328.0" class="head">GPT-2 (WikiText-2)</text>
+<path class="grid" d="M342.7 336.0L342.7 508.0"/>
+<text x="342.7" y="522.0" class="small" text-anchor="middle">-15</text>
+<path class="grid" d="M376.3 336.0L376.3 508.0"/>
+<text x="376.3" y="522.0" class="small" text-anchor="middle">-10</text>
+<path class="grid" d="M409.9 336.0L409.9 508.0"/>
+<text x="409.9" y="522.0" class="small" text-anchor="middle">-5</text>
+<path class="line" d="M443.4 336.0L443.4 508.0"/>
+<text x="443.4" y="522.0" class="small" text-anchor="middle">0</text>
+<path class="grid" d="M477.0 336.0L477.0 508.0"/>
+<text x="477.0" y="522.0" class="small" text-anchor="middle">+5</text>
+<path class="grid" d="M510.6 336.0L510.6 508.0"/>
+<text x="510.6" y="522.0" class="small" text-anchor="middle">+10</text>
+<path class="line sneutral" d="M463.6 336.0L463.6 508.0"/>
+<path class="line sneutral dot" d="M510.6 336.0L510.6 508.0"/>
+<path class="line thin" d="M510.7 131.2L487.5 131.2"/>
+<circle class="ink" cx="510.7" cy="131.2" r="3.8"/>
+<rect class="sneutral open" x="484.2" y="127.9" width="6.6" height="6.6" rx="1.5"/>
+<path class="line thin" d="M430.0 347.2L463.6 347.2"/>
+<circle class="ink" cx="430.0" cy="347.2" r="3.8"/>
+<rect class="sneutral open" x="460.3" y="343.9" width="6.6" height="6.6" rx="1.5"/>
+<path class="line thin" d="M510.7 149.9L487.5 149.9"/>
+<circle class="ink" cx="510.7" cy="149.9" r="3.8"/>
+<rect class="sneutral open" x="484.2" y="146.6" width="6.6" height="6.6" rx="1.5"/>
+<path class="line thin" d="M430.0 365.9L463.6 365.9"/>
+<circle class="ink" cx="430.0" cy="365.9" r="3.8"/>
+<rect class="sneutral open" x="460.3" y="362.6" width="6.6" height="6.6" rx="1.5"/>
+<path class="line thin" d="M374.7 168.6L386.9 168.6"/>
+<circle class="ink" cx="374.7" cy="168.6" r="3.8"/>
+<rect class="sneutral open" x="383.6" y="165.3" width="6.6" height="6.6" rx="1.5"/>
+<path class="line thin" d="M430.0 384.6L430.0 384.6"/>
+<circle class="ink" cx="430.0" cy="384.6" r="3.8"/>
+<rect class="sneutral open" x="426.7" y="381.3" width="6.6" height="6.6" rx="1.5"/>
+<path class="line thin" d="M397.9 187.3L402.4 187.3"/>
+<circle class="ink" cx="397.9" cy="187.3" r="3.8"/>
+<rect class="sneutral open" x="399.1" y="184.0" width="6.6" height="6.6" rx="1.5"/>
+<path class="line thin" d="M423.3 403.3L423.3 403.3"/>
+<circle class="ink" cx="423.3" cy="403.3" r="3.8"/>
+<rect class="sneutral open" x="420.0" y="400.0" width="6.6" height="6.6" rx="1.5"/>
+<path class="line thin" d="M425.6 206.0L423.4 206.0"/>
+<circle class="ink" cx="425.6" cy="206.0" r="3.8"/>
+<rect class="sneutral open" x="420.1" y="202.7" width="6.6" height="6.6" rx="1.5"/>
+<path class="line thin" d="M430.0 422.0L430.0 422.0"/>
+<circle class="ink" cx="430.0" cy="422.0" r="3.8"/>
+<rect class="sneutral open" x="426.7" y="418.7" width="6.6" height="6.6" rx="1.5"/>
+<path class="line thin" d="M358.1 224.7L373.6 224.7"/>
+<circle class="ink" cx="358.1" cy="224.7" r="3.8"/>
+<rect class="sneutral open" x="370.3" y="221.4" width="6.6" height="6.6" rx="1.5"/>
+<path class="line thin" d="M409.9 440.7L430.0 440.7"/>
+<circle class="ink" cx="409.9" cy="440.7" r="3.8"/>
+<rect class="sneutral open" x="426.7" y="437.4" width="6.6" height="6.6" rx="1.5"/>
+<path class="line thin" d="M413.4 243.4L410.1 243.4"/>
+<circle class="ink" cx="413.4" cy="243.4" r="3.8"/>
+<rect class="sneutral open" x="406.8" y="240.1" width="6.6" height="6.6" rx="1.5"/>
+<path class="line thin" d="M443.4 459.4L450.1 459.4"/>
+<circle class="ink" cx="443.4" cy="459.4" r="3.8"/>
+<rect class="sneutral open" x="446.8" y="456.1" width="6.6" height="6.6" rx="1.5"/>
+<path class="line thin" d="M484.2 262.1L466.5 262.1"/>
+<circle class="ink" cx="484.2" cy="262.1" r="3.8"/>
+<rect class="sneutral open" x="463.2" y="258.8" width="6.6" height="6.6" rx="1.5"/>
+<path class="line thin" d="M456.9 478.1L470.3 478.1"/>
+<circle class="ink" cx="456.9" cy="478.1" r="3.8"/>
+<rect class="sneutral open" x="467.0" y="474.8" width="6.6" height="6.6" rx="1.5"/>
+<path class="line thin" d="M448.8 280.8L442.2 280.8"/>
+<circle class="ink" cx="448.8" cy="280.8" r="3.8"/>
+<rect class="sneutral open" x="438.9" y="277.5" width="6.6" height="6.6" rx="1.5"/>
+<path class="line thin" d="M443.4 496.8L463.6 496.8"/>
+<circle class="ink" cx="443.4" cy="496.8" r="3.8"/>
+<rect class="sneutral open" x="460.3" y="493.5" width="6.6" height="6.6" rx="1.5"/>
+<text x="544.0" y="112.0" class="head">Qwen2.5-0.5B (LAMBADA)</text>
+<path class="grid" d="M555.1 120.0L555.1 292.0"/>
+<text x="555.1" y="306.0" class="small" text-anchor="middle">-50</text>
+<path class="line" d="M610.4 120.0L610.4 292.0"/>
+<text x="610.4" y="306.0" class="small" text-anchor="middle">0</text>
+<path class="grid" d="M665.6 120.0L665.6 292.0"/>
+<text x="665.6" y="306.0" class="small" text-anchor="middle">+50</text>
+<path class="grid" d="M720.9 120.0L720.9 292.0"/>
+<text x="720.9" y="306.0" class="small" text-anchor="middle">+100</text>
+<text x="544.0" y="328.0" class="head">Qwen2.5-0.5B (WikiText-2)</text>
+<path class="grid" d="M550.7 336.0L550.7 508.0"/>
+<text x="550.7" y="522.0" class="small" text-anchor="middle">-15</text>
+<path class="grid" d="M584.3 336.0L584.3 508.0"/>
+<text x="584.3" y="522.0" class="small" text-anchor="middle">-10</text>
+<path class="grid" d="M617.9 336.0L617.9 508.0"/>
+<text x="617.9" y="522.0" class="small" text-anchor="middle">-5</text>
+<path class="line" d="M651.4 336.0L651.4 508.0"/>
+<text x="651.4" y="522.0" class="small" text-anchor="middle">0</text>
+<path class="grid" d="M685.0 336.0L685.0 508.0"/>
+<text x="685.0" y="522.0" class="small" text-anchor="middle">+5</text>
+<path class="grid" d="M718.6 336.0L718.6 508.0"/>
+<text x="718.6" y="522.0" class="small" text-anchor="middle">+10</text>
+<path class="line sneutral" d="M671.6 336.0L671.6 508.0"/>
+<path class="line sneutral dot" d="M685.0 336.0L685.0 508.0"/>
+<path class="line thin" d="M674.5 131.2L612.6 131.2"/>
+<circle class="ink" cx="674.5" cy="131.2" r="3.8"/>
+<rect class="sneutral open" x="609.3" y="127.9" width="6.6" height="6.6" rx="1.5"/>
+<path class="line thin" d="M557.4 347.2L644.7 347.2"/>
+<circle class="ink" cx="557.4" cy="347.2" r="3.8"/>
+<rect class="sneutral open" x="641.4" y="343.9" width="6.6" height="6.6" rx="1.5"/>
+<path class="line thin" d="M674.5 149.9L612.6 149.9"/>
+<circle class="ink" cx="674.5" cy="149.9" r="3.8"/>
+<rect class="sneutral open" x="609.3" y="146.6" width="6.6" height="6.6" rx="1.5"/>
+<path class="line thin" d="M557.4 365.9L644.7 365.9"/>
+<circle class="ink" cx="557.4" cy="365.9" r="3.8"/>
+<rect class="sneutral open" x="641.4" y="362.6" width="6.6" height="6.6" rx="1.5"/>
+<path class="line thin" d="M587.1 168.6L610.4 168.6"/>
+<circle class="ink" cx="587.1" cy="168.6" r="3.8"/>
+<rect class="sneutral open" x="607.1" y="165.3" width="6.6" height="6.6" rx="1.5"/>
+<path class="line thin" d="M638.0 384.6L651.4 384.6"/>
+<circle class="ink" cx="638.0" cy="384.6" r="3.8"/>
+<rect class="sneutral open" x="648.1" y="381.3" width="6.6" height="6.6" rx="1.5"/>
+<path class="line thin" d="M593.8 187.3L611.5 187.3"/>
+<circle class="ink" cx="593.8" cy="187.3" r="3.8"/>
+<rect class="sneutral open" x="608.2" y="184.0" width="6.6" height="6.6" rx="1.5"/>
+<path class="line thin" d="M631.3 403.3L644.7 403.3"/>
+<circle class="ink" cx="631.3" cy="403.3" r="3.8"/>
+<rect class="sneutral open" x="641.4" y="400.0" width="6.6" height="6.6" rx="1.5"/>
+<path class="line thin" d="M632.5 206.0L612.6 206.0"/>
+<circle class="ink" cx="632.5" cy="206.0" r="3.8"/>
+<rect class="sneutral open" x="609.3" y="202.7" width="6.6" height="6.6" rx="1.5"/>
+<path class="line thin" d="M604.4 422.0L644.7 422.0"/>
+<circle class="ink" cx="604.4" cy="422.0" r="3.8"/>
+<rect class="sneutral open" x="641.4" y="418.7" width="6.6" height="6.6" rx="1.5"/>
+<path class="line thin" d="M554.0 224.7L610.4 224.7"/>
+<circle class="ink" cx="554.0" cy="224.7" r="3.8"/>
+<rect class="sneutral open" x="607.1" y="221.4" width="6.6" height="6.6" rx="1.5"/>
+<path class="line thin" d="M591.0 440.7L651.4 440.7"/>
+<circle class="ink" cx="591.0" cy="440.7" r="3.8"/>
+<rect class="sneutral open" x="648.1" y="437.4" width="6.6" height="6.6" rx="1.5"/>
+<path class="line thin" d="M620.3 243.4L610.4 243.4"/>
+<circle class="ink" cx="620.3" cy="243.4" r="3.8"/>
+<rect class="sneutral open" x="607.1" y="240.1" width="6.6" height="6.6" rx="1.5"/>
+<path class="line thin" d="M651.4 459.4L651.4 459.4"/>
+<circle class="ink" cx="651.4" cy="459.4" r="3.8"/>
+<rect class="sneutral open" x="648.1" y="456.1" width="6.6" height="6.6" rx="1.5"/>
+<path class="line thin" d="M667.9 262.1L610.4 262.1"/>
+<circle class="ink" cx="667.9" cy="262.1" r="3.8"/>
+<rect class="sneutral open" x="607.1" y="258.8" width="6.6" height="6.6" rx="1.5"/>
+<path class="line thin" d="M651.4 478.1L651.4 478.1"/>
+<circle class="ink" cx="651.4" cy="478.1" r="3.8"/>
+<rect class="sneutral open" x="648.1" y="474.8" width="6.6" height="6.6" rx="1.5"/>
+<path class="line thin" d="M657.9 280.8L609.2 280.8"/>
+<circle class="ink" cx="657.9" cy="280.8" r="3.8"/>
+<rect class="sneutral open" x="605.9" y="277.5" width="6.6" height="6.6" rx="1.5"/>
+<path class="line thin" d="M631.3 496.8L651.4 496.8"/>
+<circle class="ink" cx="631.3" cy="496.8" r="3.8"/>
+<rect class="sneutral open" x="648.1" y="493.5" width="6.6" height="6.6" rx="1.5"/>
+<circle class="ink" cx="140.0" cy="544.0" r="3.8"/>
+<text x="150.0" y="548.0" class="small">Ungated (1.00x b0)</text>
+<rect class="sneutral open" x="278.0" y="540.7" width="6.6" height="6.6" rx="1.5"/>
+<text x="290.0" y="548.0" class="small">Soft dist_scope gated</text>
+<path class="line sneutral" d="M432.0 544.0L452.0 544.0"/>
+<text x="458.0" y="548.0" class="small">+3 target</text>
+<path class="line sneutral dot" d="M530.0 544.0L550.0 544.0"/>
+<text x="556.0" y="548.0" class="small">Uniform oracle</text>
+</svg>

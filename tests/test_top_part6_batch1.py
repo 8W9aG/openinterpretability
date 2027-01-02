@@ -7,8 +7,11 @@ from types import SimpleNamespace
 
 import torch
 
-from openinterpretability import head_sisters, loop_sessions, model_check, sweep
+from openinterpretability import model_check
 from openinterpretability.core.schemas import ExperimentProvenance, HeadIdentifier
+from openinterpretability.crossmodel import head_sisters
+from openinterpretability.loops import loop_sessions
+from openinterpretability.scans import sweep
 
 
 def test_sweep_layer_sums_by_position_keys():

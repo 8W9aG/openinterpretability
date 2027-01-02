@@ -8,8 +8,8 @@ from dataclasses import dataclass
 import pytest
 from click.testing import CliRunner
 
-from openinterpretability.baseline import BaselineRow
-from openinterpretability.n2g import (
+from openinterpretability.scans.baseline import BaselineRow
+from openinterpretability.scans.n2g import (
     WILDCARD,
     Graph,
     Pattern,
@@ -93,7 +93,7 @@ def test_the_report_states_its_method():
     page = report([_row("VERIFIED", 0.9, 0.7, fuzzing=(0.7, 0.6))], patterns=1, empty=0)
     lines = page.splitlines()
     assert lines[0] == "# Neuron to Graph (N2G) as a non-LLM explainer baseline"
-    method = "`openinterpretability/n2g.py`, `openinterpretability/harness/n2g.py` and docs/"
+    method = "`openinterpretability/scans/n2g.py`, `openinterpretability/harness/n2g.py` and docs/"
     assert f"Method: {method}PROTOCOL.md" in page
     assert "detection 50%, fuzzing 50%." in page
     for phrase in (
@@ -180,7 +180,7 @@ def test_the_command_builds_each_graph_once_and_scores_the_stored_windows(
     loads = []
     monkeypatch.setattr("openinterpretability.cli._load_runner",
                         lambda *a, **k: loads.append(a) or toy_runner)  # fmt: skip
-    monkeypatch.setattr("openinterpretability.reproduce.pinned_environment",
+    monkeypatch.setattr("openinterpretability.reproduction.reproduce.pinned_environment",
                         lambda r: ("rev1", "float32"))  # fmt: skip
     built = []
     texts = [e.text for e in record.submission.top_examples]
@@ -223,7 +223,7 @@ def test_the_command_builds_each_graph_once_and_scores_the_stored_windows(
 
 
 def test_a_row_answers_inactive_below_the_threshold(record):
-    from openinterpretability.cli_baseline import n2g_row
+    from openinterpretability.cli.auditing.cli_baseline import n2g_row
     from tests.test_baseline import scores
     from tests.test_cli_baseline import _record
 

@@ -98,7 +98,7 @@ def test_load_model_facts_of_no_models(monkeypatch):
 def test_render_models_counts_the_draws_and_returns_the_rows(monkeypatch):
     """The Models page reads the draws for its explore focus, and llms.txt gets its rows."""
     import openinterpretability.builder.registry.stopped as stopped
-    import openinterpretability.planner as planner
+    import openinterpretability.planning.planner as planner
 
     seen = []
     monkeypatch.setattr(planner, "configured_models", lambda: ("m",))

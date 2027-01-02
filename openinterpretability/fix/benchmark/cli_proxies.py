@@ -10,7 +10,7 @@ import click
 
 from openinterpretability.capability.definitions import BENCHMARKS
 from openinterpretability.cli import _load_runner
-from openinterpretability.cli_fix import fix_group
+from openinterpretability.cli.runs.cli_fix import fix_group
 from openinterpretability.fix.benchmark.proxies import SEED
 from openinterpretability.fix.cli_diagnose import GREEDY
 
@@ -97,10 +97,10 @@ def proxies_command(  # long-function: a click command; one linear run, one call
         True
     """
     from openinterpretability.capability.run import encode, read_items
-    from openinterpretability.cli_explain_helpers import _default_corpus
-    from openinterpretability.evidence import read_corpus
+    from openinterpretability.cli.runs.cli_explain_helpers import _default_corpus
     from openinterpretability.explain import logits_with, unit_means
     from openinterpretability.fix.benchmark import proxies as px
+    from openinterpretability.scans.evidence import read_corpus
 
     benchmark = BENCHMARKS[benchmark_name]
     meta, failures = read_diagnosis(diagnosis)

@@ -7,17 +7,17 @@ from types import SimpleNamespace
 
 import pytest
 
-from openinterpretability import ask_direct as ad
-from openinterpretability import experiment_loop as el
-from openinterpretability import experiment_run as er
-from openinterpretability import lean_proposer as lp
-from openinterpretability import providers
 from openinterpretability.agents.proposer import (
     CounterfactualDraft,
     HypothesisDraft,
     ProposerAgent,
 )
 from openinterpretability.core.costs import ExternalUsage, usage_path
+from openinterpretability.loops import experiment_loop as el
+from openinterpretability.loops import experiment_run as er
+from openinterpretability.sessions import ask_direct as ad
+from openinterpretability.sessions import lean_proposer as lp
+from openinterpretability.sessions import providers
 
 DEEPSEEK = providers.Provider("deepseek", "ds[1m]", "K", base_url="https://api.test")
 PAIR = CounterfactualDraft(base_prompt="a b", counterfactual_prompt="a c", expected_delta=0.5,
@@ -104,7 +104,7 @@ def test_a_revision_is_one_call_that_measures_nothing(tmp_path):
 
 
 def test_the_prompt_that_a_mock_review_writes_is_answered_with_one_call(tmp_path):
-    from openinterpretability import ask_mock_review as amr
+    from openinterpretability.sessions import ask_mock_review as amr
 
     first, answer = _prompt(tmp_path)
     answer.write_text(CLAIM.model_dump_json())
@@ -317,10 +317,10 @@ def _checker(tmp_path, monkeypatch, claim="detector", key=True, report=None, err
     import click
 
     from openinterpretability import cli
-    from openinterpretability import measure_disagreements as md
     from openinterpretability.agents import jev
     from openinterpretability.core.exceptions import AgentError
     from openinterpretability.core.schemas import ReviewPolicy, ScanEvidence
+    from openinterpretability.scans import measure_disagreements as md
 
     def api_key():
         if not key:

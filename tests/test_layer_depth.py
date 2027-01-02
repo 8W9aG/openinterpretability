@@ -5,8 +5,8 @@ import json
 import sys
 from pathlib import Path
 
-from openinterpretability.head_sisters import HeadSisterRow
-from openinterpretability.sisters import SisterRow
+from openinterpretability.crossmodel.head_sisters import HeadSisterRow
+from openinterpretability.crossmodel.sisters import SisterRow
 
 _SCRIPTS = Path(__file__).parents[1] / "scripts"
 sys.path.insert(0, str(_SCRIPTS))

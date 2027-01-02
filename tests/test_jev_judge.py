@@ -53,7 +53,7 @@ def test_is_jev_model_and_api_key_lookup(tmp_path, monkeypatch):
         jev.api_key({}, missing)
 
     # Default env and dotenv use os.environ and providers.dotenv_paths (#8421).
-    from openinterpretability import providers
+    from openinterpretability.sessions import providers
 
     monkeypatch.setattr(providers, "dotenv_paths", lambda: [Path(".env")])
     empty_dir = tmp_path / "empty"
@@ -299,7 +299,7 @@ def test_explanation_judge_dispatches_typesafe_and_pricing_prices_jev(monkeypatc
 
 
 def test_auto_picks_jev_only_when_a_key_is_found(monkeypatch, tmp_path):
-    from openinterpretability import providers
+    from openinterpretability.sessions import providers
 
     monkeypatch.delenv("TYPESAFE_API_KEY", raising=False)
     monkeypatch.setattr(providers, "dotenv_paths", lambda: [tmp_path / ".env"])

@@ -100,7 +100,7 @@ def main(device: str, only: str | None) -> None:
         device: The device option for ``explain``.
         only: One model to run, or every model.
     """
-    from openinterpretability.planner import configured_models
+    from openinterpretability.planning.planner import configured_models
 
     prompts = tracked()
     gaps = missing(prompts, list(configured_models()))

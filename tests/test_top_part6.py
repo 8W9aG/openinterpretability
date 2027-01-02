@@ -1,4 +1,4 @@
-"""Unit tests for openinterpretability.cli_corpus and openinterpretability.cli_baseline."""
+"""Unit tests for cli_corpus and cli_baseline."""
 
 from __future__ import annotations
 
@@ -9,11 +9,9 @@ import click
 import pytest
 from click.testing import CliRunner
 
-from openinterpretability import cli_baseline, cli_corpus
 from openinterpretability.agents.judge import DetectionAnswer, FuzzingAnswer
-from openinterpretability.baseline import METRICS, BaselineRow
-from openinterpretability.blends import DEFAULT_DATASET
-from openinterpretability.cli import cli
+from openinterpretability.cli import cli, cli_corpus
+from openinterpretability.cli.auditing import cli_baseline
 from openinterpretability.core.analysis.explanation import (
     ExplanationScores,
     JudgeScore,
@@ -31,7 +29,9 @@ from openinterpretability.core.schemas import (
     FeatureIdentifier,
     HeadIdentifier,
 )
-from openinterpretability.corpus import LAYOUTS, PRESETS
+from openinterpretability.corpora.blends import DEFAULT_DATASET
+from openinterpretability.corpora.corpus import LAYOUTS, PRESETS
+from openinterpretability.scans.baseline import METRICS, BaselineRow
 
 
 def test_cli_corpus_options_checks_report_and_commands(tmp_path, monkeypatch, capsys):
@@ -109,11 +109,11 @@ def test_cli_corpus_options_checks_report_and_commands(tmp_path, monkeypatch, ca
     )
     assert cap2.err == ""
 
-    import openinterpretability.blends as blends_mod
-    import openinterpretability.cli_review as cli_review_mod
-    import openinterpretability.corpus as corpus_mod
-    import openinterpretability.corpus_cache as cc_mod
-    import openinterpretability.corpus_rebuild as rebuild_mod
+    import openinterpretability.cli.auditing.cli_review as cli_review_mod
+    import openinterpretability.corpora.blends as blends_mod
+    import openinterpretability.corpora.corpus as corpus_mod
+    import openinterpretability.corpora.corpus_cache as cc_mod
+    import openinterpretability.corpora.corpus_rebuild as rebuild_mod
 
     runner = CliRunner()
     rec_file = tmp_path / "rec.json"
@@ -384,16 +384,16 @@ def _make_scored_record(record, *, ident=None, with_fuzz=True, with_emb=True, wi
 
 
 def test_cli_baseline_helpers_and_commands(tmp_path, record, monkeypatch, capsys):
-    import openinterpretability.baseline as base_mod
+    import openinterpretability.benchmarks.neuronpedia_baseline as np_base_mod
     import openinterpretability.builder.archive.wiki as wiki_mod
     import openinterpretability.cli as cli_mod
-    import openinterpretability.cli_score as cli_score_mod
-    import openinterpretability.crossref as crossref_mod
+    import openinterpretability.cli.auditing.cli_score as cli_score_mod
+    import openinterpretability.crossmodel.crossref as crossref_mod
     import openinterpretability.harness.explanation_scores as h_es_mod
     import openinterpretability.harness.patchscope as h_ps_mod
     import openinterpretability.harness.units as h_units_mod
-    import openinterpretability.neuronpedia_baseline as np_base_mod
-    import openinterpretability.reproduce as reproduce_mod
+    import openinterpretability.reproduction.reproduce as reproduce_mod
+    import openinterpretability.scans.baseline as base_mod
 
     pb_p = {p.name: p for p in cli_baseline.patchscope_baseline.params}
     assert pb_p["work_dir"].default == "exchange/patchscope-baseline"

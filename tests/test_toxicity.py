@@ -5,10 +5,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from openinterpretability import toxicity
-from openinterpretability.toxicity import _HATE, _TOXICITY, _label, _matches, sentences
-from openinterpretability.toxicity import hate_matches as real_hate_matches
-from openinterpretability.toxicity import toxicity_matches as real_toxicity_matches
+from openinterpretability.corpora import toxicity
+from openinterpretability.corpora.toxicity import _HATE, _TOXICITY, _label, _matches, sentences
+from openinterpretability.corpora.toxicity import hate_matches as real_hate_matches
+from openinterpretability.corpora.toxicity import toxicity_matches as real_toxicity_matches
 
 
 def _scores(**found):

@@ -88,7 +88,7 @@ The authors replicate on two Llama sizes, on an independent L1 crosscoder and on
 
 **Crosscoders could also compare checkpoints.** [`docs/analyses/sister-neurons.md`](../analyses/sister-neurons.md) and `open-interpretability sisters` match neurons across models by activation. A crosscoder over two Pythia checkpoints could show features that move between neurons during training. The paper tests only base and fine-tuned pairs, so this is our inference and not a proposal.
 
-**The paper's Latent Decoupling is a form of the superposition that `explain_groups.py` records.** In Latent Decoupling, one concept is one latent in one model and a mix of latents in the other. The repo's superposition entities (`openinterpretability/explain_groups.py`) are sparse directions over one layer's neurons. A pole whose function moves into such a direction after tuning would look, at its own index, like a pole that fails. The repo cannot yet tell those two cases apart.
+**The paper's Latent Decoupling is a form of the superposition that `explain_groups.py` records.** In Latent Decoupling, one concept is one latent in one model and a mix of latents in the other. The repo's superposition entities (`openinterpretability/explain/explain_groups.py`) are sparse directions over one layer's neurons. A pole whose function moves into such a direction after tuning would look, at its own index, like a pole that fails. The repo cannot yet tell those two cases apart.
 
 ### Follow-up proposed
 

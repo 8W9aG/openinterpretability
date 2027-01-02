@@ -297,3 +297,21 @@ The single-neuron and pairwise decomposition of Table 5 and Figure 4 (#7164) ran
 ### C. Who did the work
 
 Claude Opus 5.5 in Claude Code wrote the initial plan, code, analysis and text (#5163, #7071, #6892). Gemini in Antigravity added the single-neuron and pairwise interaction study of neuron 671 of layer 1 and neuron 813 of layer 2, its figure and the final revision (#7164). Earlier automated runs wrote and reviewed the explanations and their test prompts.
+
+## Addenda
+
+### 2026-12-31: the scores with exact gradients (#15636)
+
+The neuron scores take gradients through attention. The stored scores ran on a CUDA GPU (`--device cuda`), before we found that PyTorch's fused attention kernels there give wrong gradients for pythia-70m and small errors for Qwen2.5-0.5B ([`docs/analyses/cuda-attention-gradients.md`](../../docs/analyses/cuda-attention-gradients.md)). `scripts/wrapper_prune.py` now runs its gradient pass inside `exact_attention_grads`. We measured the three stored score rows again on an Apple M1 Max CPU: `write`/`base`, `input`/`base` and `write`/`failed`. A CPU run does not use the CUDA kernels. The keep tests, held-out KL, single-neuron drops and measured drops are forward passes, so their stored values stand.
+
+**No claim changes.** The sets of the top 5, 15, 50, 150 and 500 neurons are the same in all three variants, and the top 10 order is the same. The top 500 candidates of the measured-drop ranking are the same set. So every pruned set, every matched random set, the measured-drop ranking and every keep share stay the same.
+
+**Table A1.** The new scores against the stored CUDA scores, over the 116,736 neuron scores of each variant.
+
+| Variant | Scores equal at 8 decimals | Largest absolute difference | Median absolute difference |
+| --- | ---: | ---: | ---: |
+| `write`/`base` | 55,070 | $1.21 \times 10^{-5}$ | $10^{-8}$ |
+| `input`/`base` | 38,656 | $2.42 \times 10^{-5}$ | $10^{-8}$ |
+| `write`/`failed` | 40,230 | $2.46 \times 10^{-5}$ | $10^{-8}$ |
+
+Relative differences are largest near zero, where the stored score rounds to 8 decimals, and they move no neuron into or out of the top 500. `addendum-exact-scores.jsonl` holds the three new score rows. We computed them with `wrapper_prune.scores` on the CPU for the same corpus windows and the same failed-pole split as the stored run, on the `wiki/` records of commit 9c696ad71.

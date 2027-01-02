@@ -1,0 +1,136 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 439" width="760" height="439" role="img">
+<title>Animated three-panel chart (Pythia-70m, GPT-2, Qwen2.5-0.5B) stepping through seven measured bonus scales from 0.25x to 4.00x b0. The single-token target oracle climbs steeply to +66, +82, and +76 on fresh WikiText-2, whereas the uniform oracle saturates at +11, +16, and +13, and uniform, recency, and induction-head bonuses all remain at or below +3.</title>
+<style>:root{--surface:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#6b6a66;--neutral:#8a8985;--wash:#d9d8d2;--grid:#e8e7e2;--axis:#bdbcb5;--c1:#2a78d6;--c2:#eb6834;--c3:#1baf7a}@media (prefers-color-scheme: dark){:root{--surface:#1a1a19;--ink:#f0efec;--ink2:#c3c2b7;--muted:#a3a299;--neutral:#8f8e86;--wash:#3f3f3b;--grid:#2c2c2a;--axis:#55554f;--c1:#3987e5;--c2:#d95926;--c3:#199e70}}
+.bg{fill:var(--surface)}
+text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;fill:var(--ink2);font-size:12px}
+.title{fill:var(--ink);font-size:17px;font-weight:600}
+.sub{font-size:13px}
+.head{fill:var(--ink);font-size:13px;font-weight:600}
+.ink{fill:var(--ink)}
+.small{fill:var(--muted);font-size:11px}
+.grid{stroke:var(--grid);stroke-width:1}
+.axis{stroke:var(--axis);stroke-width:1}
+.dip{stroke:var(--neutral);stroke-width:1}
+.curve{fill:none;stroke:var(--ink);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.line{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.range{stroke-width:2;stroke-linecap:round}
+.ring{stroke:var(--surface);stroke-width:2}
+.open{fill:var(--surface);stroke-width:2}
+.soft{opacity:.25}
+.ridge path{vector-effect:non-scaling-stroke}
+@media (prefers-reduced-motion: reduce){*{animation:none!important}}
+.bg2{fill:var(--surface)}
+.mesh{fill:none;stroke:var(--surface);stroke-width:.7;stroke-opacity:.8}
+.contour{stroke:var(--ink);stroke-width:2;stroke-linecap:round}
+.dipfloor{stroke:var(--ink);stroke-width:1.4;stroke-opacity:.75}
+.fc1{fill:var(--c1)}.fc2{fill:var(--c2)}.fc3{fill:var(--c3)}
+.fneutral{fill:var(--neutral)}.fwash{fill:var(--wash)}
+.sc1{stroke:var(--c1)}.sc2{stroke:var(--c2)}.sc3{stroke:var(--c3)}
+.sneutral{stroke:var(--neutral)}.swash{stroke:var(--wash)}
+.dash{stroke-dasharray:6 4}.dot{stroke-dasharray:2 4}.open{fill:none;stroke-width:1.6}.thin{stroke-width:1;opacity:.55}.bold{stroke-width:2.2}@keyframes sc0{0%{opacity:0}0.0%{opacity:1}13.3%{opacity:0}100%{opacity:0}}.sc0{animation:sc0 8s step-end infinite;opacity:0}@keyframes sc1{0%{opacity:0}13.3%{opacity:1}26.7%{opacity:0}100%{opacity:0}}.sc1{animation:sc1 8s step-end infinite;opacity:0}@keyframes sc2{0%{opacity:0}26.7%{opacity:1}40.0%{opacity:0}100%{opacity:0}}.sc2{animation:sc2 8s step-end infinite;opacity:0}@keyframes sc3{0%{opacity:0}40.0%{opacity:1}53.3%{opacity:0}100%{opacity:0}}.sc3{animation:sc3 8s step-end infinite;opacity:0}@keyframes sc4{0%{opacity:0}53.3%{opacity:1}66.7%{opacity:0}100%{opacity:0}}.sc4{animation:sc4 8s step-end infinite;opacity:0}@keyframes sc5{0%{opacity:0}66.7%{opacity:1}80.0%{opacity:0}100%{opacity:0}}.sc5{animation:sc5 8s step-end infinite;opacity:0}@keyframes sc6{0%{opacity:0}80.0%{opacity:1}100%{opacity:1}}.sc6{animation:sc6 8s step-end infinite;opacity:1}@keyframes m0s0{0.0%{transform:translate(73.8px,236.6px)}13.3%{transform:translate(85.6px,235.2px)}26.7%{transform:translate(97.4px,227.2px)}40.0%{transform:translate(109.1px,219.1px)}53.3%{transform:translate(132.7px,198.8px)}66.7%{transform:translate(156.3px,188.0px)}80.0%{transform:translate(250.6px,155.7px)}100%{transform:translate(250.6px,155.7px)}}.m0s0{animation:m0s0 8s step-end infinite;transform:translate(250.6px,155.7px)}@keyframes m0s1{0.0%{transform:translate(73.8px,247.4px)}13.3%{transform:translate(85.6px,251.4px)}26.7%{transform:translate(97.4px,254.1px)}40.0%{transform:translate(109.1px,258.2px)}53.3%{transform:translate(132.7px,255.5px)}66.7%{transform:translate(156.3px,264.9px)}80.0%{transform:translate(250.6px,293.2px)}100%{transform:translate(250.6px,293.2px)}}.m0s1{animation:m0s1 8s step-end infinite;transform:translate(250.6px,293.2px)}@keyframes m1s0{0.0%{transform:translate(293.8px,235.2px)}13.3%{transform:translate(305.6px,217.7px)}26.7%{transform:translate(317.4px,209.6px)}40.0%{transform:translate(329.1px,202.9px)}53.3%{transform:translate(352.7px,196.1px)}66.7%{transform:translate(376.3px,185.3px)}80.0%{transform:translate(470.6px,134.1px)}100%{transform:translate(470.6px,134.1px)}}.m1s0{animation:m1s0 8s step-end infinite;transform:translate(470.6px,134.1px)}@keyframes m1s1{0.0%{transform:translate(293.8px,244.7px)}13.3%{transform:translate(305.6px,240.6px)}26.7%{transform:translate(317.4px,243.3px)}40.0%{transform:translate(329.1px,242.0px)}53.3%{transform:translate(352.7px,244.7px)}66.7%{transform:translate(376.3px,251.4px)}80.0%{transform:translate(470.6px,269.0px)}100%{transform:translate(470.6px,269.0px)}}.m1s1{animation:m1s1 8s step-end infinite;transform:translate(470.6px,269.0px)}@keyframes m2s0{0.0%{transform:translate(513.8px,237.9px)}13.3%{transform:translate(525.6px,228.5px)}26.7%{transform:translate(537.4px,225.8px)}40.0%{transform:translate(549.1px,219.1px)}53.3%{transform:translate(572.7px,206.9px)}66.7%{transform:translate(596.3px,190.7px)}80.0%{transform:translate(690.6px,142.2px)}100%{transform:translate(690.6px,142.2px)}}.m2s0{animation:m2s0 8s step-end infinite;transform:translate(690.6px,142.2px)}@keyframes m2s1{0.0%{transform:translate(513.8px,244.7px)}13.3%{transform:translate(525.6px,246.0px)}26.7%{transform:translate(537.4px,243.3px)}40.0%{transform:translate(549.1px,244.7px)}53.3%{transform:translate(572.7px,251.4px)}66.7%{transform:translate(596.3px,260.9px)}80.0%{transform:translate(690.6px,286.5px)}100%{transform:translate(690.6px,286.5px)}}.m2s1{animation:m2s1 8s step-end infinite;transform:translate(690.6px,286.5px)}</style>
+<rect class="bg" width="760" height="439" rx="10"/>
+<text x="20.0" y="30.0" class="title">Single-token target oracles reach +66–+82 on WikiText-2 while every frozen heuristic stalls</text>
+<text x="20.0" y="50.0" class="sub">Fresh WikiText-2 net gain across 7 measured scales (0.25x to 4.00x b0): single-token</text>
+<text x="20.0" y="68.0" class="sub">target oracle (bold), uniform oracle (dashed), ind. norm (solid), recency (dot).</text>
+<text x="700.0" y="112.0" class="small sc0" text-anchor="end">Scale: 0.25× b0</text>
+<text x="700.0" y="112.0" class="small sc1" text-anchor="end">Scale: 0.50× b0</text>
+<text x="700.0" y="112.0" class="small sc2" text-anchor="end">Scale: 0.75× b0</text>
+<text x="700.0" y="112.0" class="small sc3" text-anchor="end">Scale: 1.00× b0</text>
+<text x="700.0" y="112.0" class="small sc4" text-anchor="end">Scale: 1.50× b0</text>
+<text x="700.0" y="112.0" class="small sc5" text-anchor="end">Scale: 2.00× b0</text>
+<text x="700.0" y="112.0" class="small sc6" text-anchor="end">Scale: 4.00× b0</text>
+<text x="62.0" y="118.0" class="head">Pythia-70m</text>
+<path class="grid" d="M109.1 126.0L109.1 331.0"/>
+<text x="109.1" y="346.0" class="small" text-anchor="middle">1x</text>
+<path class="grid" d="M156.3 126.0L156.3 331.0"/>
+<text x="156.3" y="346.0" class="small" text-anchor="middle">2x</text>
+<path class="grid" d="M203.4 126.0L203.4 331.0"/>
+<text x="203.4" y="346.0" class="small" text-anchor="middle">3x</text>
+<path class="grid" d="M250.6 126.0L250.6 331.0"/>
+<text x="250.6" y="346.0" class="small" text-anchor="middle">4x</text>
+<path class="grid" d="M62.0 325.6L260.0 325.6"/>
+<text x="54.0" y="329.6" class="small" text-anchor="end">-60</text>
+<path class="grid" d="M62.0 298.6L260.0 298.6"/>
+<text x="54.0" y="302.6" class="small" text-anchor="end">-40</text>
+<path class="grid" d="M62.0 271.7L260.0 271.7"/>
+<text x="54.0" y="275.7" class="small" text-anchor="end">-20</text>
+<path class="line" d="M62.0 244.7L260.0 244.7"/>
+<text x="54.0" y="248.7" class="small" text-anchor="end">0</text>
+<path class="grid" d="M62.0 217.7L260.0 217.7"/>
+<text x="54.0" y="221.7" class="small" text-anchor="end">+20</text>
+<path class="grid" d="M62.0 190.7L260.0 190.7"/>
+<text x="54.0" y="194.7" class="small" text-anchor="end">+40</text>
+<path class="grid" d="M62.0 163.8L260.0 163.8"/>
+<text x="54.0" y="167.8" class="small" text-anchor="end">+60</text>
+<path class="grid" d="M62.0 136.8L260.0 136.8"/>
+<text x="54.0" y="140.8" class="small" text-anchor="end">+80</text>
+<path class="curve bold" d="M73.8 236.6L85.6 235.2L97.4 227.2L109.1 219.1L132.7 198.8L156.3 188.0L250.6 155.7"/>
+<path class="line sneutral dash" d="M73.8 242.0L85.6 240.6L97.4 236.6L109.1 232.5L132.7 231.2L156.3 231.2L250.6 229.8"/>
+<path class="line sneutral" d="M73.8 247.4L85.6 251.4L97.4 254.1L109.1 258.2L132.7 255.5L156.3 264.9L250.6 293.2"/>
+<path class="line sneutral dot" d="M73.8 244.7L85.6 243.3L97.4 242.0L109.1 247.4L132.7 250.1L156.3 255.5L250.6 285.1"/>
+<path class="line sneutral thin" d="M73.8 246.0L85.6 247.4L97.4 246.0L109.1 244.7L132.7 256.8L156.3 269.0L250.6 298.6"/>
+<circle class="ink m0s0" cx="0.0" cy="0.0" r="4.4"/>
+<circle class="sneutral open m0s1" cx="0.0" cy="0.0" r="3.8"/>
+<text x="282.0" y="118.0" class="head">GPT-2</text>
+<path class="grid" d="M329.1 126.0L329.1 331.0"/>
+<text x="329.1" y="346.0" class="small" text-anchor="middle">1x</text>
+<path class="grid" d="M376.3 126.0L376.3 331.0"/>
+<text x="376.3" y="346.0" class="small" text-anchor="middle">2x</text>
+<path class="grid" d="M423.4 126.0L423.4 331.0"/>
+<text x="423.4" y="346.0" class="small" text-anchor="middle">3x</text>
+<path class="grid" d="M470.6 126.0L470.6 331.0"/>
+<text x="470.6" y="346.0" class="small" text-anchor="middle">4x</text>
+<path class="grid" d="M282.0 325.6L480.0 325.6"/>
+<path class="grid" d="M282.0 298.6L480.0 298.6"/>
+<path class="grid" d="M282.0 271.7L480.0 271.7"/>
+<path class="line" d="M282.0 244.7L480.0 244.7"/>
+<path class="grid" d="M282.0 217.7L480.0 217.7"/>
+<path class="grid" d="M282.0 190.7L480.0 190.7"/>
+<path class="grid" d="M282.0 163.8L480.0 163.8"/>
+<path class="grid" d="M282.0 136.8L480.0 136.8"/>
+<path class="curve bold" d="M293.8 235.2L305.6 217.7L317.4 209.6L329.1 202.9L352.7 196.1L376.3 185.3L470.6 134.1"/>
+<path class="line sneutral dash" d="M293.8 240.6L305.6 233.9L317.4 231.2L329.1 231.2L352.7 229.8L376.3 227.2L470.6 223.1"/>
+<path class="line sneutral" d="M293.8 244.7L305.6 240.6L317.4 243.3L329.1 242.0L352.7 244.7L376.3 251.4L470.6 269.0"/>
+<path class="line sneutral dot" d="M293.8 247.4L305.6 247.4L317.4 248.7L329.1 247.4L352.7 248.7L376.3 251.4L470.6 285.1"/>
+<path class="line sneutral thin" d="M293.8 244.7L305.6 242.0L317.4 244.7L329.1 247.4L352.7 258.2L376.3 266.3L470.6 302.7"/>
+<circle class="ink m1s0" cx="0.0" cy="0.0" r="4.4"/>
+<circle class="sneutral open m1s1" cx="0.0" cy="0.0" r="3.8"/>
+<text x="502.0" y="118.0" class="head">Qwen2.5-0.5B</text>
+<path class="grid" d="M549.1 126.0L549.1 331.0"/>
+<text x="549.1" y="346.0" class="small" text-anchor="middle">1x</text>
+<path class="grid" d="M596.3 126.0L596.3 331.0"/>
+<text x="596.3" y="346.0" class="small" text-anchor="middle">2x</text>
+<path class="grid" d="M643.4 126.0L643.4 331.0"/>
+<text x="643.4" y="346.0" class="small" text-anchor="middle">3x</text>
+<path class="grid" d="M690.6 126.0L690.6 331.0"/>
+<text x="690.6" y="346.0" class="small" text-anchor="middle">4x</text>
+<path class="grid" d="M502.0 325.6L700.0 325.6"/>
+<path class="grid" d="M502.0 298.6L700.0 298.6"/>
+<path class="grid" d="M502.0 271.7L700.0 271.7"/>
+<path class="line" d="M502.0 244.7L700.0 244.7"/>
+<path class="grid" d="M502.0 217.7L700.0 217.7"/>
+<path class="grid" d="M502.0 190.7L700.0 190.7"/>
+<path class="grid" d="M502.0 163.8L700.0 163.8"/>
+<path class="grid" d="M502.0 136.8L700.0 136.8"/>
+<path class="curve bold" d="M513.8 237.9L525.6 228.5L537.4 225.8L549.1 219.1L572.7 206.9L596.3 190.7L690.6 142.2"/>
+<path class="line sneutral dash" d="M513.8 242.0L525.6 240.6L537.4 239.3L549.1 237.9L572.7 233.9L596.3 232.5L690.6 227.2"/>
+<path class="line sneutral" d="M513.8 244.7L525.6 246.0L537.4 243.3L549.1 244.7L572.7 251.4L596.3 260.9L690.6 286.5"/>
+<path class="line sneutral dot" d="M513.8 247.4L525.6 248.7L537.4 250.1L549.1 254.1L572.7 262.2L596.3 267.6L690.6 293.2"/>
+<path class="line sneutral thin" d="M513.8 250.1L525.6 255.5L537.4 258.2L549.1 263.6L572.7 275.7L596.3 286.5L690.6 324.3"/>
+<circle class="ink m2s0" cx="0.0" cy="0.0" r="4.4"/>
+<circle class="sneutral open m2s1" cx="0.0" cy="0.0" r="3.8"/>
+<text x="686.6" y="135.2" class="small" text-anchor="end">Single-token oracle</text>
+<text x="686.6" y="220.2" class="small" text-anchor="end">Uniform oracle</text>
+<text x="686.6" y="279.5" class="small" text-anchor="end">Ind. norm</text>
+<text x="686.6" y="317.3" class="small" text-anchor="end">Uniform</text>
+<path class="curve bold" d="M48.0 369.0L70.0 369.0"/>
+<text x="76.0" y="373.0" class="small">Single-token target oracle</text>
+<path class="line sneutral dash" d="M230.0 369.0L252.0 369.0"/>
+<text x="258.0" y="373.0" class="small">Uniform oracle</text>
+<path class="line sneutral" d="M356.0 369.0L378.0 369.0"/>
+<text x="384.0" y="373.0" class="small">Ind. top-4 norm</text>
+<path class="line sneutral dot" d="M494.0 369.0L516.0 369.0"/>
+<text x="522.0" y="373.0" class="small">Recency H=32</text>
+<path class="line sneutral thin" d="M622.0 369.0L644.0 369.0"/>
+<text x="650.0" y="373.0" class="small">Uniform</text>
+</svg>

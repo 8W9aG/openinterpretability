@@ -10,7 +10,7 @@ from openinterpretability.core.records.explanation_records import (
     ExplanationFigures,
     FigureUnit,
 )
-from openinterpretability.explain_figure_data import READ, TOP_TOKENS, figure_data
+from openinterpretability.explain.explain_figure_data import READ, TOP_TOKENS, figure_data
 from tests.test_explain import PROMPT, means  # noqa: F401  (a fixture)
 
 
@@ -106,7 +106,7 @@ def test_a_heads_strength_moves_its_mean_to_the_outputs_device():
     """
     import torch
 
-    from openinterpretability.explain_figure_data import head_strength
+    from openinterpretability.explain.explain_figure_data import head_strength
 
     out = torch.zeros(5, 4, device="meta")
     mean = torch.zeros(8)  # the whole layer's mean, on the CPU

@@ -5,6 +5,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 folder_size = importlib.import_module("check_folder_size")
@@ -15,6 +17,8 @@ def files(folder: str, n: int) -> list[str]:
     return [f"{folder}/m{i}.py" for i in range(n)]
 
 
+# mutmut's copy of the repo, mutants/, is git-ignored, so git lists no package file there.
+@pytest.mark.skipif(ROOT.name == "mutants", reason="git lists no file in mutants/")
 def test_the_repository_matches_its_baseline():
     now = folder_size.folder_counts(folder_size.tracked())
     problems = folder_size.compare(now, folder_size.read_baseline())

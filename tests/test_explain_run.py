@@ -7,8 +7,8 @@ import pytest
 from click.testing import CliRunner
 
 from openinterpretability import explain as ex
-from openinterpretability import providers
-from openinterpretability.explain_run import _reachable
+from openinterpretability.explain.running.explain_run import _reachable
+from openinterpretability.sessions import providers
 from tests.test_explain import PROMPT, TEXTS
 
 
@@ -27,7 +27,9 @@ def test_a_run_with_only_a_provider_takes_the_providers_model(toy_runner, tmp_pa
     monkeypatch.setenv(ex.MEANS_ENV, str(tmp_path / "means"))
     monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key")
     monkeypatch.setattr(ex, "WINDOW", 4)
-    monkeypatch.setattr("openinterpretability.cli_explain._load_runner", lambda *a, **k: toy_runner)
+    monkeypatch.setattr(
+        "openinterpretability.cli.runs.cli_explain._load_runner", lambda *a, **k: toy_runner
+    )
     seen = {}
 
     def run_loop(
@@ -36,7 +38,7 @@ def test_a_run_with_only_a_provider_takes_the_providers_model(toy_runner, tmp_pa
         seen.update(proposer=proposer, reviewer=reviewer, worktree=worktree)
         return 0
 
-    monkeypatch.setattr("openinterpretability.cli_loop.run_loop", run_loop)
+    monkeypatch.setattr("openinterpretability.cli.runs.cli_loop.run_loop", run_loop)
     corpus = tmp_path / "corpus.jsonl"
     corpus.write_text("".join(json.dumps({"text": t}) + "\n" for t in TEXTS))
     args = ["explain", PROMPT, "--model", "toy", "--corpus", str(corpus), "--mean-tokens", "200",
@@ -63,7 +65,9 @@ def test_worktree_and_parallel_do_not_go_together():  # #14996: each slot has it
 def _run_args(toy_runner, tmp_path, monkeypatch, *extra):
     monkeypatch.setenv(ex.MEANS_ENV, str(tmp_path / "means"))
     monkeypatch.setattr(ex, "WINDOW", 4)
-    monkeypatch.setattr("openinterpretability.cli_explain._load_runner", lambda *a, **k: toy_runner)
+    monkeypatch.setattr(
+        "openinterpretability.cli.runs.cli_explain._load_runner", lambda *a, **k: toy_runner
+    )
     monkeypatch.delenv("CLAUDECODE", raising=False)
     for key in ("ANTHROPIC_API_KEY", "OPENAI_API_KEY"):
         monkeypatch.delenv(key, raising=False)  # no API key at all
@@ -98,10 +102,10 @@ def _claude_on_path(tmp_path, monkeypatch):
 
 def test_a_run_with_no_model_and_claude_on_path_runs_sessions(toy_runner, tmp_path, monkeypatch):
     from openinterpretability.cli import cli
-    from openinterpretability.loop_sessions import SUBAGENTS
+    from openinterpretability.loops.loop_sessions import SUBAGENTS
 
     _claude_on_path(tmp_path, monkeypatch)
-    monkeypatch.setattr("openinterpretability.cli_loop.loop_worktree",
+    monkeypatch.setattr("openinterpretability.cli.runs.cli_loop.loop_worktree",
                         lambda *a: (tmp_path / "repo", tmp_path / "wt"))  # fmt: skip
     seen = {}
 
@@ -111,7 +115,7 @@ def test_a_run_with_no_model_and_claude_on_path_runs_sessions(toy_runner, tmp_pa
         seen.update(agents=(proposer, reviewer), sessions=sessions)
         return 0
 
-    monkeypatch.setattr("openinterpretability.cli_loop.run_loop", run_loop)
+    monkeypatch.setattr("openinterpretability.cli.runs.cli_loop.run_loop", run_loop)
     out = CliRunner().invoke(cli, _run_args(toy_runner, tmp_path, monkeypatch))
     assert out.exit_code == 0, out.output
     assert seen["agents"] == (SUBAGENTS, SUBAGENTS)
@@ -146,9 +150,9 @@ def test_local_with_sessions_is_refused(toy_runner, tmp_path, monkeypatch):
 def test_a_run_with_a_runner_measures_the_causal_coverage(tmp_path):
     from types import SimpleNamespace
 
-    from openinterpretability.explain_groups import GroupDef
-    from openinterpretability.explain_run import _meter
-    from openinterpretability.explanation_targets import CoverageMeter, ShareMeter
+    from openinterpretability.explain.explain_groups import GroupDef
+    from openinterpretability.explain.running.explain_run import _meter
+    from openinterpretability.planning.explanation_targets import CoverageMeter, ShareMeter
 
     kept, other = GroupDef("circuit", "C1", "C1", ()), GroupDef("circuit", "C2", "C2", ())
     result = SimpleNamespace(groups=[kept], order=[((1, 2, "positive"), 1.0, "", False)],
@@ -164,8 +168,8 @@ def test_a_run_with_a_runner_measures_the_causal_coverage(tmp_path):
 def test_run_plan_forwards_judge_and_batch_and_validates_conflicts(tmp_path, monkeypatch):
     import click
 
-    from openinterpretability.explain_run import Prepared, run_plan
-    from openinterpretability.loop_batch import Batch
+    from openinterpretability.explain.running.explain_run import Prepared, run_plan
+    from openinterpretability.loops.loop_batch import Batch
 
     seen = {}
 
@@ -173,8 +177,8 @@ def test_run_plan_forwards_judge_and_batch_and_validates_conflicts(tmp_path, mon
         seen.update(proposer=proposer, reviewer=reviewer, draws=plan_next, kwargs=kwargs)
         return 0
 
-    monkeypatch.setattr("openinterpretability.cli_loop.run_loop", fake_run_loop)
-    monkeypatch.setattr("openinterpretability.planner.configured_windows", lambda: {})
+    monkeypatch.setattr("openinterpretability.cli.runs.cli_loop.run_loop", fake_run_loop)
+    monkeypatch.setattr("openinterpretability.planning.planner.configured_windows", lambda: {})
     ask = SimpleNamespace(model="toy")
     plan = Prepared([], 0.9, lambda: 0.9, [], 0.9)
     batch = Batch(5, 10.0)
@@ -209,7 +213,7 @@ def test_run_plan_forwards_judge_and_batch_and_validates_conflicts(tmp_path, mon
 
     _claude_on_path(tmp_path, monkeypatch)
     monkeypatch.setattr(
-        "openinterpretability.cli_loop.loop_worktree", lambda *a: (tmp_path, tmp_path)
+        "openinterpretability.cli.runs.cli_loop.loop_worktree", lambda *a: (tmp_path, tmp_path)
     )
     with pytest.raises(click.UsageError, match="--batch needs a LiteLLM model"):
         run_plan(None, ask, ("", "", ""), 3, 5, tmp_path, prepared=plan, batch=batch)
@@ -220,8 +224,8 @@ def test_run_plan_forwards_judge_and_batch_and_validates_conflicts(tmp_path, mon
 
 
 def test_order_by_layer_and_parallel_run_plan(tmp_path, monkeypatch):
-    from openinterpretability import explain_slots
-    from openinterpretability.explain_run import Prepared, order_by_layer, run_plan
+    from openinterpretability.explain.running import explain_slots
+    from openinterpretability.explain.running.explain_run import Prepared, order_by_layer, run_plan
 
     items = [
         SimpleNamespace(model="m1", layer=2, label="a"),
@@ -234,10 +238,10 @@ def test_order_by_layer_and_parallel_run_plan(tmp_path, monkeypatch):
 
     seen = {}
     monkeypatch.setattr(
-        "openinterpretability.cli_loop.run_loop",
+        "openinterpretability.cli.runs.cli_loop.run_loop",
         lambda p, r, draws, **kw: seen.update(labels=[t.label for t in draws.targets]) or 0,
     )
-    monkeypatch.setattr("openinterpretability.planner.configured_windows", lambda: {})
+    monkeypatch.setattr("openinterpretability.planning.planner.configured_windows", lambda: {})
     ask = SimpleNamespace(model="m1", prompt="a b", position=-1)
     plan = Prepared(items, 0.9, lambda: 0.9, [], 0.9)
 
@@ -252,8 +256,8 @@ def test_order_by_layer_and_parallel_run_plan(tmp_path, monkeypatch):
 
 
 def test_run_plan_passes_window_and_returns_recorded_shares(tmp_path, monkeypatch):
-    from openinterpretability.explain_run import Prepared, prepare, run_plan
-    from openinterpretability.explanation_targets import ShareMeter
+    from openinterpretability.explain.running.explain_run import Prepared, prepare, run_plan
+    from openinterpretability.planning.explanation_targets import ShareMeter
 
     seen = {}
 
@@ -263,8 +267,10 @@ def test_run_plan_passes_window_and_returns_recorded_shares(tmp_path, monkeypatc
         draws.shares.append(0.42)
         return 0
 
-    monkeypatch.setattr("openinterpretability.cli_loop.run_loop", fake_run_loop)
-    monkeypatch.setattr("openinterpretability.planner.configured_windows", lambda: {"m1": 64})
+    monkeypatch.setattr("openinterpretability.cli.runs.cli_loop.run_loop", fake_run_loop)
+    monkeypatch.setattr(
+        "openinterpretability.planning.planner.configured_windows", lambda: {"m1": 64}
+    )
     ask = SimpleNamespace(model="m1", prompt="a b", position=-1)
     plan = Prepared([], 0.9, lambda: 0.9, ["s1"], 0.9)
     ran, code, _ = run_plan(None, ask, ("a/p", "b/r", ""), 3, 5, tmp_path, prepared=plan)
@@ -284,7 +290,7 @@ def test_run_plan_passes_window_and_returns_recorded_shares(tmp_path, monkeypatc
 
 
 def test_a_planned_circuit_is_a_target_with_the_prompt_up_to_the_position(tmp_path, capsys):
-    from openinterpretability.explain_run import prepare
+    from openinterpretability.explain.running.explain_run import prepare
 
     circuit = SimpleNamespace(entity="circuit", target="C4", gain=0.2)
     found = SimpleNamespace(
@@ -302,7 +308,7 @@ def test_a_planned_circuit_is_a_target_with_the_prompt_up_to_the_position(tmp_pa
 
 
 def test_prepare_interleaves_planned_groups_by_gain_preserving_unit_order(tmp_path):
-    from openinterpretability.explain_run import prepare
+    from openinterpretability.explain.running.explain_run import prepare
 
     u1 = SimpleNamespace(entity="head", target="L0/H1", units=[(0, 1, "head")], gain=0.2,
                          commands=["open-interpretability audit m --head 1"])  # fmt: skip

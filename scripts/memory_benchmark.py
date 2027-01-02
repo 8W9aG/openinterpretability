@@ -105,7 +105,7 @@ def window_args(model: str) -> list[str]:
         model: Hugging Face model ID to look up in ``pyproject.toml``.
     """
     sys.path.insert(0, str(ROOT))
-    from openinterpretability.planner import configured_windows
+    from openinterpretability.planning.planner import configured_windows
 
     window = configured_windows(ROOT / "pyproject.toml").get(model)
     return ["--window-tokens", str(window)] if window else []

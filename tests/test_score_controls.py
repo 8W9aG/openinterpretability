@@ -1,6 +1,6 @@
 """Control explanations for `open-interpretability score --controls`.
 
-The code is in openinterpretability/score_controls.py.
+The code is in openinterpretability/scans/score_controls.py.
 """
 
 import json
@@ -12,7 +12,11 @@ from openinterpretability.core.analysis.explanation import (
     ScoredWindow,
 )
 from openinterpretability.harness.explanation_scores import finalize_scores
-from openinterpretability.score_controls import BROAD_DECOY, gap_summary, other_unit_explanation
+from openinterpretability.scans.score_controls import (
+    BROAD_DECOY,
+    gap_summary,
+    other_unit_explanation,
+)
 from tests.test_explanation_scores import flow, run, toy_record  # noqa: F401, F811  (fixtures)
 from tests.test_reproduce import draft  # noqa: F401  (fixture)
 
@@ -112,7 +116,7 @@ def test_units_scored_with_one_seed_draw_different_decoys(tmp_path):
 def _task(fuzzing=True, controls=None):
     from openinterpretability.agents.judge import TaskWindow
     from openinterpretability.core.schemas import NeuronIdentifier
-    from openinterpretability.score_controls import ControlTask
+    from openinterpretability.scans.score_controls import ControlTask
 
     window = TaskWindow(text="ab", tokens=["a", "b"], highlighted=[1])
     return ScoringTask(
@@ -125,7 +129,7 @@ def _task(fuzzing=True, controls=None):
 
 
 def test_a_unit_alone_in_its_model_gets_the_empty_and_broad_controls(tmp_path):
-    from openinterpretability.score_controls import control_tasks
+    from openinterpretability.scans.score_controls import control_tasks
 
     got = control_tasks("toy/L1/N2-positive", 0, tmp_path / "wiki")
     assert [(c.kind, c.explanation, c.source_slug) for c in got] == [
@@ -135,7 +139,7 @@ def test_a_unit_alone_in_its_model_gets_the_empty_and_broad_controls(tmp_path):
 
 
 def test_a_unit_with_another_in_its_model_gets_all_three_controls(tmp_path):
-    from openinterpretability.score_controls import control_tasks
+    from openinterpretability.scans.score_controls import control_tasks
 
     wiki = tmp_path / "wiki"
     _write(wiki, "toy/L0/N7-negative", "verified claim", "VERIFIED")
@@ -149,7 +153,7 @@ def test_a_unit_with_another_in_its_model_gets_all_three_controls(tmp_path):
 
 
 def test_control_tasks_draws_the_decoy_with_its_seed(tmp_path):
-    from openinterpretability.score_controls import control_tasks
+    from openinterpretability.scans.score_controls import control_tasks
 
     wiki = tmp_path / "wiki"
     for i in range(20):
@@ -161,7 +165,7 @@ def test_control_tasks_draws_the_decoy_with_its_seed(tmp_path):
 
 
 def test_a_task_with_no_fuzzing_windows_writes_and_reads_only_detection(tmp_path):
-    from openinterpretability.score_controls import answer_path, read_answers, write_prompts
+    from openinterpretability.scans.score_controls import answer_path, read_answers, write_prompts
 
     task, path = _task(fuzzing=False), tmp_path / "score.task.json"
     write_prompts(task, path, "neuron")
@@ -190,7 +194,7 @@ class _Judge:
 
 
 def test_judge_controls_asks_each_controls_questions():
-    from openinterpretability.score_controls import ControlTask, judge_controls
+    from openinterpretability.scans.score_controls import ControlTask, judge_controls
 
     other = ControlTask(kind="other_unit", explanation="vowels", source_slug="toy/L0/N7")
     controls = [ControlTask(kind="empty", explanation=""), other]

@@ -46,7 +46,7 @@ import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from openinterpretability.agreement import TEMPLATES, pairs
+from openinterpretability.answers.agreement import TEMPLATES, pairs
 from openinterpretability.harness.attention_kernels import exact_attention_grads
 from scripts.sva_registry import registry_rows
 

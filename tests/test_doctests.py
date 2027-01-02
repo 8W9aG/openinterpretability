@@ -92,13 +92,16 @@ def test_every_exemption_names_a_real_function():
 def command_examples() -> list:
     """Each Click command of the package whose docstring has an example, with its module."""
     found = []
-    for path in sorted((ROOT / "openinterpretability").glob("cli*.py")):
-        module = importlib.import_module(f"openinterpretability.{path.stem}")
+    cli = ROOT / "openinterpretability" / "cli"
+    for path in (cli / "__init__.py", *sorted(cli.rglob("cli_*.py"))):
+        rel = path.relative_to(ROOT).with_suffix("")
+        parts = rel.parts[:-1] if rel.name == "__init__" else rel.parts
+        module = importlib.import_module(".".join(parts))
         for name, value in vars(module).items():
             run = value.callback if isinstance(value, click.Command) else None
             # A module also holds the commands it imports: run each one in its own module only.
             if run and run.__module__ == module.__name__ and ">>>" in (run.__doc__ or ""):
-                found.append(pytest.param(module, run, id=f"{path.stem}.{name}"))
+                found.append(pytest.param(module, run, id=f"{parts[-1]}.{name}"))
     return found
 
 
