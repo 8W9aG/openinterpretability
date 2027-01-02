@@ -208,6 +208,7 @@ class PointerHead(nn.Module):
         if t_len <= min_key:
             return torch.zeros(t_len, device=h_prefix.device), 1.0
         k_valid = k_all[min_key:t_len]
+        # Permute valid prefix keys when running the shuffled-key ablation control.
         if key_perm is not None:
             k_valid = k_valid[key_perm]
         scores = torch.matmul(k_valid, q) / math.sqrt(float(self.rank))
@@ -315,6 +316,7 @@ def _eval_batch_loss(head: PointerHead, data: WindowBatchData, device: torch.dev
     head.eval()
     total_loss, total_n = 0.0, 0
     n_win = data.h_seq.shape[0]
+    # Batch validation windows so evaluation stays bounded in device memory.
     with torch.no_grad():
         for start in range(0, n_win, TRAIN_BATCH_SIZE):
             end = min(start + TRAIN_BATCH_SIZE, n_win)
@@ -384,6 +386,7 @@ def train_pointer_head(  # long-function: AdamW cosine training loop with val ch
     ).to(dev)
     decay_params = [p for p in head.parameters() if p.ndim >= 2]
     no_decay_params = [p for p in head.parameters() if p.ndim < 2]
+    # Exclude biases and scalar parameters from weight decay so sentinel logits stay free.
     opt = torch.optim.AdamW(
         [
             {"params": decay_params, "weight_decay": TRAIN_WEIGHT_DECAY},

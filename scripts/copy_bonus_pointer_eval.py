@@ -101,6 +101,7 @@ def extract_base_position_stats(
     lse_all = float(torch.logsumexp(scores, dim=0))
     lse_in = float(torch.logsumexp(in_logits, dim=0))
     diff = lse_in - lse_all
+    # Mask prefix tokens explicitly only when prefix mass approaches 1 to avoid cancellation.
     if diff < -1e-6:
         lse_out = lse_all + math.log1p(-math.exp(diff))
     else:
@@ -339,6 +340,7 @@ def eval_pointer_kl(
     if not kl_positions or strength == 0.0:
         return 0.0
     total = 0.0
+    # Compute closed-form KL over distinct prefix tokens without full-vocab softmax vectors.
     for pos in kl_positions:
         if pos.head_mode == "mixture":
             g_eff, ptr_fac = rescale_sentinel(pos.sentinel_g, strength)
@@ -406,6 +408,7 @@ def pointer_diagnostics(positions: Sequence[PointerPosition]) -> dict[str, float
     nc_masses = [m for m, y in zip(copy_mass, copy_labels, strict=True) if y == 0]
     cp_hits, cp_total = 0, 0
     missed_hits, missed_total = 0, 0
+    # Track top-1 pointer accuracy on all copyable items and on base-missed copies separately.
     for pos in positions:
         if pos.target_in_idx < 0:
             continue

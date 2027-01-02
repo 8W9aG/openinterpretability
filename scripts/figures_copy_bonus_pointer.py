@@ -85,6 +85,7 @@ def pointer_tradeoff(rows: list[dict]) -> Figure:  # long-function: 3x2 grid + l
     panel_h = 136
     bot_y = top_y + panel_h + 46
     n_arch = len(ARCH_LABELS)
+    # Place LAMBADA above WikiText-2 so each column aligns one model across both tasks.
     for col, (model, mlabel) in enumerate(MODEL_LABELS):
         lp = Panel(
             fig,
@@ -185,6 +186,7 @@ def pointer_kl_and_ablation(rows: list[dict]) -> Figure:  # long-function: 3x2 K
     bot_y = top_y + top_h + 46
     bot_h = 98
     n_arch = len(ARCH_LABELS)
+    # Pair exact KL divergence panels above the five-seed control ranges for each model.
     for col, (model, mlabel) in enumerate(MODEL_LABELS):
         max_kl = 0.70 if "gpt2" in model else 0.22
         ticks_kl = (0.0, 0.3, 0.6) if "gpt2" in model else (0.0, 0.1, 0.2)
@@ -293,7 +295,7 @@ def pointer_frontier(rows: list[dict]) -> Figure:  # long-function: animated str
     x0 = 62
     y_top = fig.body_top + 34
     panel_h = 190
-
+    # Show the active strength multiplier in the top right so each frame is self-contained.
     for (cls, css), st in zip(counter("st", starts, CYCLE), STRENGTHS, strict=True):
         fig.motion += css
         fig.text(

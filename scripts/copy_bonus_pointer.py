@@ -351,6 +351,7 @@ def main(  # pragma: no cover - CLI entrypoint
         "arc-easy": ("choice", read_items(ARC_EASY)),
         "wikitext-fresh": ("greedy", load_wikitext()),
     }
+    # Pass all benchmark contexts so corpus splitting filters any substring overlap.
     all_contexts = [q.context for _, items in benchmarks.values() for q in items]
     corpus_texts, _, _, _ = read_corpus(corpus)
     out.parent.mkdir(parents=True, exist_ok=True)

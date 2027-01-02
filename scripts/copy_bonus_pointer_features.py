@@ -51,6 +51,7 @@ def _forward_final_norm(
         captured.append(tensor.detach().float().cpu())
 
     handle = runner.final_norm().register_forward_hook(_hook)
+    # Keep default SDPA enabled while reading post-final-norm states through a forward hook.
     kwargs: dict[str, object] = {"input_ids": ids, "use_cache": False}
     if logits_keep is not None:
         kwargs["logits_to_keep"] = logits_keep
@@ -86,7 +87,7 @@ def collect_corpus_windows_data(  # long-function: batched corpus extraction and
     prefix_logits = torch.full((n_win, t_len, t_len), float("-inf"), dtype=torch.float32)
     first_occ = torch.zeros((n_win, t_len, t_len), dtype=torch.bool)
     nll_sum, nll_cnt = 0.0, 0
-
+    # Store compact per-prefix base logits so exact training avoids holding full vocab logits.
     for start in range(0, n_win, CORPUS_BATCH_SIZE):
         end = min(start + CORPUS_BATCH_SIZE, n_win)
         ids_b = ids_all[start:end]
@@ -271,6 +272,7 @@ def collect_kl_pointer_positions(  # long-function: collects KL positions across
     logits, h_full = _forward_final_norm(runner, ids.to(runner.device))
     probs = logits.softmax(-1)
     out: dict[str, list[PointerKlPosition]] = {name: [] for name in heads}
+    # Batch non-shuffled heads once per window to avoid repeating projections per token.
     batch_outputs: dict[str, tuple[torch.Tensor, torch.Tensor]] = {}
     for name, (head, shuf_seed) in heads.items():
         if shuf_seed is None:
