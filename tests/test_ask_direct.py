@@ -211,7 +211,8 @@ def test_a_request_goes_to_the_providers_endpoint_with_its_key(key):
     assert json.loads(request.data) == {"a": 1}
     assert dict(request.header_items()) == {
         "Content-type": "application/json", "Anthropic-version": "2023-06-01",
-        "X-api-key": "secret", "Authorization": "Bearer secret",
+        "User-agent": "open-interpretability", "X-api-key": "secret",
+        "Authorization": "Bearer secret",
     }  # fmt: skip
     assert web.slept == []
 

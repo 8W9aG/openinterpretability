@@ -541,11 +541,20 @@ Part of #4782. These pages link weight edits and merged task updates to the unit
 
 ## Alternative training losses and objectives
 
-Part of the review of alternative training losses and objectives for faster circuit consolidation (#16472).
+Part of the review of alternative training losses and objectives for faster circuit consolidation (#16472). The synthesis of all four areas is [Alternative training losses and objectives](alternative-training-losses.md).
 
 | Page | Status | Why |
 | --- | --- | --- |
 | [Harmonic Loss Trains Interpretable AI Models](harmonic-loss.md) (Baek, Liu, Tyagi and Tegmark, 2025) | planned | Replaces dot-product Softmax with Euclidean distance logits and inverse-power HarMax. Reduces grokking on toy tasks and matches GPT-2 128M validation loss (3.146 vs. 3.159), though with a 10× higher learning rate and zero single-neuron measurements. Candidate arm for #16477. |
+| [Rho-1: Not All Tokens Are What You Need](rho-1.md) (Lin et al., 2024) | planned | Applies cross-entropy only to tokens with high excess loss over a reference model, improving continual math pretraining (+10.4 to +16.5 points). Omits random-mask controls, seeds and forward-pass FLOP parity. Candidate arm for #16475 and motivates #16473. |
+| [Better & Faster Large Language Models via Multi-token Prediction](multi-token-prediction.md) (Gloeckle et al., 2024) | planned | Predicts $n$ future tokens through parallel heads sharing one trunk, lifting 13B code pass@1 by 12%–17% relative and speeding decoding up to 3×. Hurts realistic 0.3B–0.6B code models while helping $\le$30M synthetic induction. Candidate arm and scale warning for #16475. |
+| [LLM-JEPA: Large Language Models Meet Joint Embedding Predictive Architectures](llm-jepa.md) (Huang, LeCun and Balestriero, 2025) | planned | Adds a paired-view cosine-similarity JEPA loss to cross-entropy, lifting fine-tuning accuracy across four model families and resisting overfitting. Needs paired views, doubles compute without loss dropout and offers narrow pretraining evidence. Conditional arm for #16475. |
+| [Weight-sparse transformers have interpretable circuits](weight-sparse-transformers.md) (Gao et al., 2025) | planned | Hard $L_0$ weight sparsity (down to 1 in 1,000) plus AbsTopK yields 16× smaller circuits than loss-matched dense models on synthetic Python. Costs 100–1000× more compute and maps the sparsity-vs-compute trade-off for #16476 and #3311. |
+| [Softmax Linear Units](softmax-linear-units.md) (Elhage et al., 2022) | planned | Pure `x * softmax(x)` hurts loss by 30%–50% effective model size. Adding LayerNorm restores loss within ±0.01 nats by smuggling superposition into small activations, and top-example gains shrink at 50B (42% vs. 33%). Key normalization warning for #16476. |
+| [Grokfast: Accelerated Grokking by Amplifying Slow Gradients](grokfast.md) (Lee et al., 2024) | planned | Amplifies EMA-filtered slow gradients to speed grokking up to 44×–50× on four tiny tasks with negligible wall-clock overhead and 16× shorter weight drift. Zero LM tests and no empirical momentum baseline. Low-cost candidate arm for #16477. |
+| [Grokking at the Edge of Numerical Stability](stablemax-grokking.md) (Prieto et al., 2025) | planned | Links unregularized grokking failure to Softmax Collapse and radial weight scaling (NLM). StableMax CE drops 8.63 points on GPT-2 Small / WikiText-103, whereas $\perp\text{Grad}$ stays within 0.84 points. Elevates $\perp\text{AdamW}$ over StableMax in #16477. |
+| [Sharpness-Aware Minimization for Efficiently Improving Generalization](sharpness-aware-minimization.md) (Foret et al., 2021) | planned | Minimizes worst-case loss in an $\ell_p$ weight ball, cutting Hessian $\lambda_{\max}$ by 24× and beating 2×-epoch SGD on vision CNNs (5 runs, 95% CIs). Zero LM tests and 2× backprop cost. Primary flatness arm (with periodic variant) for #16477. |
+| [Small-scale proxies for large-scale Transformer training instabilities](small-scale-proxies-z-loss.md) (Wortsman et al., 2023) | planned | Small high-LR Transformers (2.4M–9.4M) reproduce 4.8B-scale attention and output logit instabilities. Z-loss ($10^{-4} \log^2 Z$) stops output logit divergence and per-head QK-LayerNorm enables high learning rates. Supports #16474 and informs #16477. |
 
 ## Philosophy of mind
 

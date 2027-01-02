@@ -1,0 +1,28 @@
+{
+ "source": "media/paired.svg",
+ "sha256": "10ef515200aadaf2a262f309cd65d430f47ea89c692b31979239d897b38f1e7c",
+ "files": [
+  "social.png"
+ ],
+ "figures": {
+  "durability": {
+   "sha256": "94b860fbf86119fbe2884d3f8bf816e0c406fd4aa27a3f087859f72e73b59618",
+   "files": [
+    "social-durability.png"
+   ]
+  },
+  "paired": {
+   "sha256": "10ef515200aadaf2a262f309cd65d430f47ea89c692b31979239d897b38f1e7c",
+   "files": [
+    "social-paired.png"
+   ]
+  },
+  "spend": {
+   "sha256": "cee0bc368fd68b8a499a63181c8ce49333f4140d952f8f440afe7832e80ffe0d",
+   "files": [
+    "social-spend.mp4",
+    "social-spend.png"
+   ]
+  }
+ }
+}

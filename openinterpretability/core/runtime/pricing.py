@@ -30,7 +30,8 @@ from openinterpretability.core.agent_names import ALIASES
 #   Z.ai       docs.z.ai                2026-10-28.
 #   xAI        docs.x.ai                2026-10-28.
 #   Meta       OpenRouter's listing     2026-10-28 (Meta publishes no Contributor rates).
-TABLE = "2026-10-28"
+#   Groq       console.groq.com         2027-01-02.
+TABLE = "2027-01-02"
 
 ANTHROPIC_WRITE_5M = 1.25  # × input price
 ANTHROPIC_WRITE_1H = 2.0
@@ -235,6 +236,8 @@ PRICES: dict[str, list[tuple[date, Price]]] = {
     "grok-build-0.1": [
         (ALWAYS, Price(1.0, 2.0, 0.20, long_prompt=(199_999, Price(2.0, 4.0, 0.40))))
     ],
+    # Groq's GPT-OSS 120B: $0.33 input, $0.71 output, $0.17 cached input per million tokens.
+    "gpt-oss-120b": [(date(2027, 1, 2), Price(0.33, 0.71, 0.17))],
 }
 PRICES["grok-build"] = PRICES["grok-build-0.1"]
 
