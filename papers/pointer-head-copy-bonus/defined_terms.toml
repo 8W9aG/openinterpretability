@@ -1,0 +1,119 @@
+[[term]]
+name = 'copy bonus'
+pattern = '\bcopy bonus(?:es)?\b'
+definition = "Uniform prefix copy bonuses—adding a single scalar shift to the logits of every distinct prefix token"
+rivals = ['\blogit bonus\b']
+
+[[term]]
+name = 'gain'
+pattern = '(?<!\bnet )\bgains?\b'
+definition = "Here a gain is a previously wrong item that becomes right under the intervention"
+rivals = []
+
+[[term]]
+name = 'loss'
+pattern = '\bloss(?:es)?\b'
+definition = "a loss is the reverse"
+rivals = ['\blog-loss\b']
+
+[[term]]
+name = 'net gain'
+pattern = '\bnet gains?\b'
+definition = "net gain is gains less losses."
+rivals = ['\bnet changes?\b']
+
+[[term]]
+name = 'copyable'
+pattern = '\bcopyable\b'
+definition = "A copyable item has its target token sequence inside the prefix"
+rivals = []
+
+[[term]]
+name = 'non-copyable'
+pattern = '\bnon-copyable\b'
+definition = "all other items are non-copyable."
+rivals = []
+
+[[term]]
+name = 'KL divergence'
+pattern = '\bKL divergence\b'
+definition = "Here KL divergence is the mean next-token Kullback–Leibler divergence between the frozen model and the shifted model on ordinary corpus text."
+rivals = ['\bcorpus KL\b', '\bnats KL\b(?! divergence)', '\bKL windows\b']
+
+[[term]]
+name = 'single-token target oracle'
+pattern = '\bsingle-token target oracles?\b'
+definition = "single-token target oracles ($w^*(v) = \\mathbf{1}[v = y \\land y \\in S]$ for target token $y$ and distinct prefix token set $S$)"
+rivals = ['\btoken oracles?\b']
+
+[[term]]
+name = 'uniform oracle'
+pattern = '\buniform oracles?\b'
+definition = "the uniform oracle ($w(v) = \\mathbf{1}[y \\in S \\land v \\in S]$)."
+rivals = ['\buniform prefix oracles?\b']
+
+[[term]]
+name = 'token-level pointer head'
+pattern = '\btoken-level pointer heads?\b'
+definition = "a lightweight corpus-trained token-level pointer head (a low-rank query–key attention module with a learned sentinel gate over frozen post-final-norm residual states)"
+rivals = []
+
+[[term]]
+name = 'sentinel probability'
+pattern = '\bsentinel probabilit(?:y|ies)\b'
+definition = "the resting sentinel probability $g_t \\in (0, 1)$ stays invariant to prefix length"
+rivals = []
+
+[[term]]
+name = 'sentinel copy mass'
+pattern = '\bsentinel copy mass\b'
+definition = "Here $1 - g_t$ is the sentinel copy mass."
+rivals = []
+
+[[term]]
+name = 'token-level pointer mass'
+pattern = '\btoken-level pointer mass\b'
+definition = "the token-level pointer mass $p_{\\text{ptr}}(v \\mid x_{0:t}) = \\sum_{j : x_j = v} \\alpha_{t, j}$."
+rivals = ['\btoken-level pointer distribution\b']
+
+[[term]]
+name = 'strength multiplier'
+pattern = '\bstrength multipliers?\b'
+definition = "a non-negative strength multiplier $\\lambda \\ge 0$ that scales pointer odds at inference time."
+rivals = ['\binference strengths?\b', '\bpointer strength\b']
+
+[[term]]
+name = 'validation NLL change'
+pattern = '\bvalidation NLL change\b'
+definition = "lowers GPT-2 validation NLL change (validation cross-entropy change relative to the frozen model)"
+rivals = ['\bval_nll_delta\b', '\bcorpus-val NLL\b', '\bVal NLL change\b']
+
+[[term]]
+name = 'shuffled-key ablation'
+pattern = '\bshuffled-key ablations?\b'
+definition = "The **shuffled-key ablation** permutes prefix keys within each prefix while keeping `ptr_sentinel_dual`'s trained sentinel gate intact."
+rivals = ['\bshuffled-key controls?\b', '\bshuffled prefix keys\b']
+
+[[term]]
+name = 'KL-matched random-initialisation null'
+pattern = '\bKL-matched random-initialisation nulls?\b'
+definition = "The **KL-matched random-initialisation null** uses untrained random pointer heads and sets each head's strength multiplier $\\lambda$ by binary search to match `ptr_sentinel_dual`'s exact KL divergence."
+rivals = ['\bKL-matched random(?:-initialisation)? (?:controls?|heads?)\b']
+
+[[term]]
+name = 'copyability AUROC'
+pattern = '\bcopyability AUROCs?\b'
+definition = "**Copyability AUROC** is the AUROC of sentinel copy mass $1 - g_t$ separating copyable items from non-copyable items"
+rivals = ['\bCopy AUROC\b']
+
+[[term]]
+name = 'missed-copy AUROC'
+pattern = '\bmissed-copy AUROCs?\b'
+definition = "**missed-copy AUROC** separates missed copyable items from all other items."
+rivals = []
+
+[[term]]
+name = 'top-1 pointer accuracy'
+pattern = '\btop-1 pointer accuracy\b'
+definition = "**Top-1 pointer accuracy** is the fraction of copyable items, or missed copyable items, where $\\mathrm{argmax}_{v \\in S_t} p_{\\text{ptr}}(v \\mid x_{0:t})$ equals the true target $y$."
+rivals = ['\bTop-1 ptr acc\b']

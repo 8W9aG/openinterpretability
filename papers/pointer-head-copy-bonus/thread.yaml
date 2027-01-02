@@ -1,0 +1,23 @@
+- section: Introduction
+  text: >-
+    Can a lightweight corpus-trained token-level pointer head over frozen
+    residual states break past +4 net gain on fresh WikiText-2? We trained five
+    pointer architectures across Pythia-70m, GPT-2, and Qwen2.5-0.5B with zero
+    benchmark tuning. {link}
+  media:
+    - pointer_tradeoff
+- section: How do mixture and logit-shift heads compare on KL divergence and controls?
+  text: >-
+    Zero of 15 primary runs (-6 to 0) exceed 0 on fresh WikiText-2, while
+    LAMBADA drops to -17 to +6. Pointer mixtures cut GPT-2 validation NLL
+    change to -0.125 nats yet inflate KL divergence to 0.082-0.640 nats and
+    match shuffled-key ablations.
+  media:
+    - pointer_kl_and_ablation
+- section: Why do strength sweeps and diagnostics rule out a shallow final-layer pointer?
+  text: >-
+    Strength sweeps stay at or below 0 across all 36 runs (-9 to 0). Sentinel
+    copy mass separates copyable tokens near chance (0.47-0.57 AUROC) and top-1
+    pointer accuracy stays at 1.4%-7.0% on missed WikiText-2 copies. {link}
+  media:
+    - pointer_frontier

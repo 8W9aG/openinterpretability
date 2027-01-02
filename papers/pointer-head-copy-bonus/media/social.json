@@ -1,0 +1,28 @@
+{
+ "source": "media/pointer_tradeoff.svg",
+ "sha256": "1dccd8e9ac54e1deffe067c7c6a3d8ae2d7cd618dd65ff9460fa7d584428bd67",
+ "files": [
+  "social.png"
+ ],
+ "figures": {
+  "pointer_frontier": {
+   "sha256": "087ee4b6d1fbdf115333187555156c326596e0d4cd31ae8adb1c603afafe4709",
+   "files": [
+    "social-pointer_frontier.mp4",
+    "social-pointer_frontier.png"
+   ]
+  },
+  "pointer_kl_and_ablation": {
+   "sha256": "6d831ec99922e9c38d629dd04785d59acc15493497b6fd498568e3d5816e7247",
+   "files": [
+    "social-pointer_kl_and_ablation.png"
+   ]
+  },
+  "pointer_tradeoff": {
+   "sha256": "1dccd8e9ac54e1deffe067c7c6a3d8ae2d7cd618dd65ff9460fa7d584428bd67",
+   "files": [
+    "social-pointer_tradeoff.png"
+   ]
+  }
+ }
+}
