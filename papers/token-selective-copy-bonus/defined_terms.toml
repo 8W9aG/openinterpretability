@@ -1,0 +1,131 @@
+[[term]]
+name = 'copy bonus'
+pattern = '\bcopy bonus(?:es)?\b'
+definition = "Adding a single scalar copy bonus uniformly to the logits of *all* distinct prefix tokens recovers repeated words that a frozen language model misses."
+rivals = ['\blogit bonus\b', '\bscalar logit shift\b']
+
+[[term]]
+name = 'gain'
+pattern = '(?<!\bnet )\bgains?\b'
+definition = "Here a gain is a previously wrong item that becomes right under the bonus"
+rivals = []
+
+[[term]]
+name = 'loss'
+pattern = '\bloss(?:es)?\b'
+definition = "a loss is the reverse"
+rivals = []
+
+[[term]]
+name = 'net gain'
+pattern = '\bnet gains?\b'
+definition = "net gain is gains less losses."
+rivals = ['\bnet changes?\b', '\bnet answer changes?\b']
+
+[[term]]
+name = 'copyable'
+pattern = '\bcopyable\b'
+definition = "A copyable item has its target token sequence inside the prefix"
+rivals = []
+
+[[term]]
+name = 'non-copyable'
+pattern = '\bnon-copyable\b'
+definition = "all other items are non-copyable."
+rivals = []
+
+[[term]]
+name = 'context gate'
+pattern = '\bcontext gat(?:e|es|ing)\b'
+definition = "Scalar context gates—multipliers $g_\\theta(\\phi(x)) \\in [0, 1]$ applied uniformly to all prefix tokens"
+rivals = ['\bgate classifier\b']
+
+[[term]]
+name = 'hard gate'
+pattern = '\bhard gates?\b'
+definition = "A hard gate thresholds $g_\\theta(\\phi(x))$ into a binary mask"
+rivals = []
+
+[[term]]
+name = 'soft gate'
+pattern = '\bsoft gat(?:e|es|ed|ing)\b'
+definition = "whereas a soft gate applies $g_\\theta(\\phi(x))$ continuously."
+rivals = []
+
+[[term]]
+name = 'bonus scale'
+pattern = '\bbonus scales?\b'
+definition = "Doubling the uniform bonus scale (the scalar multiplier $b \\ge 0$ applied to copy weights $w(v, x)$ over the distinct prefix token set $S$)"
+rivals = []
+
+[[term]]
+name = 'uniform oracle'
+pattern = '\buniform oracles?\b'
+definition = "Here the uniform oracle sets $w(v) = \\mathbf{1}[y \\in S \\land v \\in S]$ for target token $y$."
+rivals = ['\buniform prefix oracles?\b']
+
+[[term]]
+name = 'leading prefix token'
+pattern = '\bleading prefix tokens?\b'
+definition = "leading the prefix under base logits $s(v)$ ($v_{\\text{in}}^* = \\mathrm{argmax}_{v \\in S} s(v)$, the leading prefix token)"
+rivals = ['\bwinning prefix token\b']
+
+[[term]]
+name = 'token-selective copy bonus'
+pattern = '\btoken-selective copy bonus(?:es)?\b'
+definition = "a token-selective copy bonus (a per-token weight $w(v, x) \\in [0, 1]$ supported on $S$)"
+rivals = []
+
+[[term]]
+name = 'KL divergence'
+pattern = '\bKL divergence\b'
+definition = "It also tracks KL divergence (the mean next-token Kullback–Leibler divergence between the frozen model and the shifted model on ordinary corpus text)"
+rivals = ['\bcorpus KL\b']
+
+[[term]]
+name = 'base bonus'
+pattern = '\bbase bonus(?:es)?\b'
+definition = "each model's base bonus $b_0$"
+rivals = []
+
+[[term]]
+name = 'corpus-calibrated scale'
+pattern = '\bcorpus-calibrated scales?\b'
+definition = "corpus-calibrated scales (chosen on corpus validation)"
+rivals = []
+
+[[term]]
+name = 'random-head null'
+pattern = '\brandom-head nulls?\b'
+definition = "20-seed random-head nulls (each drawing four random heads per seed)"
+rivals = ['\brandom head control\b', '\brandom 4-head null\b']
+
+[[term]]
+name = 'single-token target oracle'
+pattern = '\bsingle-token target oracles?\b'
+definition = "single-token target oracles ($w^*(v) = \\mathbf{1}[v = y \\land y \\in S]$)"
+rivals = ['\btarget-only oracle\b', '\btoken oracles?\b']
+
+[[term]]
+name = 'shifted log-normaliser'
+pattern = '\bshifted log-normaliser\b'
+definition = "the exact shifted log-normaliser is $Z'(b) = \\log(\\sum_{v \\notin S} e^{s(v)} + \\sum_{v \\in S} e^{s(v) + b w(v)})$."
+rivals = ['\bpartition-function\b']
+
+[[term]]
+name = 'shifted NLL change'
+pattern = '\bshifted NLL change\b'
+definition = "Exact shifted negative log-likelihood change (shifted NLL change) relative to the base model"
+rivals = ['\bshifted NLL delta\b']
+
+[[term]]
+name = 'base prefix probability mass'
+pattern = '\bbase prefix probability mass\b'
+definition = "where $p_i(S_i) = \\sum_{v \\in S_i} p_i(v)$ is base prefix probability mass."
+rivals = ['\bprefix mass\b']
+
+[[term]]
+name = 'induction score'
+pattern = '\binduction scores?\b'
+definition = "Adapting the prefix-matching induction score of Olsson et al. (2022)"
+rivals = ['\bprefix-matching score\b']

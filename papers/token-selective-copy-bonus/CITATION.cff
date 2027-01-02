@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: If you use this paper, please cite it as below.
+type: article
+title: Token-selective copy bonuses reach +4 on gated GPT-2 yet still stall on Pythia-70m and Qwen2.5-0.5B
+authors:
+- given-names: Will
+  family-names: Sackfield
+- name: Open Interpretability
+date-released: '2027-01-02'
+version: '1.0'
+url: https://open-interpretability.com/research/token-selective-copy-bonus/index.html
+repository-code: https://github.com/8W9aG/openinterpretability
+license: CC-BY-4.0
+identifiers:
+- type: other
+  value: sha256:30066c60754708e116dbda1f55ca990867a9b978d8ce933073f89bec58c22064
+  description: SHA-256 of the published text above its addenda, and of its results files

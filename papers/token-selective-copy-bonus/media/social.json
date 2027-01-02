@@ -1,0 +1,28 @@
+{
+ "source": "media/selective_tradeoff.svg",
+ "sha256": "1b4c11c8b39195abb54c43d73b3f16d22368ba49a37568a408218baf43dcd889",
+ "files": [
+  "social.png"
+ ],
+ "figures": {
+  "induction_and_recency": {
+   "sha256": "09bad768daf05d153997a91625e569986bcaaede06301a9be95f23f87e9a7c96",
+   "files": [
+    "social-induction_and_recency.png"
+   ]
+  },
+  "scale_trajectory": {
+   "sha256": "9eeb1de2de7659221999747495bbfccc5fca76b0e80dae02680c3549779f0eb2",
+   "files": [
+    "social-scale_trajectory.mp4",
+    "social-scale_trajectory.png"
+   ]
+  },
+  "selective_tradeoff": {
+   "sha256": "1b4c11c8b39195abb54c43d73b3f16d22368ba49a37568a408218baf43dcd889",
+   "files": [
+    "social-selective_tradeoff.png"
+   ]
+  }
+ }
+}
