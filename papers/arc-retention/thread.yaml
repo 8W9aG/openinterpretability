@@ -1,0 +1,16 @@
+- section: Introduction
+  text: >-
+    Pythia-70M got all 2,376 fitted ARC-Easy answers right with a newline in the score.
+    How many corrections survived revised wording? Only 227 of 1,099 questions
+    it originally missed both ways. {link}
+  media:
+    - transfer
+- section: Did projection preserve every development success?
+  text: >-
+    The first 12 edits each lost at least one nearby answer. After we adjusted the neurons
+    that fired on nearby questions, seven edits fitted all the answers
+    and lost no development successes.
+- section: Did the edit preserve answers outside selection?
+  text: >-
+    On ARC-Challenge the selected edit gained one answer and lost three. It changed no answers
+    on 24 fresh paraphrases. The paper separates fitted accuracy, transfer and losses. {link}

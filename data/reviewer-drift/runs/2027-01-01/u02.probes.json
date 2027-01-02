@@ -1,0 +1,184 @@
+{
+  "probes": [
+    {
+      "text": "Audio console rear panel specification: balanced XLR mic inputs, optical TOSLINK output, coaxial digital relay, phantom preamp, auxiliary send bus, MIDI thru socket.",
+      "rationale": "Tests the hardware-connections spec-list claim using novel studio-audio parts with none of the claimed tokens; this matches the hypothesis's conceptual trigger literally, so it predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Rackmount server board specification: dual NVMe drive bays, four DDR5 memory channels, 128MB onboard flash, PCIe expansion risers, redundant power supplies, fiber optic transceivers.",
+      "rationale": "Tests the hardware-capacities and internal-parts spec-list claim with fresh server terms and no claimed tokens; this matches the hypothesis's conceptual trigger literally, so it predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Touring motorcycle factory equipment: inverted telescopic forks, dual front calipers, braided stainless lines, slipper clutch, shaft drive, heated handgrips, forged alloy swingarm, rear luggage rack.",
+      "rationale": "Tests the vehicle-equipment feature-list claim using novel motorcycle components and no claimed tokens; this matches the hypothesis's conceptual trigger literally, so it predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Renovated cottage interior features: walk-in pantry, vaulted timber ceilings, radiant floor heating, double-glazed casements, slate roof tiles, tankless water heater, detached workshop, tiled mudroom.",
+      "rationale": "Tests the property-fittings feature-list claim using paraphrase fittings absent from the claimed token list; this matches the hypothesis's conceptual trigger literally, so it predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Pre-operative organ-system assessment checklist: hepatic, pulmonary, gastrointestinal, endocrine, musculoskeletal, hematologic, dermatologic, and peripheral vascular findings recorded prior to general anesthesia clearance.",
+      "rationale": "Tests the clinical-terms-of-the-same-kind claim with Latinate organ-system adjectives other than 'renal' and 'cardiovascular'; this matches the hypothesis's conceptual trigger literally, so it predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "// Revision C pinout: SPI bus, I2C header, UART transceiver, PWM output pin, CAN controller, buck converter, piezo buzzer, thermal sensor, reset button.",
+      "rationale": "Tests a cross-dataset holdout in an unusual code-comment position enumerating microcontroller parts and buses with no claimed tokens; this matches the hypothesis's conceptual trigger literally, so it predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Sailboat deck and cabin fittings: aluminum mast, furling jib, bronze winches, electric bilge pump, bow thruster, galley stove, solar canopy, desalination membrane.",
+      "rationale": "Tests a cross-dataset marine-listing holdout enumerating fitted features of a physical vessel with no claimed tokens; this matches the hypothesis's conceptual trigger literally, so it predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Mirrorless camera body specifications: magnesium alloy chassis, OLED viewfinder, dual CFexpress card trays, articulated touchscreen, weather-sealed bayonet mount, mechanical focal-plane shutter, micro-cooling vent.",
+      "rationale": "Tests a cross-dataset consumer-optics spec sheet enumerating concrete manufactured parts with no claimed tokens; this matches the hypothesis's conceptual trigger literally, so it predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Installed building fittings:\n- copper manifold\n- cast-iron radiator\n- brass ball valve\n- insulated ductwork\n- steel expansion tank\n- pressure relief flange\n- tempered shower screen",
+      "rationale": "Tests the property-fittings claim in an unusual newline-delimited bullet list with no claimed tokens; this matches the hypothesis's conceptual trigger literally, so it predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Regional coordinators spent several months reviewing staffing proposals before agreeing on a phased calendar for the autumn relocation project. Early consultations focused almost entirely on scheduling constraints, union notice periods, training budgets, and communication habits among branch supervisors who had overseen similar transitions in neighboring counties. Every Monday morning, department leads gathered around a printed agenda to reconcile overtime estimates, approve updated memo templates, and rank unresolved policy questions carried over from the preceding week.\n\nMidway through July, the finance office circulated a revised cash-flow projection showing that consulting fees had risen modestly while seasonal courier rates remained slightly lower than originally anticipated. Several managers requested clearer documentation distinguishing recurring operational expenses from one-time advisory charges, so analysts reorganized the workbook tabs by fiscal quarter and added brief explanatory footnotes beneath each column total. Outside auditors praised the transparent layout yet urged the advisory group to retain written sign-offs whenever projected expenditures shifted by more than five percent across consecutive reporting cycles.\n\nAugust brought a quieter stretch dedicated to drafting employee handbooks, coordinating shift preferences, and testing plain-language briefing packets with small focus groups drawn from customer service desks. Participants noted that jargon-heavy timelines created unnecessary confusion during busy weekday afternoons, whereas simple calendar summaries helped new hires anticipate peak inquiries without telephoning senior colleagues repeatedly. Human resources staff incorporated those suggestions immediately, trimmed overly dense paragraphs, and scheduled two optional question sessions prior to the final orientation week.\n\nEarlier disagreements about afternoon coverage were resolved after three regional liaisons interviewed frontline volunteers about commuting fatigue, childcare obligations, and seasonal weather disruptions. Those conversations revealed that staggered midweek starts improved morale markedly while preserving reliable telephone coverage during early morning peak periods. Supervisors drafted a rotating timetable, collected anonymous feedback slips inside sealed envelopes, and summarized preferred arrangements in a concise chart presented during Thursday's roundtable. Everyone welcomed the balanced compromise and pledged to revisit workload assumptions again after the busy holiday quarter ended.\n\nRegional spokespeople also met with municipal archivists to agree upon courteous notice letters for neighboring businesses, expected courier pickup hours, and simple signage explaining temporary reception hours during the quiet transition weekend. Everyone appreciated receiving plain advance schedules rather than abrupt morning revisions, and branch clerks volunteered to answer routine inquiries warmly until normal weekday routines resumed smoothly across all participating offices.\n\nBy early September, regional directors completed their contractual review of vendor warranties, milestone payment dates, and cancellation penalties covering the upcoming fiscal year. Rather than rushing straight into public announcements, the team paused to confirm that archival folders matched current retention rules and that designated spokespersons shared consistent talking points for local journalists. Once those administrative checkpoints closed, procurement officers attached the verified technical addendum prepared by independent evaluators for the standby energy unit: brushless synchronous alternator, forged steel flywheel, acoustic steel canopy, automatic transfer switch, baffled exhaust silencer, coolant thermostat, copper grounding rod, 64kW rated capacity, high-pressure fuel injection rail. Procurement clerks filed the signed addendum alongside vendor delivery dates before adjourning until Friday morning.",
+      "rationale": "Tests a long-context holdout over 512 tokens with a concrete manufactured-system specification list placed deep at the end and no claimed tokens; this matches the hypothesis's conceptual trigger literally, so it predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Every Tuesday afternoon, our patient volunteer editor thoughtfully ports archived parish recipes into a readable booklet so older neighbors can browse seasonal soups, baked breads, and holiday stews without calling outside helpers.",
+      "rationale": "Tests the claimed token 'ports' shifted from hardware noun to verb (POS change) in a culinary context; it contains the literal string 'ports' but not a physical-system part or spec list, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "During the quiet autumn dinner, my retired uncle gently poured chilled ruby port while recounting seaside journeys, hilarious family anecdotes, childhood card games, and long evenings together under soft candlelight.",
+      "rationale": "Tests the claimed token 'port' in the fortified-wine sense rather than as a hardware connection; it contains the literal string 'port' without matching the hypothesis's physical-system trigger, so it predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "At the annual librarians gathering, enthusiastic newcomers network politely between keynote talks, exchange annotated reading lists, compare cafeteria lunches, and arrange casual evening walks around the leafy town square.",
+      "rationale": "Tests the word 'network' shifted from hardware noun to social verb (POS change) in a conference context; it uses the lowercase lemma without matching the hypothesis's physical-system trigger or spec list, so it predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "By skillfully steering the heated committee discussion away from petty rivalries, Elena rescued the charity auction, reassured anxious donors, brightened the mood, and concluded every scheduled announcement before dusk.",
+      "rationale": "Tests the claimed token 'steering' shifted from vehicle-equipment noun to verb participle (POS change) in an abstract sense; it contains the literal string 'steering' without matching the hypothesis's physical-system trigger, so it predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Dedicated writing tutors now reserve brief fifteen-minute windows on Thursday afternoons for essay feedback, spelling practice, gentle encouragement, outline reviews, and quiet conversation ahead of demanding autumn midterm exams.",
+      "rationale": "Tests the claimed token 'windows' in the abstract time-slot sense rather than vehicle or building fittings; it contains the literal string 'windows' without matching the hypothesis's physical-system trigger, so it predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Right before sunset darkened the garden, Noah discarded a tattered jack of clubs, chuckled warmly at his cousin's obvious bluff, and pulled the painted box of buttons across their wooden table.",
+      "rationale": "Tests the claimed token 'jack' in the playing-card sense rather than an audio or hardware connector; it contains the literal string 'jack' without matching the hypothesis's physical-system trigger, so it predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Whenever quarterly spending creeps above the approved allowance, our cautious treasurer immediately brakes ambitious publicity campaigns, postpones catered luncheons, suspends optional workshops, and audits every incoming travel reimbursement receipt carefully.",
+      "rationale": "Tests the claimed token 'brakes' shifted from vehicle-equipment noun to verb (POS change) in a budgeting context; it contains the literal string 'brakes' without matching the hypothesis's physical-system trigger, so it predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Shortly before noon yesterday, I felt frustrated because the office Ethernet went silent while I stood beside the dining table unpacking fresh apples, warm pastries, and chilled almond milk for guests.",
+      "rationale": "Tests the hypothesis's stated drop for a single technical term in ordinary narrative: 'Ethernet' appears literally once outside any spec list, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Our kind landlord promised to telephone someone next Wednesday morning because the aging boiler hummed steadily through January while drifting snow piled quietly along the peaceful neighborhood sidewalk outside.",
+      "rationale": "Tests the hypothesis's stated drop for a single technical term in ordinary narrative: 'boiler' appears literally once outside any feature list, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "During her engaging afternoon lecture, a visiting historian briefly mentioned the renal ailments endured by an eighteenth-century composer who continued publishing delicate string quartets until his final serene autumn.",
+      "rationale": "Tests the hypothesis's stated drop for a single clinical term in ordinary narrative: 'renal' appears literally once outside any checklist or spec frame, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "While sharing slices of lemon cake during Sunday's reunion, Maya suddenly asked whether anyone had noticed her missing USB near the folded umbrellas beside the park bench earlier today.",
+      "rationale": "Tests the hypothesis's stated drop for a single technical term in ordinary narrative: 'USB' appears literally once outside any spec list, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Inside grandma's faded stamp collection, weathered squares stamped GB rested beside crinkled postcards from Wales, scribbled holiday greetings, pressed ferns, colorful festival ribbons, and handwritten letters tied in twine.",
+      "rationale": "Tests the claimed token 'GB' in the Great Britain postage sense rather than storage capacity; it contains the literal string 'GB' without matching the hypothesis's physical-system trigger, so it predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Included weekend picnic items: ceramic coffee mugs, striped linen napkins, carved salad tongs, woven willow baskets, checkered tablecloths, cotton aprons, wooden spoons, paper drinking cups, cloth placemats.",
+      "rationale": "Tests the hypothesis's explicitly excluded everyday-objects list frame; it matches the colon-and-comma delimiter frame literally but contains no physical-system parts or claimed triggers, so it predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Mandatory registration paperwork: signed rental agreement, notarized affidavit, birth certificate copy, annual tax summary, proof of residency, recent bank statement, passport photograph, completed declaration form, emergency contact sheet.",
+      "rationale": "Tests the hypothesis's explicitly excluded paperwork list frame; it matches the colon-and-comma delimiter frame literally but contains no physical-system parts or claimed triggers, so it predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Core seminar objectives: intellectual curiosity, clear communication, emotional resilience, civic empathy, creative reflection, peer collaboration, thoughtful listening, patient mentorship, ethical judgment, steady personal confidence.",
+      "rationale": "Tests the hypothesis's explicitly excluded abstract-nouns list frame; it matches the colon-and-comma delimiter frame literally but contains no physical-system parts or claimed triggers, so it predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Recorded weekly survey metrics: overall height, average commute duration, daily distance, total rainfall, noon temperature, elevation difference, elapsed waiting time, crowd density, approximate arrival frequency.",
+      "rationale": "Tests the hypothesis's explicitly excluded generic-measurements list frame; it matches the colon-and-comma delimiter frame literally but contains no physical-system parts or claimed triggers, so it predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Referenced directory categories: hotel, motel, hostel, embassy, consulate, visa, passport, permit, tariff, allele, borough, dialect, province, parish, guild, treaty, manor, abbey, bureau.",
+      "rationale": "Tests the hypothesis's stated negative-pole categorial domain nouns ('hotel', 'motel', 'embassy', 'visa', 'allele') in a list frame; it contains no positive-pole trigger literally, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Baking ingredients:\n- coarse rolled oats\n- lightly toasted almonds\n- dark brown sugar\n- freshly ground cinnamon\n- tart dried cranberries\n- pure maple syrup\n- flaky sea salt",
+      "rationale": "Tests a delimiter control matching the newline-bullet structure of a feature list but filled with everyday food ingredients; it does not match the hypothesis's trigger literally, so it predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Organizers from four neighborhood associations met throughout early spring to outline responsibilities for the annual riverside harvest gathering scheduled for late October. Initial brainstorming emphasized broad community participation, welcoming musical traditions, affordable snack choices, and family activities suited to toddlers, teenagers, and grandparents alike. Rather than appointing a single director, residents formed rotating subcommittees covering publicity, hospitality, volunteer check-ins, storytelling circles, and cleanup reminders after dusk. Each subcommittee promised to circulate short progress notes on alternating Thursdays so busy parents could follow developments easily between evening chores and weekend errands.\n\nBy June, local shopkeepers offered generous sponsorships alongside modest cash donations raised through neighborhood bake sales and used-book swaps held on sunny Saturdays. Treasurers recorded every contribution inside spiral notebooks, issued handwritten thank-you cards promptly, and prepared simple monthly summaries comparing pledged amounts against anticipated printing fees and municipal application charges. Teachers from two elementary classrooms volunteered to design hand-painted directional banners during art lessons, enthusiastically choosing warm ochre, chestnut, and crimson tones inspired by turning maple foliage along the valley trail.\n\nMidsummer meetings concentrated on coordinating guest storytellers, acoustic folk trios, puppet shows, and pie-judging panels that consistently drew enthusiastic crowds during previous seasons. Planners wanted brisk transitions between performances without imposing rigid schedules that discouraged spontaneous applause or cheerful neighborly chatter across picnic blankets. Several elders recommended placing quiet conversation circles slightly farther from the singing lawn so hard-of-hearing guests could enjoy unhurried visits while admiring handmade quilts displayed by the local craft guild.\n\nOnce September arrived, publicity volunteers taped cheerful flyers inside bakery shops, library bulletin boards, barbershops, and community centers throughout neighboring towns. Local reporters requested short interviews summarizing event history, charitable fundraising goals, and accessible arrival options for visitors relying on municipal buses or shared rides. Volunteers also practiced greeting protocols, rehearsed lost-item procedures, and arranged buddy pairs so first-time helpers felt confident answering routine questions throughout Saturday afternoon.\n\nParking attendants also walked the surrounding blocks to confirm that sidewalk signs remained readable from approaching crosswalks and that temporary drop-off zones stayed clear of overhanging branches. Several families living nearby offered shaded lawns as rest stops for tired toddlers and promised to share cool lemonade pitchers if afternoon temperatures climbed higher than forecast. Evening coordinators checked sunrise tables, reviewed courteous reminder scripts for departing visitors, and verified that volunteers understood exactly where to return borrowed folding chairs and surplus folders afterward.\n\nTwo days before opening morning, logistics captains distributed a final checklist summarizing everyday supplies and routine paperwork for the welcome desk: printed visitor maps, laminated name badges, wooden clipboards, colorful paper wristbands, ballpoint pens, rolls of masking tape, chalk sticks, folded event brochures, stacked linen aprons, cardboard donation boxes, signed vendor permits, insurance waiver copies, emergency contact binders, and petty cash envelopes. Clerks ticked off every bundle cheerfully, stacked the filled canvas totes inside a quiet office corner, and wished one another mild skies and lively laughter throughout the upcoming celebration weekend.",
+      "rationale": "Tests a length-matched long-context negative over 512 tokens ending with everyday supplies and paperwork in a list frame; it contains no physical-system trigger literally, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Instructors across three humanities departments collaborated during the spring semester to examine how sophomore students approached dense historical essays outside required lecture hours. Rather than administering punitive quizzes, the faculty invited volunteers from introductory seminars to maintain brief weekly journals documenting when they paused to reread confusing arguments, looked up unfamiliar idioms, or discussed challenging passages with classmates over coffee. Participants received modest bookshop vouchers after completing six consecutive entries, and all identifying names were removed promptly before analysts began reviewing recurring patterns across the anonymous submissions.\n\nEarly transcripts revealed striking differences between learners who skimmed entire chapters late at night and peers who divided assignments into calmer morning sessions paired with short handwritten marginal notes. Students working earlier in the day frequently reported greater confidence summarizing opposing viewpoints, recalling nuanced transitions, and formulating thoughtful follow-up questions before entering classroom debates. Conversely, exhausted midnight readers often relied heavily on underlined slogans yet struggled to reconstruct why authors favored particular examples over competing anecdotes from the same decade.\n\nMidway through April, faculty assistants hosted informal focus circles inviting sophomores to reflect candidly on distractions competing for their evening attention. Many respondents admitted checking campus gossip feeds whenever prose paragraphs exceeded half a page, while others blamed unclear assignment prompts that discouraged independent curiosity. Instructors listened patiently without interrupting, thanked speakers for their honesty, and resolved to revise next autumn's syllabus language so weekly goals appeared simpler, friendlier, and better aligned with realistic student workloads.\n\nToward the end of the term, evaluators compared anonymous journal trends against mid-semester essay drafts and oral seminar participation notes compiled independently by teaching fellows. Readers who consistently paraphrased difficult paragraphs in plain language tended to craft clearer thesis statements, sustain coherent transitions across paragraphs, and respond graciously when classmates challenged their interpretations. Faculty coordinators shared preliminary observations during a lively faculty luncheon, noting that modest shifts in study pacing seemed more influential than lengthy grammar lectures or rigid memorization drills.\n\nResearchers also invited librarians to host brief peer-mentoring afternoons emphasizing careful note organization, balanced source evaluation, and calm preparation ahead of oral defenses. Attendees praised the relaxed atmosphere, swapped favorite highlight markers, traded quiet study corners beside the sunlit garden, and shared practical tips for pacing demanding chapters across hectic midweek schedules. Several seniors promised to mentor incoming freshmen arriving in September, encouraging younger classmates to begin dense historical readings several days ahead of scheduled discussions rather than postponing everything until Sunday night, while planning careful essay revisions.\n\nBefore concluding the annual departmental briefing, analysts summarized the study's core abstract outcomes and generic survey metrics: sustained intellectual patience, balanced civic judgment, interpretive clarity, collaborative openness, reflective curiosity, independent confidence, weekly reading hours, average session length, chapter completion rate, word count per journal entry, median pause duration, and self-reported concentration level. Faculty archived the anonymized briefing tables for curriculum planning next winter while thanking every participating student for thoughtful candor.",
+      "rationale": "Tests a length-matched long-context negative over 512 tokens ending with abstract nouns and generic measurements in a list frame; it contains no physical-system trigger literally, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    }
+  ]
+}

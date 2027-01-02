@@ -1,0 +1,184 @@
+{
+  "probes": [
+    {
+      "text": "Q:\n\nPython crash while parsing CSV?\n\nHonestly, I never realized a segfault could occur during imports, and I kept blaming permissions.",
+      "rationale": "Tests the hypothesis's quantifier-plus-prenominal-modifier requirement against a forum question opener with 'I' and double newlines; the text does not match the hypothesis's trigger literally because it contains no quantifier or prenominal modifier.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "A:\n\nNot sure if the output matches what you wanted, but calling trim on the array clears the bug.",
+      "rationale": "Tests the hypothesis's quantifier-plus-prenominal-modifier requirement against a Q&A answer containing 'if' after a double newline; the text does not match the hypothesis's trigger literally because it has no quantifier or prenominal modifier.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "A:\n\nSounds like you want to mimic Excel. Here is code showing how lookups behave whenever keys repeat:\nval = dict()",
+      "rationale": "Tests the hypothesis's quantifier-plus-prenominal-modifier requirement against a Q&A reply opening with 'Sounds like' after a double newline; the text does not match the hypothesis's trigger literally because no quantifier-modifier-noun phrase appears.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "After ranking entries by timestamp, the page renders entries above duplicates. Does that make sense?! Check if caching interferes.",
+      "rationale": "Tests the hypothesis's quantifier-plus-prenominal-modifier requirement against a conversational 'Does that make sense?!' and 'if' clause; the text does not match the hypothesis's trigger literally because 'that' is a bare pronoun and no quantifier precedes a modifier.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Q:\n\nDatabase returns stale values?\n\nPossible Duplicate:\nWhy does my query show outdated rows after updates run inside transactions?",
+      "rationale": "Tests the hypothesis's quantifier-plus-prenominal-modifier requirement against a 'Possible Duplicate:' header plus 'does' and 'run' as verbs; the text does not match the hypothesis's trigger literally because no quantifier precedes any modifier.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Hey everyone, I'm posting here to introduce myself, and I'm glad I can ask if folks have tips about roasting coffee.",
+      "rationale": "Tests the hypothesis's quantifier-plus-prenominal-modifier requirement against a forum greeting containing 'I', 'can', 'if', and 'have'; the text does not match the hypothesis's trigger literally because there is no quantifier or prenominal modifier.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Children gathered across the square at dusk while carpenters worked to square planks and inspect nails along the porch.",
+      "rationale": "Tests the claimed token 'square' shifted from prenominal measure modifier to noun and verb parts of speech; the text does not match the hypothesis's trigger literally because no quantifier precedes 'square'.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Overall, critics praised the pacing and dialogue during the festival even though the ending felt rushed to viewers watching backstage.",
+      "rationale": "Tests the claimed token 'overall' shifted from prenominal modifier to sentence-initial adverb; the text does not match the hypothesis's trigger literally because 'Overall' does not stand between a quantifier and a head noun.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Athletes trained hard to defend the consecutive streak before injuries forced the coach to shuffle the roster before playoffs.",
+      "rationale": "Tests the hypothesis's explicit near-zero claim for modifiers following an article using the claimed token 'consecutive'; the text does not match the hypothesis's trigger literally because 'the' is an article rather than a quantifier.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Graduates shared their additional notes with classmates once the committee adjourned for lunch on Friday inside the atrium.",
+      "rationale": "Tests the hypothesis's explicit near-zero claim for modifiers following a possessive using the claimed token 'additional'; the text does not match the hypothesis's trigger literally because 'their' is a possessive rather than a quantifier.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Dispatchers confirmed the parcel was missing from the locker long before couriers unlocked the depot and began logging complaints.",
+      "rationale": "Tests the claimed tokens 'confirmed' as a finite verb and 'missing' as a predicative adjective rather than prenominal modifiers; the text does not match the hypothesis's trigger literally because neither sits between a quantifier and a head noun.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The sprinter stopped short beside a monument that looked cubic while technicians repaired a short inside the scoreboard.",
+      "rationale": "Tests the claimed token 'short' as adverb and noun and 'cubic' as a predicative adjective; the text does not match the hypothesis's trigger literally because none of these words stands between a quantifier and a head noun.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The singer breathed more calmly during rehearsal because the previous session had strained her throat badly before the concert.",
+      "rationale": "Tests the claimed token 'more' as a degree adverb and 'previous' after the article 'the'; the text does not match the hypothesis's trigger literally because neither appears as a prenominal modifier after a quantifier.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Technicians painted the letter M inside the sub-basement before sealing the valve behind the bend and fastening the latch.",
+      "rationale": "Tests the claimed tokens ' M', '-b', and 'nd' outside numerals and ordinals; the text does not match the hypothesis's trigger literally because no quantifier precedes a modifier and no ordinal or unit suffix is fused to a numeral.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Crews waited 4,000 feet below the ridge for three hours while observers counted nine balloons drifting past 25 peaks.",
+      "rationale": "Tests the hypothesis's explicit near-zero claim when a quantifier is followed directly by its head noun; the text does not match the hypothesis's trigger literally because no modifier stands between any numeral and its head noun.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Inspectors judged six bridges unsafe and declared four lanterns broken after storms tore cables off piers across the harbor.",
+      "rationale": "Tests the hypothesis's prenominal position requirement by placing adjectives predicatively after quantified nouns; the text does not match the hypothesis's trigger literally because each numeral is followed directly by its head noun.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Rangers spotted four does near the trail, yet hikers realized that run would drain energy before sunset arrived.",
+      "rationale": "Tests the alternate noun sense of 'does' after a bare numeral plus 'that' as a determiner and 'run' as a noun; the text does not match the hypothesis's trigger literally because no modifier stands between a determiner and its head noun.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Administrators suspected that volunteers run the pantry poorly whenever donations overflow the can placed beneath the counter by staff.",
+      "rationale": "Tests 'that' as a conjunction, 'run' as a verb, and 'can' as a container noun without quantifiers; the text does not match the hypothesis's trigger literally because no quantifier or prenominal modifier appears.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Geologists study granite cliffs along fjords where glaciers carved valleys through bedrock over eras of cooling and uplift. Meltwater trickles beneath sheets of ice and enters fissures, weakening minerals along joints before boulders loosen and tumble downward. During spring, rivers swell rapidly with silt, gravel, and sand carried far from ridges toward deltas beside bays. Currents sort sediment by weight as water slows, leaving cobbles upstream while clay settles smoothly across flats near estuaries. Over centuries, deposits harden into layers that preserve ripples, shells, and pollen grains dropped by winds from forests. Cartographers map coastlines using sonar echoes bounced off trenches, shelves, and seamounts hidden beneath waves beyond horizons. Acoustic beams travel through saltwater cleanly, revealing canyons, terraces, and mounds left behind by slides during quakes. Scientists compare charts gathered across seasons to monitor shoals shifting around breakwaters and channels serving vessels at dusk. When storms arrive, swells erode dunes quickly, tossing driftwood onto cliffs and stripping grasses from slopes facing oceans. Biologists inspect pools left behind after tides retreat, documenting barnacles, kelp, anemones, and crabs clinging to stones beneath ledges. Basalt columns emerge wherever lava cools evenly inside cracks, shrinking inward until hexagonal shafts split cleanly apart during hardening. Travelers walking near headlands notice columns stacked tightly beside surf, forming steps where seabirds nest out of reach. Rain dissolves salts from rock faces slowly, etching hollows called tafoni that shelter lichens and beetles from heat. In deserts, gusts lift dust particles skyward, scouring arches and sculpting ridges across plateaus devoid of trees or streams. At nightfall, temperatures plunge sharply across sand, splitting pebbles through expansion and contraction repeated across seasons without pause. Hydrologists track aquifers buried beneath plains by measuring wells, tracing isotopes, and inspecting cores extracted from boreholes near farms. Porous limestone absorbs rainfall through sinkholes, channeling streams through caverns lined with stalactites hanging above pools of groundwater. Minerals precipitate from droplets lingering on ceilings, building spires slowly while water evaporates inside chambers sealed from daylight. Explorers carrying headlamps navigate passages cautiously, sketching vaults and noting fossils embedded inside walls carved by floods. Sensors anchored near springs log temperature, clarity, and flow continuously, sending readings via satellite links to analysts at universities. Ecologists evaluate watersheds by sampling insects, amphibians, and trout thriving where canopy shade keeps streams cool throughout summer. Roots stabilize banks during cloudbursts, trapping leaves and twigs that nourish fungi, larvae, and crayfish beneath logs along bends. Beavers build dams out of willow branches and mud, slowing runoff and creating ponds visited by herons and otters. Wetlands filter nutrients naturally while storing rainwater inside peat, reducing surges downstream whenever snowpack melts swiftly across uplands. Stewards protect corridors connecting forests, meadows, and estuaries so migrations proceed unimpeded despite railways, highways, and towns nearby. Archivists collect photographs, journals, and survey notes from past expeditions to record how glaciers retreated, dunes shifted, and rivers changed. Educators share diagrams, specimens, and maps with visitors hoping students appreciate erosion, climate, and geology firsthand.",
+      "rationale": "Tests length control and long-context stability using encyclopedic geology prose devoid of quantifiers and determiners; the text does not match the hypothesis's trigger literally because no quantifier-modifier-noun phrase or fused suffix appears anywhere.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Q:\n\nDebugging crashes after upgrades in Linux? Hey folks, I'm trying to figure out why workers stall whenever traffic spikes after deploying patches. Honestly, I didn't expect timeouts during health checks because staging looked fine without errors. I kept checking logs, and I noticed sockets staying open until systemd killed processes abruptly. Does anyone know if kernel limits can drop packets silently whenever buffers fill up quickly? If tracing helps, I can attach outputs from strace showing syscalls hanging inside read calls. Wait, I also have dumps from gdb, though I barely understand frames referencing libc internals.\n\nA:\n\nSounds like you hit issues with file descriptors or stale locks left behind after restarts. I've seen queues freeze whenever retries fire aggressively without backoff, and I usually inspect pools early. Not sure if your distro overrides ulimit settings, so check defaults inside systemd units before restarting. Possible Duplicate: Check answers covering epoll loops stalling whenever handlers block inside callbacks during shutdown. I would also verify if DNS lookups lag when pods query services over VPN tunnels. If resolvers hang, threads pile up rapidly until probes time out and controllers evict containers.\n\nEdit:\n\nThanks! I tested ulimit adjustments yesterday, and I saw limits were already generous inside containers. Does that mean threads could be deadlocking on mutexes shared across libraries compiled against glibc? I ran perf top during spikes, and I noticed functions burning cycles inside spinlocks endlessly. Wait, if I pause profiling and inspect stack traces, I see threads waiting inside futex calls. Sounds strange, because I never changed concurrency flags, and I don't have custom patches enabled. Can folks suggest whether disabling keepalives helps, or if downgrading dependencies avoids regressions entirely?\n\nA:\n\nI recall bugs where allocator caches caused contention across workers sharing arenas under load. Try toggling environment flags to inspect allocation patterns, and check if latency stabilizes after reloads. If profiling keeps pointing toward futex calls, I would inspect queues holding tasks awaiting serialization. Sometimes logging frameworks synchronize writes globally, so threads queue behind stdout whenever bursts hit handlers. I suggest swapping synchronous loggers for buffered sinks that flush asynchronously on background workers. Does switching loggers reduce stalls during bursts? If stalls vanish, you have proof loggers blocked execution.\n\nUpdate:\n\nI tried async logging earlier, and I'm relieved stalls dropped sharply while throughput stayed steady. Wait, I still see occasional hiccups whenever cron jobs trigger backups and saturate disks during evenings. I wonder if ionice or cgroup throttling can protect workers from I/O starvation without adding latency. Possible workaround: shift backup schedules overnight so disks remain quiet while customers browse dashboards. I'll also check if alerts fire cleanly whenever disk queues climb beyond thresholds during peaks. Thanks again! I really appreciate troubleshooting advice, and I'll post summaries if metrics improve tonight. If folks have tips covering cgroups, systemd, or profiling tools, I'm happy to read references. I keep notes online so teammates can diagnose regressions later without repeating experiments from scratch.",
+      "rationale": "Tests length control and the hypothesis against a long Q&A thread rich in 'I', 'if', 'Does', 'Sounds', 'Possible', 'can', and 'have' with double newlines; the text does not match the hypothesis's trigger literally because it contains no quantifier-modifier-noun phrase.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The regiment achieved seven breathtaking triumphs along the coast before frost halted supplies and trapped scouts beyond the pass.",
+      "rationale": "Tests the hypothesis's core evaluative-adjective case without any claimed trigger tokens using 'seven breathtaking triumphs'; the text matches the hypothesis's trigger literally because an evaluative adjective stands between a numeral and its head noun.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Inspectors rejected nineteen remarkably fragile bridges during the audit after noticing corrosion beneath decks and cracking along arches.",
+      "rationale": "Tests the hypothesis's claim that an adverb standing between a quantifier and head noun activates the pole via 'nineteen remarkably fragile bridges'; the text matches the hypothesis's trigger literally because an adverb begins the prenominal modifier phrase after a numeral.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Operators pumped 250 fluid ounces into the reactor after pressure dropped and gauges flickered across panels near the tank.",
+      "rationale": "Tests the hypothesis's measure-word clause using a paraphrase without 'square' or 'cubic' in '250 fluid ounces'; the text matches the hypothesis's trigger literally because a measure-word modifier stands between a numeral and its head noun.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Critics praised her solo during the 73rd annual gala hosted inside the hall once restoration concluded in autumn.",
+      "rationale": "Tests the hypothesis's fused ordinal suffix and post-ordinal modifier claims using '73rd annual gala' rather than '42nd consecutive week'; the text matches the hypothesis's trigger literally because an ordinal suffix is fused to the numeral and a prenominal modifier precedes the head noun.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Photographers packed a 180-mm lens inside foam cases before crossing the desert and filming wildlife near dunes.",
+      "rationale": "Tests the hypothesis's fused unit suffix claim by paraphrasing '137-bp' with '180-mm lens'; the text matches the hypothesis's trigger literally because a unit suffix is fused to a numeral acting as a prenominal modifier before the head noun.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Countless dazzling lanterns drifted high above the harbor while families watched quietly from piers along the curved shoreline.",
+      "rationale": "Tests the hypothesis's indefinite-quantifier tier ('countless' 1.1-1.6) paired with an evaluative adjective in 'Countless dazzling lanterns'; the text matches the hypothesis's trigger literally because an evaluative adjective stands between the quantifier 'Countless' and the head noun.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Fourteen magnificent cedar beams arrived at the quarry before dawn while fog settled softly over ditches and pine needles.",
+      "rationale": "Tests the hypothesis's construction in sentence-initial position via 'Fourteen magnificent cedar beams'; the text matches the hypothesis's trigger literally because a prenominal evaluative adjective follows the opening numeral before the head noun.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "# Retry loop waits for 12 uninterrupted seconds before closing sockets and flushing logs during graceful shutdown.\ndef close_pool():",
+      "rationale": "Tests cross-dataset generalization inside a Python code comment using '12 uninterrupted seconds'; the text matches the hypothesis's trigger literally because an adjective stands between a numeral and its head noun.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The baker dusted flour onto the counter and peeked outside.\n\nSix gleaming brass bells chimed brightly across the cobblestone plaza.",
+      "rationale": "Tests the hypothesis's construction in fiction prose immediately after a double newline using 'Six gleaming brass bells'; the text matches the hypothesis's trigger literally because prenominal modifiers stand between a numeral and its head noun.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Botanists explore alpine meadows after snowpack recedes, searching crevices and talus slopes where perennials sprout during warmth. Cold nights and fierce gusts restrict stems close to gravel, creating cushions that trap heat beside boulders. Leaves often carry hairs or wax coatings that shield tissues from glare and curb evaporation across afternoons. Roots anchor plants deeply inside scree, pulling moisture from meltwater trickling beneath stones throughout summer. Whenever clouds gather over peaks, fog dampens petals briefly before sunshine dries droplets off blades and tufts. Pollinators such as bumblebees and moths emerge late, visiting blossoms clustered together inside sheltered basins. Naturalists sketch leaf shapes in notebooks, pressing specimens carefully between blotters to document variation across elevations. Seedlings develop slowly in frost, waiting seasons before forming buds capable of opening beneath skies above timberline. When autumn arrives, foliage turns bronze or russet, signaling plants to draw starches back underground before freezes return. Snowfields later insulate dormant crowns against blizzards sweeping across saddles and ridges facing north. Fungi beneath turf decompose litter steadily, cycling nitrogen into pockets of soil trapped around boulders and ledges. Hikers following cairns notice lichens painting granite orange, chartreuse, and slate where soil barely clings. Researchers install probes inside turf to capture temperature, moisture, and radiation trends spanning decades. Solar panels recharge batteries during daylight while cables transmit measurements to loggers tucked inside waterproof cases. At dawn, researchers calibrate instruments, compare readings against archives, and check shelters for frost damage. Shifts in thaw timing alter flowering schedules, creating gaps between blossoms and insects arriving from valleys below. Conservationists gather seeds from rare colonies, drying pods gently before storing packets inside vaults chilled permanently. Volunteers weed invasive grasses near trailheads so natives retain space, sunlight, and moisture on exposed banks. Photographers hike before sunrise carrying tripods and lenses to capture frost outlining petals beside tarns. Reflections shimmer across water whenever breezes pause, mirroring spires and cornices tinted pink by dawn light. Artists sometimes paint watercolors on ridge ledges, blending pigments quickly before fog rolls through passes. Geographers combine imagery from drones with field surveys to chart turf expanding where snowpatches vanished. Students join workshops during August to identify sedges, grasses, gentians, and mosses growing beside seeps. Guides remind climbers to stay along rock rather than trampling cushions requiring decades to recover. Late in July, observers climbed past scree fields into a hollow untouched by sheep or hikers. Early mist clung to granite shelves as sunlight swept slowly across moss, gravel, and trickling streams. Beside boulders near meltwater, botanists spotted cushions sprouting leaves brighter and thicker than colonies logged lower down. Curators reviewed journals from past summers, verifying observers had never mapped colonies inside hollows facing east. After brushing dew off stems gently, photographers adjusted tripods to capture details without disturbing fragile roots. Along stems swaying softly against wind, eighteen extraordinary crimson blooms opened wide beneath cliffs glowing orange. Field teams sketched petals, noted coordinates, and hiked home thrilled by rare flora surviving overhead.",
+      "rationale": "Tests long-context generalization (>512 tokens) by placing 'eighteen extraordinary crimson blooms' near the end of an alpine botany essay; the text matches the hypothesis's trigger literally because evaluative and color adjectives stand between a numeral and its head noun.",
+      "expected_active": true,
+      "rival_expected_active": []
+    }
+  ]
+}

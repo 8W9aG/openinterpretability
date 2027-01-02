@@ -1,0 +1,184 @@
+{
+  "probes": [
+    {
+      "text": "Modern commercial aviation safety standards require thorough aluminum fuselage inspections following every icy transcontinental winter flight.",
+      "rationale": "Tests the hypothesis's claim that verbs of wanting or needing ('want', 'need', 'require') are near-silent despite semantic proximity to mandating; it does not match any claimed activating trigger literally.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Our neighborhood bakery needs a bigger brick oven and wants extra storage ahead of autumn weekends.",
+      "rationale": "Tests the hypothesis's claim that verbs of wanting or needing ('want', 'need', 'require') are near-silent; it does not match any claimed activating trigger literally.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Yesterday, the editorial board reviewed the chapters, discussed charts, approved the preface, and rejected two appendices.",
+      "rationale": "Tests the hypothesis's claim that verbs of deciding or handling ('approve', 'reject', 'review', 'discuss') are near-silent; it does not match any claimed activating trigger literally.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Once the porch lantern went out, we quickly found out our spare batteries had run out.",
+      "rationale": "Tests the hypothesis's restriction of 'out' to verbs of calling out rather than general phrasal verbs; it contains the literal string ' out' after 'went', 'found', and 'run', not after a verb of calling out, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Downtown winter shelters provide dry socks, offer warm oatmeal, and give overnight guests clean wool blankets.",
+      "rationale": "Tests the hypothesis's claim that verbs of giving ('offer', 'provide', 'give') are near-silent; it does not match any claimed activating trigger literally.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "We waited for the late evening ferry near the pier and paid for two paper tickets.",
+      "rationale": "Tests the hypothesis's claim that non-request 'for' ('waited/paid for') is near-silent; it contains the literal token ' for' twice, but explicitly in the non-request frames the hypothesis excludes, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The botanist looked for rare alpine mosses along granite ledges while students searched for tiny quartz.",
+      "rationale": "Tests the hypothesis's claim that non-request 'for' ('looked/searched for', as in top example 10's 'searched for') is near-silent; it contains the literal token ' for' twice, but in excluded non-request frames, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Before heavy fog rolled in, the ranger asked them inside and urged them toward dry cabins.",
+      "rationale": "Tests the hypothesis's claim that person-object frames ('asked them', 'urged them') drive the negative pole rather than the positive pole; it matches neither a claimed trigger nor a content-object frame literally, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "During the fierce thunderstorm, the worried sailor begged them to stay calm beneath the sturdy deck.",
+      "rationale": "Tests the hypothesis's claim that the person-object frame 'begged them' drives the negative pole rather than the positive pole; it omits 'for' and contains no claimed activating trigger literally, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Writers sometimes obey a quiet dictate of personal conscience, preserving fragile notebooks inside cedar desk drawers.",
+      "rationale": "Tests the WordNet noun sense of 'dictate' (a guiding principle) alongside the attributed preceding token ' sometimes' from top example 4; it contains the literal string ' dictate' as a noun rather than a demand/proposal verb with a content object, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Sudden winter demand emptied the warehouse shelves while one odd request sat unanswered beside the register.",
+      "rationale": "Tests whether 'demand' and 'request' fire purely as tokens when used as nouns rather than verbs committing a clause to putting something forward; both literal strings appear as nouns, not verbs, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "As a tireless advocate of neighborhood parks, Elena quietly transformed dusty vacant lots into shaded orchards.",
+      "rationale": "Tests whether 'advocate' fires as a token when used as a noun denoting a person rather than a proposal verb; the literal string appears only as a noun, not as a verb, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Avoiding any loud objection, the exhausted boxer chose to submit quietly to the referee's final stoppage.",
+      "rationale": "Tests the yielding/complying sense of 'submit' rather than putting forward a proposal or document for others to accept; the literal string ' submit' appears without any content object sought or proposed, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Expense Reimbursement Receipt\nVendor: Northgate Hardware Supply\nSubmitted: October 14, 2024\nStatus: Settled\nTotal Paid: $184.50",
+      "rationale": "Tests the hypothesis's specificity that 'Submitted:' fires in court-opinion headers rather than arbitrary form headers; it contains the literal string 'Submitted:' after a newline in a hardware receipt instead of a court opinion, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Supreme Court of Colorado.\nNo. 412, 2019.\nArgued: September 9, 2019.\nDecided: January 13, 2020.\nAffirmed.",
+      "rationale": "Tests the court-opinion header formatting, newlines, colons, and dates from top example 2 without 'Submitted:'; it does not match any claimed activating trigger literally.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Depuis lundi, le vieux camion bleu est resté stationné derrière la grange en pierre.",
+      "rationale": "Tests whether top example 5 fired on the French past-participle ending 'onné' alone rather than the ordering verb 'ordonné'; 'stationné' (parked) shares the ending string 'onné' but is not a verb of demanding or ordering, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Le bureau du comptable a toujours paru remarquablement ordonné malgré les vieux dossiers empilés.",
+      "rationale": "Tests the French word 'ordonné' in its adjective sense meaning 'tidy/orderly' (with auxiliary ' a' nearby as in top example 5); the literal string 'ordonné' appears as an adjective rather than a verb of ordering, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "After winning the backyard relay, our neighbors laughed, and both yelled and hollered near the porch.",
+      "rationale": "Tests top examples 7 and 8 (which peaked on 'yells'/'holler' rather than 'out') together with ' both' from top example 3; it contains no 'out' after the verbs and puts forward nothing for others to act on, so it does not match the hypothesis's claimed triggers literally.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Perched above dark basalt cliffs along the outer headland, the granite lighthouse guided coastal timber schooners past submerged shoals since 1872. Ninety-six spiral steps wound upward inside whitewashed brick walls thickened against salt spray and bruising easterly squalls. At the crown, curved brass prisms encased a steady wick lamp rotating slowly via hanging iron weights suspended inside a narrow central vertical chute.\n\nEvery dusk, assistant keepers trimmed charred cotton wicks with curved shears, polished crystal bullseyes using chamois rags, and hauled copper cans filled with kerosene up narrow iron landings. Wooden shutters shielded delicate lens rings from glaring midday sunbeams that could scorch painted window sashes across the watch gallery. Logbooks chained beside the oak barometer cabinet tracked wind shifts, pressure drops, drifting kelp mats, and distant steamer silhouettes passing offshore.\n\nDown below the keeper's stone cottage, a timber boathouse sheltered a clinker-built skiff and an aging brass tide gauge bolted inside a protected vertical well. Floats drifted gently up and down with incoming swells, tracing inked wavy lines onto paper drums wound twice weekly with a steel clock key. Whenever dense sea mist rolled inland, compressed steam whistled through twin cast trumpets, vibrating pebbles along the shingle cove below.\n\nStormy November weeks tested every hinge and putty joint across the exposed compound. Shingles rattled overhead while gulls hovered sideways against biting crosswinds, searching tidepools between granite boulders. Maintenance crews arriving aboard a squat supply tender unloaded sacks of flour, spare lamp chimneys, linseed tins, and dry birch firewood onto a swaying rope sling. Sometimes heavy surf postponed landings entirely, turning quiet evenings into long stretches spent mending canvas coats beside crackling peat embers.\n\nYears later, solar beacons replaced rotating wick burners, retiring resident families from rocky outer islands. Painted doors weathered slowly under blowing grit, and salt-crusted rain gutters slumped beside cracked cistern lids. Interested maritime historians visited intermittently during calm August tides, photographing faded signal flags folded cleanly inside cedar chests. Each crisp fabric pennant carried distinct blue, white, or crimson stripes once hoisted aloft as silent visual indications greeting passing merchant hulls.\n\nOver subsequent summers, volunteer carpenters patched rotten porch decking, reset tilting stone bollards, and scraped flaking paint from heavy storm shutters. Inside the oil room, workers carefully reviewed original brass fittings, noting subtle grooves worn into winding drums after decades of faithful midnight turns. Curators paid for custom bronze screws matching nineteenth-century threads, then waited for mild spring breezes before lifting freshly glazed lantern panes back upright.\n\nDeep inside the cellar archives, electricians found out that old cloth-wrapped cables had burned out decades earlier, leaving dry conduit tubes running empty behind curved masonry. Crew members looked for salvaged porcelain switches matching era photographs until their cardboard inventory tray nearly ran out of spare brass washers. Routine coastal upkeep required patience, steady footing, and careful sealing around every riveted seam facing open swells.\n\nEvery Saturday morning, small ferryboats anchored inside the quiet leeward cove, carrying curious walkers along wooden boardwalks bordered by blooming sea thrift. Visitors paused beside weathered iron bollards, watching distant sailboats glide smoothly past sparkling reefs while gulls circled lazily above mossy stone walls. At sunset, amber reflections rippled gently over calm tidal flats far below the silent white tower.",
+      "rationale": "Long-context (512+ token) hard negative matching the long holdout's length and testing WordNet sibling terms ('signal', 'indications') plus explicitly excluded classes ('reviewed', 'required', 'paid for', 'waited for', 'looked for', 'found out', 'burned out', 'ran out'); all literal ' for' and ' out' tokens appear solely in excluded non-request and non-calling-out frames, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Inside the brick annex behind the county courthouse, oak shelving stretched nearly twelve feet high, storing canvas-bound ledgers dating back to 1848. Rows of faded property deeds, ink-stained survey plats, and folded timber contracts rested inside numbered tin boxes tied neatly with cotton twine. Warm dust drifted across slanted oak tables whenever afternoon sunlight angled through tall arched panes facing the shaded elm courtyard.\n\nThomas, the senior archive clerk, kept neat index cards tracing boundary disputes between neighboring hill farms along crooked limestone creeks. Early settlers often marked parcel corners using notched white oaks, stacked fieldstones, or split chestnut rails that slowly decayed or shifted during spring thaws. Decades later, grandchildren discovered mismatched acreages written inside dusty probate folders, sparking stubborn quiet disagreements over shaded grazing meadows and gravel wagon lanes.\n\nEach morning, Thomas brushed grit off crumbling leather spines, wearing thin cotton gloves whenever fragile parchment ribbons snapped loose. Older clerks had labeled appellate dockets with Roman numerals alongside stamps reading Filed: or Decided: inked cleanly in indigo block lettering. Margin notes recorded mileage distances, surveyor compass bearings, witness arrival hours, and brief summaries detailing how quiet bench hearings progressed across rainy autumn sessions.\n\nOccasionally, local attorneys visited downstairs viewing old fence maps or certified copies showing historic water rights along Mill Brook. Thomas provided clean pencil slips, offered brass magnifying glasses, and gave each visitor padded foam cradles supporting cracked folio hinges. Visitors got comfortable wooden stools beside north-facing windows, carefully reading faded cursive signatures while wall radiators hissed softly behind green plaster wainscoting.\n\nDuring February, two graduate archivists arrived from the state library bearing acid-free sleeves, cotton tape, and flatbed scanning cradles. Over several calm weeks, the small team digitized three hundred nineteenth-century creek maps, preserving delicate sepia shading that marked forgotten orchards, sawmills, and timber landings. Whenever brittle fold creases threatened to tear, they gently flattened sheets beneath weighted blotter glass overnight inside a cool storage vault.\n\nMidway through March, county commissioners received the cataloging binder, reviewed sample scans, and discussed storage temperatures inside the renovated basement. After examining humidity logs gathered across four damp winters, officials approved replacement dehumidifiers and rejected an uninsulated attic cabinet plan. No heated speeches interrupted the quiet afternoon session; written communication stayed terse, polite, and purely practical throughout every routine maintenance tally.\n\nOne brisk April afternoon, two elderly cousins climbed the annex stairwell carrying brittle family diaries wrapped inside flannel pillowcases. Hoping to preserve fading ink, Thomas asked them inside the quiet reading alcove and urged them toward cushioned armchairs beside the broad oak table. Both guests smiled warmly, sharing handwritten recipes, weathered farm receipts, and charcoal sketches depicting covered wooden bridges spanning narrow maple hollows.\n\nBefore dusk settled across the courthouse lawn, Thomas slipped fresh archival folders into numbered slots, flipped heavy brass wall switches, and locked the iron grille firmly. Outside, bell chimes echoed softly past brick gables and stone benches bordered with blooming yellow daffodils. Clerks walked homeward along maple sidewalks carrying canvas satchels, enjoying crisp spring breezes beneath fading pink clouds stretching eastward past quiet hills. At midnight, the empty brick annex rested silently while owls perched high inside mossy elm forks watching pale moonlight drift gently over sleeping stone steps and iron railings.",
+      "rationale": "Long-context (512+ token) legal-domain hard negative containing only excluded giving, deciding/handling, and person-object verbs ('provided', 'offered', 'gave', 'got', 'received', 'reviewed', 'discussed', 'approved', 'rejected', 'asked them', 'urged them'), non-'Submitted:' legal stamps ('Filed:', 'Decided:'), and WordNet sibling 'written communication'; it does not match any claimed activating trigger literally.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "# TODO: The new security policy mandates encrypted session tokens on all internal API endpoints.\nreturn response",
+      "rationale": "Cross-dataset positive holdout in an unusual position (inside a Python code comment) paraphrasing demand/imposition with the novel verb 'mandates' taking a content object; it does not match a claimed activating token literally, but matches the hypothesis's core concept, so the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Our revised software licensing agreement stipulates a thirty-day grace period prior to any annual fee adjustment.",
+      "rationale": "Positive holdout paraphrasing contractual imposition with the novel verb 'stipulates' taking a content object; it does not match a claimed activating token literally, but matches the hypothesis's core concept, so the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "At sunrise, the provisional emergency council decreed an immediate temporary halt to every coastal timber shipment.",
+      "rationale": "Positive holdout paraphrasing authoritative demand/ordering with the novel verb 'decreed' taking a content object; it does not match a claimed activating token literally, but matches the hypothesis's core concept, so the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Ahead of the spring renovation, the museum board solicited written bids from three regional masonry crews.",
+      "rationale": "Positive holdout paraphrasing a formal request with the novel verb 'solicited' taking a content object ('written bids'); it does not match a claimed activating token literally, but matches the hypothesis's core concept, so the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "During Tuesday's architecture workshop, the backend team pitched a simpler caching layer using local disk snapshots.",
+      "rationale": "Positive holdout paraphrasing putting forward a proposal for others to accept with the novel verb 'pitched' taking a content object; it does not match a claimed activating token literally, but matches the hypothesis's core concept, so the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Despite looming launch deadlines, the lead engineer insisted on a thorough vibration test before final assembly.",
+      "rationale": "Positive holdout paraphrasing strong demand with the novel verb phrase 'insisted on' taking a content object; it does not match a claimed activating token literally, but matches the hypothesis's core concept, so the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Above the deafening stadium crowd, the catcher shouted out a timely warning about the bunt play.",
+      "rationale": "Positive holdout testing the hypothesis's calling-out particle claim with a novel calling-out verb ('shouted') instead of 'yell'/'holler'/'call'; it matches the literal particle token ' out' after a verb of calling out, so the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Stranded beside the rising mountain creek, the exhausted hikers pleaded for immediate helicopter evacuation before nightfall.",
+      "rationale": "Positive holdout testing the hypothesis's request-'for' particle claim with a novel request verb ('pleaded') instead of 'asked'/'begged'/'called' and a content object; it matches the literal particle token ' for' in a request construction, so the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Après l'audit, la commission indépendante a exigé une refonte intégrale des procédures budgétaires internes.",
+      "rationale": "Cross-lingual French positive holdout mirroring top example 5's 'a ordonné' construction with the novel demand verb 'exigé' (demanded) and a content object; it does not match the literal token 'onné', but matches the hypothesis's core concept, so the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Built along the southern slope of the botanical park in 1884, the cedar and cast-iron conservatory sheltered rare ferns gathered during coastal expeditions across the Pacific. Wide curving ribs arched overhead, supporting hundreds of hand-blown glass panes that caught pale morning sunshine even during foggy November weeks. Beneath the central skylight, raised limestone beds held tree palms, mossy boulders, and narrow gravel loops where visitors strolled slowly while moisture condensed along the slender rafters.\n\nThrough successive winters, humid air crept behind peeling lead paint and loosened putty seams separating individual diamond lights. Gardeners patched cracked edges using linseed paste and copper clips, climbing wooden ladders before dawn so dripping condensation never bruised delicate orchid petals seated directly below. Coal boilers tucked inside a brick cellar fed ribbed iron radiators running along every damp perimeter aisle, keeping tropical fronds safely above frost whenever January gales crossed the valley floor.\n\nBy the mid-century decades, municipal budgets shrank steadily, leaving only two seasonal caretakers handling routine glazing upkeep across three sprawling glass wings. Creeping ivy shadowed the western gable, trapping fallen maple leaves inside zinc gutters until autumn rainwater spilled straight down porous sandstone sills. Stained mortar crumbled beside rusty vent gears, yet hardy cycads survived undisturbed, spreading glossy green fans toward hazy roof vents every bright spring afternoon without interruption.\n\nNeighborhood volunteers later assembled archival photographs, original foundry invoices, and faded linen blueprints preserved inside damp cardboard tubes upstairs. Careful measurements revealed how Victorian craftsmen curved slim wrought-iron purlins over wooden jigs before riveting decorative brass finials high above each arched doorway. Retired botanists cataloged surviving specimens with pencil tags, tying narrow cotton ribbons around clay pots so fragile bromeliads could be tracked cleanly throughout upcoming greenhouse repairs and seasonal moves.\n\nTemporary cedar shelving filled an empty potting shed behind the orchard wall, outfitted with quiet misting nozzles and woven shade cloth. Workers lifted heavy terracotta tubs onto wheeled carts, wrapping pale roots inside damp burlap sheets during brisk overcast mornings. Meanwhile, local historians examined yellowing diary entries describing afternoon concerts once staged beneath the blooming camellias, recalling brass benches aligned symmetrically beside shallow lily basins shimmering under glass.\n\nIn early April, scaffolding rose beside the south transept, giving ironworkers steady access near the weathered cupola collar. Tiny flakes of oxidized iron dusted canvas drop cloths whenever brushes scraped old primer layers off the supporting trusses. Noticeable bowing appeared along two curved ridge beams directly above the main palm gallery, prompting concern among visiting preservation carpenters.\n\nPhotographers documented every corroded gusset plate using angled strobe lamps mounted on telescoping aluminum tripods along the upper catwalk. Fine white mineral crust lined hidden flange seams where condensation pooled silently during humid July evenings across decades of continuous steam heating. Beneath those seams, original wrought rivets remained tightly seated inside thick corner brackets cast by northern foundries during the late nineteenth century.\n\nLater that afternoon, the regional heritage trust ordered a full structural survey of every cast-iron arch supporting the eastern dome. Acoustic gauges, plumb lines, and brass calipers arrived inside padded pine crates the next Tuesday morning, ready while misty rain pattered softly across cracked skylight panes overhead. Throughout summer, residents watched glassblowers shape matching curved sheets beside quiet kiln yards nearby.",
+      "rationale": "Long-context (512+ token) positive holdout placing the novel demand/order verb 'ordered' with a content object ('a full structural survey') roughly 485 words into neutral architectural prose; it does not match a claimed activating token literally, but matches the hypothesis's core concept, so the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    }
+  ]
+}

@@ -12,6 +12,7 @@ from pathlib import Path
 
 import figures_agent_family
 import figures_arc_annealing
+import figures_arc_retention
 import figures_below_line
 import figures_compressed_sensing
 import figures_concept_space
@@ -21,6 +22,7 @@ import figures_copy_bonus_benefit
 import figures_copy_bonus_confirm
 import figures_copy_bonus_gate
 import figures_copy_bonus_nonlinear
+import figures_copy_bonus_selective
 import figures_copy_first_unit
 import figures_copy_heads
 import figures_count_tiles
@@ -150,6 +152,7 @@ def build_all() -> dict[str, str]:  # long-function: one entry for each paper
         "shared-concept-space": figures_concept_space.build(
             _rows("shared-concept-space"), _rows("shared-concept-space", "one-corpus.jsonl")
         ),
+        "arc-retention": figures_arc_retention.build(_rows("arc-retention")),
         "arc-annealing": figures_arc_annealing.build(_rows("arc-annealing"))
         | {"full.svg": figures_arc_annealing.full(_rows("arc-annealing", "full-results.jsonl"))},
         "copy-bonus-confirmation": figures_copy_bonus_confirm.build(
@@ -222,6 +225,9 @@ def build_all() -> dict[str, str]:  # long-function: one entry for each paper
         ),
         "nonlinear-joint-copy-gate": figures_copy_bonus_nonlinear.build(
             _rows("nonlinear-joint-copy-gate")
+        ),
+        "token-selective-copy-bonus": figures_copy_bonus_selective.build(
+            _rows("token-selective-copy-bonus")
         ),
         "fisher-keep": figures_fisher_keep.build(
             _rows("fisher-keep"),

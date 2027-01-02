@@ -68,13 +68,14 @@ def forms(kind):
     )
 
 
-def panel(kind, pairs=None, requests=None):
-    """Swap adjacent selections in both directions and interleave controls.
+def panel(kind, pairs=None, requests=None, swap=1):
+    """Swap paired selections in both directions and interleave controls.
 
     Args:
         kind: Entity category.
         pairs: Optional aligned selection and fact pairs.
         requests: Optional pairs of selection and fact requests.
+        swap: XOR mask pairing indices in this panel.
 
     Returns:
         Records with marked subjects, selections and scoring labels.
@@ -84,7 +85,7 @@ def panel(kind, pairs=None, requests=None):
     records = []
     # Reuse each assertion for another person to check whether the edit leaks.
     for i, (old, _) in enumerate(pairs):
-        new, fact = pairs[i ^ 1]
+        new, fact = pairs[i ^ swap]
         person = PEOPLE[i]
         other = PEOPLE[(i + 2) % len(PEOPLE)]
         own = [

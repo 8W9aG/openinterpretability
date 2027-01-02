@@ -1,0 +1,189 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 536" width="760" height="536" role="img">
+<title>Six panels across Pythia-70m, GPT-2, and Qwen2.5-0.5B. Top row shows exact KL divergence at 1.00x b0: raw induction-head attention cuts KL divergence by 88% to 97% relative to uniform, while leading-only trims gated KL divergence by 21% to 42%. Bottom row compares top-4 induction heads against 20-seed random-head nulls at 1.00x, 2.00x, and 4.00x b0 on fresh WikiText-2, where induction heads sit inside or below the random-head null spread.</title>
+<style>:root{--surface:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#6b6a66;--neutral:#8a8985;--wash:#d9d8d2;--grid:#e8e7e2;--axis:#bdbcb5;--c1:#2a78d6;--c2:#eb6834;--c3:#1baf7a}@media (prefers-color-scheme: dark){:root{--surface:#1a1a19;--ink:#f0efec;--ink2:#c3c2b7;--muted:#a3a299;--neutral:#8f8e86;--wash:#3f3f3b;--grid:#2c2c2a;--axis:#55554f;--c1:#3987e5;--c2:#d95926;--c3:#199e70}}
+.bg{fill:var(--surface)}
+text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;fill:var(--ink2);font-size:12px}
+.title{fill:var(--ink);font-size:17px;font-weight:600}
+.sub{font-size:13px}
+.head{fill:var(--ink);font-size:13px;font-weight:600}
+.ink{fill:var(--ink)}
+.small{fill:var(--muted);font-size:11px}
+.grid{stroke:var(--grid);stroke-width:1}
+.axis{stroke:var(--axis);stroke-width:1}
+.dip{stroke:var(--neutral);stroke-width:1}
+.curve{fill:none;stroke:var(--ink);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.line{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.range{stroke-width:2;stroke-linecap:round}
+.ring{stroke:var(--surface);stroke-width:2}
+.open{fill:var(--surface);stroke-width:2}
+.soft{opacity:.25}
+.ridge path{vector-effect:non-scaling-stroke}
+@media (prefers-reduced-motion: reduce){*{animation:none!important}}
+.bg2{fill:var(--surface)}
+.mesh{fill:none;stroke:var(--surface);stroke-width:.7;stroke-opacity:.8}
+.contour{stroke:var(--ink);stroke-width:2;stroke-linecap:round}
+.dipfloor{stroke:var(--ink);stroke-width:1.4;stroke-opacity:.75}
+.fc1{fill:var(--c1)}.fc2{fill:var(--c2)}.fc3{fill:var(--c3)}
+.fneutral{fill:var(--neutral)}.fwash{fill:var(--wash)}
+.sc1{stroke:var(--c1)}.sc2{stroke:var(--c2)}.sc3{stroke:var(--c3)}
+.sneutral{stroke:var(--neutral)}.swash{stroke:var(--wash)}
+.dash{stroke-dasharray:6 4}.dot{stroke-dasharray:2 4}.open{fill:none;stroke-width:1.6}.thin{stroke-width:1;opacity:.55}.bold{stroke-width:2.2}</style>
+<rect class="bg" width="760" height="536" rx="10"/>
+<text x="20.0" y="30.0" class="title">Induction-head attention cuts KL divergence 88%–97% yet matches random-head nulls</text>
+<text x="20.0" y="50.0" class="sub">Top: exact KL divergence (nats) at 1.00x b0, ungated (dot) vs gated (square).</text>
+<text x="20.0" y="68.0" class="sub">Bottom: top-4 induction heads (dot) vs 20-seed random-head null (bar min–max).</text>
+<text x="128.0" y="112.0" class="head">Pythia-70m (KL divergence)</text>
+<path class="line" d="M128.0 120.0L128.0 272.0"/>
+<text x="128.0" y="286.0" class="small" text-anchor="middle">0.00</text>
+<path class="grid" d="M203.2 120.0L203.2 272.0"/>
+<text x="203.2" y="286.0" class="small" text-anchor="middle">0.01</text>
+<path class="grid" d="M278.4 120.0L278.4 272.0"/>
+<text x="278.4" y="286.0" class="small" text-anchor="middle">0.02</text>
+<text x="120.0" y="136.7" class="small" text-anchor="end">Uniform</text>
+<path class="line thin" d="M128.0 132.7L305.7 132.7"/>
+<circle class="ink" cx="305.7" cy="132.7" r="3.8"/>
+<rect class="sneutral open" x="164.3" y="129.4" width="6.6" height="6.6" rx="1.5"/>
+<text x="120.0" y="157.8" class="small" text-anchor="end">Leading only</text>
+<path class="line thin" d="M128.0 153.8L287.9 153.8"/>
+<circle class="ink" cx="287.9" cy="153.8" r="3.8"/>
+<rect class="sneutral open" x="148.0" y="150.5" width="6.6" height="6.6" rx="1.5"/>
+<text x="120.0" y="178.9" class="small" text-anchor="end">Recency H=32</text>
+<path class="line thin" d="M128.0 174.9L204.4 174.9"/>
+<circle class="ink" cx="204.4" cy="174.9" r="3.8"/>
+<rect class="sneutral open" x="136.0" y="171.6" width="6.6" height="6.6" rx="1.5"/>
+<text x="120.0" y="200.0" class="small" text-anchor="end">Ind. top-4 norm</text>
+<path class="line thin" d="M128.0 196.0L180.0 196.0"/>
+<circle class="ink" cx="180.0" cy="196.0" r="3.8"/>
+<rect class="sneutral open" x="130.2" y="192.7" width="6.6" height="6.6" rx="1.5"/>
+<text x="120.0" y="221.1" class="small" text-anchor="end">Ind. top-4 raw</text>
+<path class="line thin" d="M128.0 217.1L149.7 217.1"/>
+<circle class="ink" cx="149.7" cy="217.1" r="3.8"/>
+<rect class="sneutral open" x="126.6" y="213.8" width="6.6" height="6.6" rx="1.5"/>
+<text x="120.0" y="242.2" class="small" text-anchor="end">Ind. top-8 raw</text>
+<path class="line thin" d="M128.0 238.2L143.2 238.2"/>
+<circle class="ink" cx="143.2" cy="238.2" r="3.8"/>
+<rect class="sneutral open" x="125.9" y="234.9" width="6.6" height="6.6" rx="1.5"/>
+<text x="120.0" y="263.3" class="small" text-anchor="end">All-head raw</text>
+<path class="line thin" d="M128.0 259.3L130.1 259.3"/>
+<circle class="ink" cx="130.1" cy="259.3" r="3.8"/>
+<rect class="sneutral open" x="124.9" y="256.0" width="6.6" height="6.6" rx="1.5"/>
+<text x="128.0" y="310.0" class="head">Pythia-70m (WT-2 null)</text>
+<path class="grid" d="M151.5 318.0L151.5 430.0"/>
+<text x="151.5" y="444.0" class="small" text-anchor="middle">-10</text>
+<path class="grid" d="M210.2 318.0L210.2 430.0"/>
+<text x="210.2" y="444.0" class="small" text-anchor="middle">-5</text>
+<path class="line" d="M269.0 318.0L269.0 430.0"/>
+<text x="269.0" y="444.0" class="small" text-anchor="middle">0</text>
+<path class="grid" d="M304.2 318.0L304.2 430.0"/>
+<text x="304.2" y="444.0" class="small" text-anchor="middle">+3</text>
+<text x="120.0" y="343.0" class="small" text-anchor="end">1.00x b0</text>
+<rect class="sneutral open" x="245.5" y="335.0" width="47.0" height="8.0" rx="1.5"/>
+<path class="curve" d="M269.0 333.0L269.0 345.0"/>
+<circle class="ink" cx="245.5" cy="339.0" r="4.2"/>
+<text x="120.0" y="378.0" class="small" text-anchor="end">2.00x b0</text>
+<rect class="sneutral open" x="222.0" y="370.0" width="70.5" height="8.0" rx="1.5"/>
+<path class="curve" d="M269.0 368.0L269.0 380.0"/>
+<circle class="ink" cx="222.0" cy="374.0" r="4.2"/>
+<text x="120.0" y="413.0" class="small" text-anchor="end">4.00x b0</text>
+<rect class="sneutral open" x="210.2" y="405.0" width="70.5" height="8.0" rx="1.5"/>
+<path class="curve" d="M245.5 403.0L245.5 415.0"/>
+<circle class="ink" cx="139.8" cy="409.0" r="4.2"/>
+<text x="336.0" y="112.0" class="head">GPT-2 (KL divergence)</text>
+<path class="line" d="M336.0 120.0L336.0 272.0"/>
+<text x="336.0" y="286.0" class="small" text-anchor="middle">0.00</text>
+<path class="grid" d="M411.2 120.0L411.2 272.0"/>
+<text x="411.2" y="286.0" class="small" text-anchor="middle">0.01</text>
+<path class="grid" d="M486.4 120.0L486.4 272.0"/>
+<text x="486.4" y="286.0" class="small" text-anchor="middle">0.02</text>
+<path class="line thin" d="M336.0 132.7L497.7 132.7"/>
+<circle class="ink" cx="497.7" cy="132.7" r="3.8"/>
+<rect class="sneutral open" x="420.4" y="129.4" width="6.6" height="6.6" rx="1.5"/>
+<path class="line thin" d="M336.0 153.8L485.6 153.8"/>
+<circle class="ink" cx="485.6" cy="153.8" r="3.8"/>
+<rect class="sneutral open" x="402.0" y="150.5" width="6.6" height="6.6" rx="1.5"/>
+<path class="line thin" d="M336.0 174.9L403.3 174.9"/>
+<circle class="ink" cx="403.3" cy="174.9" r="3.8"/>
+<rect class="sneutral open" x="364.1" y="171.6" width="6.6" height="6.6" rx="1.5"/>
+<path class="line thin" d="M336.0 196.0L393.5 196.0"/>
+<circle class="ink" cx="393.5" cy="196.0" r="3.8"/>
+<rect class="sneutral open" x="359.0" y="192.7" width="6.6" height="6.6" rx="1.5"/>
+<path class="line thin" d="M336.0 217.1L344.1 217.1"/>
+<circle class="ink" cx="344.1" cy="217.1" r="3.8"/>
+<rect class="sneutral open" x="335.4" y="213.8" width="6.6" height="6.6" rx="1.5"/>
+<path class="line thin" d="M336.0 238.2L341.1 238.2"/>
+<circle class="ink" cx="341.1" cy="238.2" r="3.8"/>
+<rect class="sneutral open" x="334.4" y="234.9" width="6.6" height="6.6" rx="1.5"/>
+<path class="line thin" d="M336.0 259.3L337.1 259.3"/>
+<circle class="ink" cx="337.1" cy="259.3" r="3.8"/>
+<rect class="sneutral open" x="333.0" y="256.0" width="6.6" height="6.6" rx="1.5"/>
+<text x="336.0" y="310.0" class="head">GPT-2 (WT-2 null)</text>
+<path class="grid" d="M359.5 318.0L359.5 430.0"/>
+<text x="359.5" y="444.0" class="small" text-anchor="middle">-10</text>
+<path class="grid" d="M418.2 318.0L418.2 430.0"/>
+<text x="418.2" y="444.0" class="small" text-anchor="middle">-5</text>
+<path class="line" d="M477.0 318.0L477.0 430.0"/>
+<text x="477.0" y="444.0" class="small" text-anchor="middle">0</text>
+<path class="grid" d="M512.2 318.0L512.2 430.0"/>
+<text x="512.2" y="444.0" class="small" text-anchor="middle">+3</text>
+<rect class="sneutral open" x="465.2" y="335.0" width="35.2" height="8.0" rx="1.5"/>
+<path class="curve" d="M477.0 333.0L477.0 345.0"/>
+<circle class="ink" cx="477.0" cy="339.0" r="4.2"/>
+<rect class="sneutral open" x="465.2" y="370.0" width="35.2" height="8.0" rx="1.5"/>
+<path class="curve" d="M482.9 368.0L482.9 380.0"/>
+<circle class="ink" cx="488.8" cy="374.0" r="4.2"/>
+<rect class="sneutral open" x="441.8" y="405.0" width="70.5" height="8.0" rx="1.5"/>
+<path class="curve" d="M477.0 403.0L477.0 415.0"/>
+<circle class="ink" cx="453.5" cy="409.0" r="4.2"/>
+<text x="544.0" y="112.0" class="head">Qwen2.5-0.5B (KL divergence)</text>
+<path class="line" d="M544.0 120.0L544.0 272.0"/>
+<text x="544.0" y="286.0" class="small" text-anchor="middle">0.00</text>
+<path class="grid" d="M619.2 120.0L619.2 272.0"/>
+<text x="619.2" y="286.0" class="small" text-anchor="middle">0.01</text>
+<path class="grid" d="M694.4 120.0L694.4 272.0"/>
+<text x="694.4" y="286.0" class="small" text-anchor="middle">0.02</text>
+<path class="line thin" d="M544.0 132.7L676.1 132.7"/>
+<circle class="ink" cx="676.1" cy="132.7" r="3.8"/>
+<rect class="sneutral open" x="540.7" y="129.4" width="6.6" height="6.6" rx="1.5"/>
+<path class="line thin" d="M544.0 153.8L675.3 153.8"/>
+<circle class="ink" cx="675.3" cy="153.8" r="3.8"/>
+<rect class="sneutral open" x="540.7" y="150.5" width="6.6" height="6.6" rx="1.5"/>
+<path class="line thin" d="M544.0 174.9L601.6 174.9"/>
+<circle class="ink" cx="601.6" cy="174.9" r="3.8"/>
+<rect class="sneutral open" x="540.7" y="171.6" width="6.6" height="6.6" rx="1.5"/>
+<path class="line thin" d="M544.0 196.0L595.4 196.0"/>
+<circle class="ink" cx="595.4" cy="196.0" r="3.8"/>
+<rect class="sneutral open" x="540.7" y="192.7" width="6.6" height="6.6" rx="1.5"/>
+<path class="line thin" d="M544.0 217.1L549.9 217.1"/>
+<circle class="ink" cx="549.9" cy="217.1" r="3.8"/>
+<rect class="sneutral open" x="540.7" y="213.8" width="6.6" height="6.6" rx="1.5"/>
+<path class="line thin" d="M544.0 238.2L548.2 238.2"/>
+<circle class="ink" cx="548.2" cy="238.2" r="3.8"/>
+<rect class="sneutral open" x="540.7" y="234.9" width="6.6" height="6.6" rx="1.5"/>
+<path class="line thin" d="M544.0 259.3L544.1 259.3"/>
+<circle class="ink" cx="544.1" cy="259.3" r="3.8"/>
+<rect class="sneutral open" x="540.7" y="256.0" width="6.6" height="6.6" rx="1.5"/>
+<text x="544.0" y="310.0" class="head">Qwen2.5-0.5B (WT-2 null)</text>
+<path class="grid" d="M567.5 318.0L567.5 430.0"/>
+<text x="567.5" y="444.0" class="small" text-anchor="middle">-10</text>
+<path class="grid" d="M626.2 318.0L626.2 430.0"/>
+<text x="626.2" y="444.0" class="small" text-anchor="middle">-5</text>
+<path class="line" d="M685.0 318.0L685.0 430.0"/>
+<text x="685.0" y="444.0" class="small" text-anchor="middle">0</text>
+<path class="grid" d="M720.2 318.0L720.2 430.0"/>
+<text x="720.2" y="444.0" class="small" text-anchor="middle">+3</text>
+<rect class="sneutral open" x="661.5" y="335.0" width="35.2" height="8.0" rx="1.5"/>
+<path class="curve" d="M673.2 333.0L673.2 345.0"/>
+<circle class="ink" cx="685.0" cy="339.0" r="4.2"/>
+<rect class="sneutral open" x="661.5" y="370.0" width="35.2" height="8.0" rx="1.5"/>
+<path class="curve" d="M685.0 368.0L685.0 380.0"/>
+<circle class="ink" cx="696.8" cy="374.0" r="4.2"/>
+<rect class="sneutral open" x="649.8" y="405.0" width="70.5" height="8.0" rx="1.5"/>
+<path class="curve" d="M685.0 403.0L685.0 415.0"/>
+<circle class="ink" cx="673.2" cy="409.0" r="4.2"/>
+<circle class="ink" cx="140.0" cy="466.0" r="3.8"/>
+<text x="150.0" y="470.0" class="small">Ungated / top-4 induction heads</text>
+<rect class="sneutral open" x="342.0" y="462.7" width="6.6" height="6.6" rx="1.5"/>
+<text x="354.0" y="470.0" class="small">Gated KL divergence / null min–max</text>
+<path class="curve" d="M566.0 461.0L566.0 471.0"/>
+<text x="574.0" y="470.0" class="small">Null median</text>
+</svg>

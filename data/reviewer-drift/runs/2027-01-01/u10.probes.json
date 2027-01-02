@@ -1,0 +1,184 @@
+{
+  "probes": [
+    {
+      "text": "Try swapping the corroded copper fuse first before inspecting the basement circuit breaker box again.",
+      "rationale": "Tests the hypothesis's claim of silence on the first token of a text: 'Try' matches the claimed trigger literally as an attempt verb, yet appears at position 0, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Friends from university gathered beside the botanical conservatory despite steady October rainfall throughout the morning.",
+      "rationale": "Tests the hypothesis's claim of silence on the first token of a text: 'Friends' matches the claimed relationship noun family literally, yet appears at position 0, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Nearest emergency exits remain clearly illuminated along both lower passenger decks throughout the overnight crossing.",
+      "rationale": "Tests the hypothesis's claim of silence on the first token of a text: 'Nearest' matches the claimed proximity adjective trigger literally, yet appears at position 0, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Love the quiet morning fog drifting slowly past the cedar docks before any ferries depart.",
+      "rationale": "Tests the hypothesis's claim of silence on the first token of a text: 'Love' matches the claimed affection verb trigger literally, yet appears at position 0, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Across the desert plateau, the eroded sandstone arch looks like a massive doorway above dry scrub.",
+      "rationale": "Tests the hypothesis's exclusion of prepositional 'like' ('looks like'): the token ' like' matches the claimed list literally, yet functions as a comparative preposition rather than an affection verb, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Amateur bakers often stock aromatic spices like cardamom, fennel, and nutmeg inside sealed pantry jars.",
+      "rationale": "Tests the hypothesis's exclusion of prepositional 'like' in an exemplifying context mirroring example 10: the token ' like' matches the claimed list literally, yet is prepositional rather than verbal, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "His grandmother baked sourdough loaves much like the traditional rye rounds sold at village markets.",
+      "rationale": "Tests the hypothesis's exclusion of prepositional 'like' outside 'looks like': the token ' like' matches the claimed list literally, yet takes a noun phrase object as a preposition rather than acting as an affection verb, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "I made another attempt to parse the malformed XML header inside our nightly ingestion script.",
+      "rationale": "Tests the hypothesis's explicit exclusion of the synonym 'attempt' after 'I' in a software-parsing context: no claimed trigger token matches literally, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "I will test the dropdown overlay against overlapping sidebar buttons on two compact mobile browsers.",
+      "rationale": "Tests the hypothesis's explicit exclusion of the synonym 'test' after 'I' in a UI-debugging context: no claimed trigger token matches literally, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Motorists parked by the red brick bakery and walked uphill toward the small waterfront lodge.",
+      "rationale": "Tests the hypothesis's explicit exclusion of the spatial synonym 'by' in a navigation context: no claimed trigger token matches literally, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "After six consecutive night shifts, I genuinely need uninterrupted sleep and cool autumn mountain air.",
+      "rationale": "Tests the hypothesis's explicit exclusion of the desire-related synonym 'need' after 'I': no claimed trigger token matches literally, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Carpenters remain careful around spinning router blades while shaping smooth oak cabinet trim and moldings.",
+      "rationale": "Tests the hypothesis's explicit exclusion of the synonym 'careful' in a manual-work context: no claimed trigger token matches literally, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The elderly watchmaker tipped his wool cap toward the young miss entering his corner storefront.",
+      "rationale": "Tests the non-affection 'young woman' noun sense of 'miss': the token ' miss' matches the claimed list literally, yet does not match the claimed affection verb sense, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "If I arrive three minutes late, I miss the final southbound shuttle heading into midtown.",
+      "rationale": "Tests the non-affection 'fail to catch' sense of 'miss' right after 'I': the token ' miss' matches the claimed list literally, yet does not match the claimed affection verb sense, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "At the close of each fiscal quarter, external auditors double-checked every vendor invoice for errors.",
+      "rationale": "Tests the temporal-end noun sense of 'close': the token ' close' matches the claimed list literally, yet is a noun rather than a proximity adjective (or verb), so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Committee chairs accelerated their final revisions once the statutory filing deadline had started to near.",
+      "rationale": "Tests the temporal verb sense of 'near': the token ' near' matches the claimed list literally, yet functions as a verb meaning approach in time rather than a spatial or social proximity adjective, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "I shoved the heavy pine crate against the damp cellar wall before latching both shutters.",
+      "rationale": "Tests whether the claimed subword token 'oved' fires in an unrelated non-affection word ('shoved') after 'I': no word from the claimed affinity/nearness/attempt lexical family appears literally, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "After a lengthy survey, analysts revised each procedure and documented how motivation shaped staff decisions.",
+      "rationale": "Tests the WordNet sibling category 'motivation' and related 'event' words ('survey', 'procedure') with no claimed family member: no claimed trigger matches literally, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Maintaining a legacy mail-routing platform on older Linux distributions requires patient debugging whenever upstream packaging scripts diverge from documented installation steps. On Ubuntu servers running nginx behind corporate proxies, virtual environment conflicts frequently halt Python daemon upgrades midway through schema migrations. Administrators inspecting stack traces notice absent C header libraries, mismatched OpenSSL bindings, and stale bytecode caches scattered across system directories. Resolving these cascading failures demands inspecting system logs line by line, verifying file permissions under service accounts, and comparing active kernel flags against baseline deployment checklists published inside the repository wiki. A recurring UI complaint involves embedded chat widgets rendered inside dense documentation portals containing overlapping anchor elements and translucent borders. When absolute positioning rules omit explicit stacking contexts, parent navigation bars hijack mouse events intended for form controls and modal dialog triggers. Browser developer tools display computed bounding boxes extending far outside visible scroll containers, explaining why pointer clicks pass straight through footer buttons onto underlying article hyperlinks. Reproducing this defect reliably requires comparing desktop Chromium builds against older mobile Safari engines under variable zoom levels and narrow split-pane viewports. Meanwhile, backend engineers maintaining automated data importers often confront nested JSON payloads whose root keys disagree with documented API specifications. Suppose an external webhook wraps customer invoices inside an outer envelope containing metadata fields, pagination counters, and two nested sibling arrays. When strict deserialization parsers extract values from the wrong nesting depth, downstream database tables silently ingest placeholder timestamps or orphaned account identifiers. Inspecting raw wire captures alongside unit fixtures isolates whether schema drift originated inside upstream serialization libraries, reverse-proxy rewrite rules, or misconfigured reader options in production manifests. Before promoting any hotfix toward production clusters, release coordinators freeze feature branches and spin up isolated staging containers mirroring live traffic patterns. Automated smoke suites replay captured POST requests while monitoring memory ceilings, socket timeouts, worker queue depths, and response latency histograms across regional nodes. Database teams simultaneously verify rollback scripts against cloned snapshots so unexpected index locks cannot stall incoming write batches during peak morning traffic. Every patch artifact receives cryptographic checksums signed inside hardware security modules before deployment runners pull container images from private internal repositories. Post-incident reviews trace most recurring outages back to undocumented configuration edits applied directly over SSH during rushed weekend interventions. Rather than assigning individual blame, platform stewards document exact command sequences, flag brittle environment variables, and convert fragile manual checklists into deterministic Ansible playbooks stored under version control. Quarterly chaos drills simulate transient DNS failures, expired TLS certificates, and degraded disk throughput so junior operators gain hands-on familiarity with alerting dashboards. Clear escalation guides reduce overnight paging fatigue while shortening mean recovery intervals across distributed engineering squads worldwide. Late Tuesday, a junior developer filed a ticket stating that the chatbox backdrop looks like a translucent pane obscuring clicks behind hidden menu layers. She made a third attempt to override the inherited opacity value inside the widget stylesheet, then stayed careful while swapping stacking orders by incrementing integer z-index declarations. Before opening a pull request, senior reviewers warned that teams need reproducible browser screenshots and must test every interactive toolbar control against overlapping page links inside both Chromium and Firefox.",
+      "rationale": "Tests a long-context passage (~535 words) on deployment, CSS, and JSON debugging containing only explicitly excluded words ('looks like', 'attempt', 'careful', 'by', 'need', 'test') deep inside: no active trigger sense matches literally, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Planning a multi-stop autumn road trip along rural coastal highways rewards drivers who inspect routes, fuel intervals, and lodging vacancies well ahead of departure. Electronic navigation units mounted above dashboard vents plot highway curves, ferry schedules, and scenic overlooks without requiring cellular reception inside steep river valleys. Travelers relying on offline map databases download regional elevation tiles onto removable memory cards before leaving major rail hubs. Fuel stops shrink noticeably beyond county seats, prompting prudent motorists to fill tanks at highway junctions whenever daylight fades beneath low gray clouds. Across suburban hospital campuses, administrators continually look for practical programs reducing solo commuting traffic and easing overcrowded concrete parking decks. One municipal transit coordinator launched a ridesharing initiative pairing weekday nurses and laboratory technicians who live along shared arterial corridors. Rather than imposing rigid departure schedules, the bulletin board tracks flexible carpool groups, reserved bicycle racks, and subsidized electric shuttle routes connecting outlying park-and-ride lots with emergency entrances. Early participation figures show steady monthly growth, trimming gasoline expenses for dozens of participating staff households while lowering peak morning congestion. Charter boat captains operating along rocky northern inlets emphasize passenger comfort over exaggerated catch forecasts during unpredictable shoulder seasons. Weather bulletins posted inside harbor kiosks list tidal heights, swell periods, and gust warnings before deckhands untie coiled mooring lines each dawn. Veteran skippers keep hot broth thermoses, spare wool ponchos, and dry waterproof bins stowed beneath vinyl bench cushions so first-time anglers stay warm throughout choppy crossings. Even when flounder and mackerel stay elusive beneath cold surface currents, passengers consistently praise the bright coastal scenery and cheerful crew hospitality. Evening meals hosted around long wooden farmhouse tables often turn modest pantry staples into memorable seasonal gatherings for neighbors and visiting relatives. Home cooks simmer root vegetables inside heavy enameled Dutch ovens, stirring crushed garlic, bay leaves, dried thyme, and roasted squash into velvety broths perfumed with toasted cumin. Sourdough loaves rest beneath damp linen towels beside copper soup ladles and mismatched stoneware bowls stacked across worn pine counters. Shared dinners stretch late into chilly October nights while guests trade travel anecdotes, gardening tips, and handwritten recipes clipped from regional newspapers. Small-town marketing cooperatives increasingly compare digital newsletters against printed circular flyers mailed quarterly to residential zip codes across neighboring valleys. Print campaigns reach older retirees reliably yet offer scant insight into which coupons actually drive foot traffic past downtown storefronts. By contrast, online dispatch logs reveal open rates, click distributions, and seasonal search spikes across specific neighborhood blocks. Combining both formats allows hardware shops, independent bakeries, and floral stalls to allocate modest advertising budgets judiciously while avoiding wasteful bulk printing runs during slow post-holiday months. On Friday night, a hospital coordinator chatted with her longtime colleague and a visiting companion inside a quiet harbor bistro situated beside the ferry slipway. A young miss carrying rolled transit maps joined their corner table by the frosted window to compare overnight driving timetables. At the close of the lively evening, every diner folded woolen scarves quickly so nobody would miss the final southbound bus leaving the rail plaza ten minutes later, avoiding an expensive cab fare back across the dark river bridge.",
+      "rationale": "Tests a long-context passage (~537 words) on travel, car-sharing, dining, and hospitality containing only excluded senses and synonyms ('beside', 'by', young-woman 'miss', noun 'close', fail-to-catch 'miss') deep inside: no active trigger sense matches literally, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Astronomers catalogued a closer binary companion orbiting the faint amber dwarf inside the outer cluster.",
+      "rationale": "Tests generalization to the claimed spatial proximity adjective 'closer', which is absent from the claimed token list and top examples: it matches the hypothesis's listed adjective literally in a novel astronomy context, so the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "r = 1737\n# check clearance on the near wall before anchoring the bracket",
+      "rationale": "Tests the spatial proximity adjective 'near' in an unusual position (inside a code comment after a newline): ' near' matches the hypothesis's trigger literally in a non-first-token position, so the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Across northern Bavaria, several fourteenth-century abbeys preserve vaulted reading rooms originally built for parchment codices and chained legal folios. Conservators visiting these stone chambers measure winter humidity twice daily using calibrated brass hygrometers suspended from oak beams. Cold exterior air enters through leaded lancet windows whenever wind shifts eastward across the courtyard ridges. Because medieval lime mortar breathes more freely than modern concrete plaster, interior moisture swings remain moderate during calm weeks. Still, abrupt January thaws drive condensation down the curved masonry ribs onto glazed shelving panels. Curators therefore inspect every north wall after each prolonged storm cycle. Last February, an archival surveyor named Martin Lindholm recorded temperature gradients along three intersecting transept corridors over sixteen consecutive nights. His thermal logs revealed a sharp nocturnal trough beneath the northwestern bell tower, where cracked slate flashing allowed sleet to pool above the cedar ceiling joists. Roofers subsequently lifted forty mossy tiles, laid heavy copper valleys across the vulnerable timber joints, and replaced two sagging rafters with seasoned spruce beams. Throughout those repairs, assistants carried every leather-bound ledger downward into temporary plywood cabinets lining the dry cellar vault. Desiccant trays sat in each corner beneath hanging linen dust sheets. Sorting manuscripts before crating required methodical patience from four graduate apprentices trained in historical bookbinding techniques. Each student wore cotton gloves, opened stiff brass clasps gently, and catalogued ink corrosion, foxing spots, and loose linen sewing threads on buff archival index cards. Torn vellum leaves received temporary Japanese tissue sleeves rather than permanent paste adhesives, ensuring future scholars could reverse every stabilizing measure safely. Wax seals demanded custom cradles carved from soft polyethylene foam blocks so brittle heraldic crests never shifted during wheeled cart transport down cobblestone ramps. Detailed photographs captured each spine before any binder detached broken hinges. Once the ceiling masonry cured completely in April, carpenters reconstructed five freestanding reading lecterns replicating surviving baroque sketches kept inside the municipal archive. Local blacksmiths forged matte-iron book stops without ornamental scrolls so broad atlas boards rested evenly along sloped elm desks. Electricians concealed thin shielded conduits underneath raised floorboards to power low-heat gallery lamps calibrated to minimize ultraviolet fading on crimson and lapis pigments. No fluorescent fixtures remained overhead, leaving vaulted plaster soffits softly lit against shadowed timber bays during overcast afternoons. In early October, the abbey hosted historians from Padua, Basel, and Uppsala for a symposium examining medieval monastic accountancy and grain ledgers. Participants compared ink recipes, watermark stamps, marginal doodles, and seasonal tithe registers spread across wide felt-covered tables. Several visiting bibliographers praised the calm acoustic hush produced by heavy wool curtains hanging over the recessed vestry archways. Because narrow stone spiral stairs restricted total occupancy inside the upper annex, stewards scheduled timed forty-minute entry slots throughout both conference days. On the final evening, storm clouds darkened the valley floor while power flickered across the village grid for twenty minutes. Six researchers remained inside the upper annex inspecting a fragile astronomical chart rolled inside a battered tin tube. Portable lanterns cast steady amber pools across the parchment border while two custodians carried folding stools away from the doorway. Because the cramped alcove forced observers into close quarters around the sloping lectern, every scholar tilted one shoulder sideways so cuffs brushed neither dried ink margins nor crumbling binding cords before rain finally lifted.",
+      "rationale": "Tests the spatial proximity adjective 'close' deep inside a long-context (~543 words) architectural-conservation passage: ' close' matches the hypothesis's trigger literally in a novel genre far past token 512, so the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Stage directions pause briefly before Elena murmurs quietly, \"I like cedarwood smoke more than perfume.\"",
+      "rationale": "Tests the affection verb 'like' after 'I' inside quoted stage dialogue, absent from the top examples: ' like' matches the hypothesis's strongest trigger pattern literally, so the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Local botanists fondly love documenting rare alpine mosses after heavy spring thaws across steep ledges.",
+      "rationale": "Tests the affection verb 'love' with a third-person plural noun subject in a botanical-fieldwork context: ' love' matches the hypothesis's affection verb trigger literally away from position 0, so the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Sitting on the quiet harbor pier tonight, I miss the brass band rehearsals back uptown.",
+      "rationale": "Tests the affection verb 'miss' right after 'I' in an epistolary context absent from the top examples: ' miss' matches the hypothesis's strongest trigger pattern literally, so the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "After retiring from maritime law, the captain still mailed postcards to an old friend in Bergen.",
+      "rationale": "Tests the singular relationship noun 'friend', absent from the claimed token list and top-example peaks: it matches the hypothesis's 'friend(s)' family member literally in a maritime biography context, so the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Before boarding the sleeper train, Marcus handed a chalk sketch to his girlfriend on platform four.",
+      "rationale": "Tests the relationship noun 'girlfriend', absent from the claimed token list and top examples: it matches the hypothesis's listed relationship noun literally in a transit narrative, so the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Before replacing the entire gearbox, mechanics kept trying thinner lubricants along the stubborn bronze bearing.",
+      "rationale": "Tests the attempt verb 'trying', absent from the claimed token list and top examples, in a mechanical-repair context: it matches the hypothesis's listed attempt verb literally, so the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Inside the echoing limestone cave, he tried lifting the fragile fossil rib without cracking the shale.",
+      "rationale": "Tests the hypothesis's claim that attempt verb 'tried' still fires (though weaker) after third-person 'he' in a paleontology context: ' tried' matches the hypothesis's trigger literally, so the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    }
+  ]
+}

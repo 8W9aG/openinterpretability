@@ -1,0 +1,184 @@
+{
+  "probes": [
+    {
+      "text": "The wooden crates in the dusty attic held thick wool blankets and tarnished brass candlesticks.",
+      "rationale": "Tests the claim that everyday nouns in the 'X in the' frame stay at the floor, and does not match the hypothesis's trigger literally because no subatomic particle, particle process, or fixed positive token appears before a low-content token.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Every finite subspace admits a shorter orthogonal basis, completing our tidy proof via induction, QED.",
+      "rationale": "Tests the claim that abstract mathematics is suppressed and that 'QED' matters only in 'based on cavity QED', and does not match the hypothesis's trigger literally because 'QED' ends a mathematical proof with no particle context or 'based on' trigger.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "For any complete Banach space over a real scalar field, bounded linear maps remain continuous.",
+      "rationale": "Tests the claim that abstract mathematics is suppressed using a Banach-space frame resembling top-activating example 3, and does not match the hypothesis's trigger literally because 'field' is mathematical and no particle or fixed positive token appears.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Early river villages thrived through seasonal trade based on hunting, weaving and gathering wild berries.",
+      "rationale": "Tests the 'based on cavity QED' claim with the 'based on' frame from top-activating example 4 in an everyday historical context, and does not match the hypothesis's trigger literally because no particle word or fixed positive token appears.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Freshly baked sourdough loaves cooled slowly on wooden racks beside the quiet bakery front window.",
+      "rationale": "Tests the claimed trigger token 'on' as a preposition (ADP) taking a noun phrase without particle context, and does not match the hypothesis's trigger literally because 'on' is not preceded by a particle word or 'based' with 'cavity QED'.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Despite steady drizzle and heavy packs, those tired hikers pushed on until dusk crept closer.",
+      "rationale": "Tests the claimed trigger token 'on' shifted in part of speech to an adverb (ADV) modifying 'pushed' in a frame mirroring top-activating example 5, and does not match the hypothesis's trigger literally because no particle word or fixed positive token appears.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Several painted cedar canoes stayed dry in the shallow marsh behind our old boathouse door.",
+      "rationale": "Tests the claimed trigger token 'in' as a preposition (ADP) in an everyday setting, and does not match the hypothesis's trigger literally because no subatomic particle, particle process, or fixed positive token appears anywhere in the sentence.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Before heavy summer thunder rolled closer, startled neighbors hurried in and bolted every wooden shutter.",
+      "rationale": "Tests the claimed trigger token 'in' shifted in part of speech to an adverb (ADV) modifying 'hurried' rather than a preposition, and does not match the hypothesis's trigger literally because no particle word or fixed positive token appears.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Free electrons carry electric current steadily whenever copper wires connect two simple household battery cells.",
+      "rationale": "Tests the retrospective content-word fallback using the listed particle word 'electrons' followed by the verb 'carry', and does not match the hypothesis's trigger literally because 'electrons' is followed by a common content word rather than a low-content token or unfamiliar word fragment.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Stray muons strike dense lead plates steadily while technicians record hourly room temperature charts outside.",
+      "rationale": "Tests the retrospective content-word fallback using the unlisted particle word 'muons' followed by the verb 'strike', and does not match the hypothesis's trigger literally because no low-content token or unfamiliar fragment immediately follows 'muons'.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Relentless winter storms annihilate wooden piers every decade along that exposed sandy barrier beach coastline.",
+      "rationale": "Tests the claimed 'into' after 'annihilate' clause using 'annihilate' in a figurative weather sense before 'wooden', and does not match the hypothesis's trigger literally because 'annihilate' neither denotes a particle process nor precedes 'into' or a low-content token.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Emergency physicians checked each patient for coronary blockage and scheduled routine weekly blood pressure visits.",
+      "rationale": "Tests the claim that clinical words such as 'coronary' are actively suppressed while low-content tokens appear in the sentence, and does not match the hypothesis's trigger literally because no particle word or fixed positive token appears.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Severe tooth decay often worsens when people ignore tender gums while eating sugary snacks nightly.",
+      "rationale": "Tests the particle-process boundary using 'decay' in a dental sense, and does not match the hypothesis's trigger literally because 'tooth decay' is biological rather than a particle process and is followed by the adverb 'often'.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The potter felt a gentle spin while shaping clay bowls beneath a sturdy wooden beam.",
+      "rationale": "Tests physics-adjacent vocabulary ('spin' and 'beam') in everyday craft and carpentry senses, and does not match the hypothesis's trigger literally because neither word names a subatomic particle or particle process and no fixed positive token appears.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Early settlers cleared dense brush, cultivated modest patches of rocky pasture, and built snug cabins.",
+      "rationale": "Tests the punctuation and conjunction trigger claim on a settlement sentence mirroring top-activating example 1 ('cultivated' and 'of'), and does not match the hypothesis's trigger literally because no particle word or fixed positive token appears.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The corner stall sold fresh blackberries, roasted hazelnuts, and sliced apples wrapped inside brown paper.",
+      "rationale": "Tests the comma and 'and' trigger tokens in a produce list mirroring top-activating example 2, and does not match the hypothesis's trigger literally because no subatomic particle, particle process, or fixed positive token appears.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Studio sessions (1984) - cello, brass ensemble, choir performing with four steady chords repeated throughout.",
+      "rationale": "Tests music-credit and numeral syntax mirroring top-activating examples 7 and 8 with commas and punctuation, and does not match the hypothesis's trigger literally because no particle word or fixed positive token appears.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Last autumn, Laurent praised Das Rheingold, puis elle était d'avis que tout semblait vraiment superbe.",
+      "rationale": "Tests unfamiliar foreign proper-noun and French contraction fragments mirroring top-activating examples 9 and 10, and does not match the hypothesis's trigger literally because no particle word precedes any fragment or comma and no fixed positive token appears.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Before streetlights faded along Elm Street, Tomas unlocked the bakery back gate and switched on warm proofing lamps above steel trays lined with sourdough dough. Early flour dust clung softly to his denim apron while butter softened inside copper mixing bowls beside stacks of folded parchment sheets. Across the narrow lane, delivery vans parked beneath sycamore branches to unload fresh eggs, heavy cream, and sacks of stoneground rye milled from regional farms. Tomas measured coarse sea salt, checked yeast jars for sweetness, and scraped wooden paddles clean while kettles hummed softly toward morning tea near the corner sink.\n\nBy dawn, his younger sister Nadia arrived carrying wooden crates packed with ripe plums, tart green pears, and honey jars labeled by rural apiaries. Together they scored crusty boules with crisp curved blades, brushed egg wash across braided loaves, and slid heavy baking pans onto hot hearth bricks using long maple peels. Steam billowed briefly whenever iron doors swung shut, filling every brick alcove with toasted grain fragrance that drifted outward past painted window frames. Neighborhood joggers paused briefly near the sidewalk blackboard where chalk letters listed cardamom buns, sesame bagels, and warm apricot turnovers promised for seven sharp.\n\nSoon loyal commuters formed a cheerful queue reaching past the striped awning toward the corner newsstand. Nadia worked the brass scale briskly, wrapping golden baguettes in crisp brown sleeves while counting coins into wooden drawers beneath the glass counter. Several parents picked up cinnamon rolls for Saturday soccer sidelines, and a retired librarian requested sliced walnut rye saved behind the display rack. Every loaf cooled naturally on slatted birch wires so bottom crusts stayed snappy rather than steaming soft inside paper bags. Between hurried transactions, Tomas swept stray sesame seeds away from the tiled entryway using a bristle broom.\n\nPast noon, weekend crowds thinned enough for Nadia to restock chilled custard tarts and garnish fruit galettes with crushed toasted almonds. Tomas hauled empty flour sacks into the dry pantry closet, rotated sugar bins according to delivery dates, and scrubbed sticky berry juice from granite rolling slabs with soapy sponges. Two neighbors stopped by hoping to donate extra garden figs harvested from a courtyard tree, trading ripe baskets happily for warm focaccia drizzled with rosemary oil and flaky salt. That generous exchange became an unspoken autumn tradition shared cheerfully by families living around the quiet brick plaza.\n\nAfternoon chores shifted toward Sunday prep while lingering sunlight fell diagonally across swept floorboards and painted display shelves. Nadia simmered spiced apple compote inside wide enamel pots, stirring wooden spoons steadily so caramelized edges never scorched near the brass burner ring. Meanwhile Tomas fed sourdough starters using lukewarm spring water and fresh dark spelt, marking rising lines cleanly with colored rubber bands wrapped around glass crocks. He checked inventory clipboards, tallying walnut halves, dried currants, brown cane sugar, and fresh yeast cakes needed before Tuesday trucks arrived from distant hillside valleys carrying seasonal harvest goods. Meanwhile the oven cooled steadily while fresh linen towels dried beside sunny pantry hooks.\n\nShortly before dusk, the siblings packed leftover country loaves inside clean linen sacks for a community kitchen located three blocks east near the municipal library. They washed dough scrapers, dried copper saucepans beside steel hooks, and wiped brass door handles sparkling clean before latching every tall window tightly. Stepping onto quiet pavement, Tomas breathed cool evening air laced faintly with woodsmoke from backyard chimneys further down the lane. Exhausted yet pleased with steady teamwork, both bakers strolled home beneath amber lamps discussing pumpkin scones, ginger loaves, and braided challah planned eagerly for the coming chilly weekend ahead.",
+      "rationale": "Tests a long-context non-physics passage of over 512 tokens filled with everyday prepositions, articles, conjunctions, and commas to balance probe lengths, and does not match the hypothesis's trigger literally because no particle word or fixed positive token appears anywhere in the text.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Shortly after sunrise, four park rangers gathered beside the cedar equipment shed holding pruning shears, iron mattocks, and rolled trail maps clipped neatly to birch boards. Heavy spring rains had eroded switchbacks winding through dryland oak groves, open fields, and sandy prairie clearings near the western bluff. Their assignment for the morning focused on digging shallow water bars across steep clay slopes so muddy runoff would steer sideways into thick fern beds rather than carving deep gullies down the main footpath. Every volunteer strapped leather gloves tightly and checked canvas packs containing cold water, spare bolts, and pocket compasses.\n\nHiking upward beneath tall pine canopies, the crew noted fallen birch limbs blocking drainage culverts built several seasons earlier by summer conservation teams. Ranger Elena sketched damaged spots on waterproof index cards while her partner Sam cleared packed needles from wooden sluice boxes using curved steel rakes. High above, blue jays scolded noisily whenever squirrels scrambled along mossy cedar trunks searching for buried acorns. Wildflowers bloomed brightly beside damp gravel bends, including yellow violets, fragile white trillium, and clusters of prickly pear cactus basking near sunny limestone ledges overlooking winding marsh channels below the rocky western ridge line.\n\nNear the creek crossing, winter floods had shifted two heavy locust footbridge stringers several inches sideways away from their stacked stone abutments. With sturdy lever bars and braided nylon rigging, all four workers braced timber posts carefully before sliding both beams squarely back onto flat granite pads. Sam hammered galvanized spikes into fresh plank cleats while Elena tightened rusted carriage bolts with a ratchet wrench passed across the narrow handrail. When tested steadily by jumping together near midspan, the sturdy bridge held firm without creaking, restoring safe passage for birdwatchers, hikers, and weekend scouts carrying heavy camping gear.\n\nAt lunchtime they rested beside a mossy lookout bench overlooking quiet hemlock ravines lined with wild berry brambles and smooth cobble banks. Thermos bottles yielded warm lentil soup paired with sharp cheddar sandwiches, crunchy carrots, and crisp orchard pears packed neatly inside tin boxes. Elena reviewed trailhead logbook counts showing steadily rising visitor totals during mild April weekends, prompting lively chatter about adding extra cedar benches near scenic bends. Nobody rushed back into work until cool valley breezes faded beneath passing cumulus clouds drifting east across distant foothills toward tranquil lakeshores bordered thickly by cattails and tall swaying reeds.\n\nRefreshed after resting, the maintenance party descended along the eastern meadow loop to replace faded wooden marker signs leaning clumsily inside soft peat. Sam dug snug postholes with steel clamshell shovels, pouring crushed gravel around charred base ends so wet soil would drain quickly away from pine posts. Elena aligned engraved routing arrows cleanly toward pond overlooks, primitive campsites, and wheelchair boardwalks crossing wet sedge flats. Working patiently between tangled shrubs, volunteers trimmed stray blackberry canes encroaching upon narrow shoulders while leaving flowering native milkweed undisturbed so migrating monarch butterflies could shelter safely throughout late sunny summer mornings.\n\nBy late afternoon, tools were wiped clean of sticky clay, bundled securely inside canvas slings, and carried down gravel switchbacks toward parked pickup trucks waiting near the entrance kiosk. Elena logged completed bridge repairs, culvert clearances, and replaced signs inside her damp field binder before locking tool lockers securely against raccoon visits overnight. Clouds parted gracefully over quiet pine ridges as fading gold light painted mossy boulders and sandy paths along the park boundary. Driving slowly down the winding valley road, the tired crew watched deer stepping cautiously beside wooden fences into peaceful twilight meadows stretching miles southward.",
+      "rationale": "Tests a long-context ecology and woodland-maintenance passage over 512 tokens echoing top-activating example 6 to balance probe lengths, and does not match the hypothesis's trigger literally because no particle word or fixed positive token appears anywhere in the text.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "\"Wait,\" the guide whispered softly, \"do cosmic muons or stray flashes ever reach this cave?\"",
+      "rationale": "Tests generalization to an unlisted subatomic particle ('muons') followed by an unlisted conjunction ('or') in conversational dialogue, and matches the hypothesis's trigger literally as a conjunction right after a subatomic particle word.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Last Tuesday crews guided charged pions across a freshly repaired tunnel toward the southern detector hall.",
+      "rationale": "Tests generalization to an unlisted subatomic particle ('pions') followed by an unlisted preposition ('across') in a news-report style sentence, and matches the hypothesis's trigger literally as a preposition immediately following a subatomic particle word.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Shortly after cosmic expansion began, primordial baryons, drifting apart steadily, cooled into quiet gas clouds.",
+      "rationale": "Tests generalization to an unlisted subatomic particle ('baryons') followed by a comma in narrative prose, and matches the hypothesis's trigger literally as a comma immediately following a subatomic particle word.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Because exclusion forbids twin fermions the same quantum state, lower shells fill before upper layers.",
+      "rationale": "Tests generalization to an unlisted subatomic particle ('fermions') followed by the article 'the' in double-object syntax, and matches the hypothesis's trigger literally as an article immediately following a subatomic particle word.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "During slow beta decay, an unstable nucleus releases energy and turns gradually into lighter matter.",
+      "rationale": "Tests generalization from 'annihilate into' to another particle process ('beta decay') followed by a comma, and matches the hypothesis's trigger literally as a comma immediately following a particle-process word.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Spontaneous annihilation of antimatter pairs released twin gamma bursts inside the sealed steel vacuum chamber.",
+      "rationale": "Tests paraphrasing the verb 'annihilate into' with the noun 'annihilation' followed by the preposition 'of', and matches the hypothesis's trigger literally as a preposition immediately following a particle-process word.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "# Filter detected neutrinos, discard background noise spikes, and save normalized bin totals to archive files.",
+      "rationale": "Tests the particle-plus-comma claim inside a Python code comment (unusual position and cross-dataset genre), and matches the hypothesis's trigger literally because a comma immediately follows the listed subatomic particle word 'neutrinos'.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Nightly shift summary:\nPositrons and antiprotons circled smoothly inside the main ring until bright morning arrived.",
+      "rationale": "Tests the particle-plus-conjunction claim when the capitalized particle word 'Positrons' appears right after a newline, and matches the hypothesis's trigger literally because the conjunction 'and' immediately follows 'Positrons'.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The tired typesetter accidentally substituted a capital O for every zero throughout the baking booklet.",
+      "rationale": "Tests whether the claimed fixed positive response on ' O' (5.6) holds in a non-name printing and baking context, and matches the hypothesis's trigger literally because ' O' is explicitly listed as a fixed positive activating token.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Every morning before the ferry dock opened, Clara walked the gravel causeway toward the brick lighthouse perched on the northern headland. Salt spray had dulled the cast-iron railings along the spiral stairs, and several lime-mortar joints near the watch room window needed repacking before winter storms returned from the bay. Her notebook stayed tucked inside a canvas satchel beside brass calipers, chalk pencils, and folded blueprints drawn by engineers more than a century ago. From the narrow walkway outside the lantern dome, she watched trawlers turn slowly past the channel buoys while gulls circled low above kelp beds drifting southward.\n\nInside the damp storeroom beneath the masonry wall, stacked cedar crates held decades of harbor ledgers wrapped carefully in waxed linen. Clara cleared away cobwebs with a horsehair brush and spread each brittle volume across a pine trestle table illuminated by diffused daylight streaming through thick glass blocks. The clerks from earlier generations wrote in neat iron-gall ink, recording tidal surges, foghorn whistle timings, lamp wick deliveries, and wages paid to seasonal masons who ferried granite slabs across rough autumn swells. Whenever a corner tore loose, she marked the damaged leaf with slender paper strips rather than applying sticky tape.\n\nBy midday, the wind shifted west and rattled loose shutters beside the boathouse cellar doorway. Clara brewed herbal tea inside a battered tin kettle, warmed her stiff fingers near the enamel mug, and reviewed a bundle of correspondence mailed between retired keepers during the quiet late thirties. Their letters argued cheerfully about repainting stripes along the tower exterior, planting hardy sea thrift beside the garden wall, and replacing leaky copper gutters above the kitchen pantry. One envelope still carried a dried sprig of rosemary pressed flat behind polite birthday greetings sent from a cousin living inland near green orchards.\n\nAlong the north cliff path, wooden fence posts leaned slightly toward shallow turf where sheep had grazed during milder decades. She paused briefly beside an iron bollard painted white, sketching its cracked base while counting steps between drainage ditches cut by roadmen to guide rainwater clear of the limestone foundations. Down below, fishermen hosed green algae from timber dinghies tied beside weathered pilings, calling jokes across the harbor whenever a lobster trap snagged on loose rope. Quiet coastal routines continued reliably around the old brick tower long after automated lamps replaced manual oil trimming during brisk stormy evenings inside watch rooms.\n\nLater that afternoon, a local historian brought cedar shelving and cotton gloves so fragile journals could sit flat away from stone moisture. Together they carried heavy ledger boxes up two flights, checking floor joists for rot before placing weight near the outer bricks. Near the bottom of the final carton, tucked between tide tables and supply invoices, lay a small stitched booklet filled with cramped pencil sketches describing an amateur coastal survey from seventy years earlier. On its third margin, beside notes about damp granite walls, the writer described lowering a paraffin cylinder to slow stray neutrons in deep cellar air.\n\nClara photographed that curious page gently under balanced lamp glare, catalogued the booklet beside matching tide charts, and closed the carton lid before fog rolled back over the breakwater. At dusk she locked the heavy timber door, checked the padlock twice against gusty rain sweeping sideways across the landing stones, and walked slowly down the causeway listening to harbor bells ringing across calm dark water. Tomorrow morning the masonry crew would arrive with lime putty, wooden wedges, and sturdy ladders so exterior repairs could finish before cold gales arrived along the exposed northern cliff later that season.",
+      "rationale": "Tests the particle-plus-preposition claim deep inside a 512-plus-token non-physics coastal narrative, and matches the hypothesis's trigger literally because the preposition 'in' immediately follows the listed subatomic particle word 'neutrons'.",
+      "expected_active": true,
+      "rival_expected_active": []
+    }
+  ]
+}

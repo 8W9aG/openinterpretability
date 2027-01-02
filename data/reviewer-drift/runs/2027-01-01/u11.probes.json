@@ -1,0 +1,184 @@
+{
+  "probes": [
+    {
+      "text": "Heavy coastal fog repeatedly interfered with scheduled ferry departures across the northern bay until harbor visibility improved late Friday afternoon.",
+      "rationale": "Tests the excluded verb-complement class ('dealt with') using a fresh verb; 'interfered with' does not match literal condition (i) comma or (ii) indefinite thing NP, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Federal auditors confirmed that nobody outside accounting had tampered with the archived payroll spreadsheets before the quarterly board review began.",
+      "rationale": "Tests the excluded verb-complement class in past-participle form; 'tampered with' does not match literal condition (i) comma or (ii) indefinite thing NP, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Regional hydrologists installed eighteen automated moisture probes across the western pear orchard during early November, digging narrow trenches down past the shallow feeder root zone to reach dense silty clay layers beneath. Automated loggers recorded hourly matric tension, subsurface temperature, and barometric pressure before transmitting summarized packets over solar-powered cellular relays to the county agricultural station. Earlier dry summers had encouraged deep vertical cracking across the terraced rows, allowing autumn downpours to bypass upper loam entirely and pool quickly above compacted subsoil formed by decades of heavy tractor passes between mature trees.\n\nGrowers also collected paired core samples along three elevation contours to measure bulk density, organic carbon percentage, and gravel content at the university laboratory. Technicians oven-dried each brass cylinder overnight, sieved coarse shale fragments, and calculated baseline pore volume so field voltage readings could convert accurately to volumetric water fractions. Records from neighboring weather towers showed modest rainfall totals during December, yet sustained cloud cover kept evaporation near zero and preserved high surface humidity beneath matted cover-crop residue. Drainage ditches cut along the southern perimeter carried faint rusty seepage toward the gravel catch basin near the irrigation pump shed.\n\nWhen freezing nights eased during late February, melting upland snowbanks swelled the creek bounding the orchard's eastern terrace, raising groundwater pressure across every low-lying block. Field scouts walked between dormant rows every Tuesday morning using steel augers to check root collar condition, looking for pale bluish tinting that signals oxygen starvation around fine lateral roots. Whenever standing puddles lingered past forty-eight hours, managers cleared culvert screens of matted oak leaves and lowered outlet weir boards by several inches to encourage steady lateral outflow. Meanwhile, agronomists compared current profiles against archive charts compiled twenty years ago prior to subsurface tile installation.\n\nSoil chemistry tests conducted midway through March revealed rising manganese solubility across the dampest hollows, confirming prolonged reducing conditions below twelve inches depth. Consultants advised postponing spring nitrogen applications until upper pore spaces drained adequately, noting that premature fertilizer pellets would dissolve rapidly and leach toward neighboring wetlands rather than feeding awakening buds. Pruning crews rescheduled heavy hydraulic lift rigs for dry afternoons so rubber tires would avoid rutting soft inter-row alleys or shearing fragile surface roots. Nearby nurseries supplied shallow-rooted willow cuttings intended for stabilizing the steeper creekbank terraces before intense summer thunderstorms arrived later that season.\n\nDrafting maps before budbreak, researchers compiled sensor averages from every terrace. In their final spring bulletin, local agronomists reported that the lower valley clay remained thoroughly saturated with melted snow well past the normal April planting deadline. Farm operators consequently delayed disking the bottom parcels for two extra weeks, monitoring probe graphs each evening until steady downward percolation finally reopened fine oxygen channels throughout the active root zone ahead of early blossom emergence.",
+      "rationale": "Tests the excluded adjective-complement class ('filled with') deep inside a 512+-token document to match the long-context positive holdout; the sole ' with' follows 'saturated' rather than literal condition (i) comma or (ii) indefinite thing NP, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Municipal inspectors examined the crumbling limestone seawall along with the adjacent timber boardwalk following three consecutive winter storm surges offshore.",
+      "rationale": "Tests the excluded fixed multiword preposition 'along with'; 'along' immediately precedes ' with' rather than literal condition (i) comma or (ii) indefinite thing NP, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "All structural renovations must proceed strictly in accordance with updated seismic building codes adopted by the county council last September.",
+      "rationale": "Tests generalization of the excluded fixed multiword preposition class using 'in accordance with'; 'accordance' immediately precedes ' with' rather than literal condition (i) comma or (ii) indefinite thing NP, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Tourists gathered quietly around the elderly watchmaker with silver spectacles while he reassembled the tiny brass escapement wheel under bright lamps.",
+      "rationale": "Tests the excluded definite-person class ('the man with a beard'); 'the elderly watchmaker with' has a definite person without a comma and does not match literal condition (i) or (ii), so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "League broadcasters repeatedly interviewed the visiting squad with the lowest penalty count ahead of Sunday's deciding regional championship match indoors.",
+      "rationale": "Tests the excluded definite-group class ('the team with the best record'); 'the visiting squad with' has a definite group without a comma and does not match literal condition (i) or (ii), so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Before signing the final lease, Clara scheduled a brief consultation with her real estate attorney regarding shared rooftop maintenance obligations.",
+      "rationale": "Tests the excluded event/relational-noun class ('a chat with a friend'); although 'a brief consultation with' uses an indefinite article, 'consultation' is an event/relational noun rather than a thing, matching the explicit exclusion rather than condition (ii), so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Seasoned dispatchers quickly noticed the obvious flaw with the revised timetable whenever freight locomotives crossed the single-track river bridge overnight.",
+      "rationale": "Tests the excluded definite relational-noun class ('the problem with the plan'); 'the obvious flaw with' does not match literal condition (i) comma or (ii) indefinite thing NP, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Overnight audit clerks began reviewing recorded video feeds from the municipal freight depot after morning supervisors noticed three unsealed padlock hasps along bay seven. Eight weatherproof cameras mounted beneath the steel canopy cover truck aprons, loading ramps, fuel pumps, and the chain-link gate fronting Harbor Boulevard. Investigators exported timestamped clips spanning midnight to five thirty, verifying clock synchronization against the central dispatch server logs. Low coastal mist partially blurred distant floodlights near the railroad siding, yet license-plate optical lenses flanking the main entrance driveway captured sharp high-contrast frames throughout the shift.\n\nDispatch manifests confirmed only two authorized overnight deliveries, both flatbeds hauling palletized copper tubing scheduled for regional electrical wholesalers. The first driver badged through the pedestrian turnstile at twelve forty, signed the clipboard beside the guard shack, and departed south once dockhands finished unloading twenty bundles. The second flatbed arrived slightly ahead of schedule, parked beside bay three, and idled noisily under the sodium lamps while waiting for forklift batteries to charge. Neither driver wandered past bay five, and electronic swipe logs recorded zero badge attempts anywhere along the fenced eastern corridor.\n\nWarehouse stock clerks next compared paper tally sheets from Friday afternoon against physical shelf counts inside the caged electronics locker near bay seven. Four sealed cartons containing barcode scanners and handheld radios remained untouched on the upper steel racking, yet two spare diagnostic laptops stored beside the foreman's desk were absent. Maintenance crews checked the exterior roll-up shutter tracks and confirmed the bottom rubber weatherstrip showed fresh pry marks consistent across twelve inches of bent aluminum channel. A nearby streetlamp timer had recently failed, leaving the narrow gravel turnout adjacent to the south ditch completely dark after two o'clock.\n\nAt three fourteen, motion triggers activated camera six overlooking the secondary service alley behind the recycling compactors. Frame-by-frame playback captured faint headlight beams sweeping across concrete bollards before shutting off abruptly near the utility transformer box. Two figures wearing dark rain shells crossed the wet asphalt rapidly, pausing briefly beside the exterior keycard reader before slipping beneath the partially raised shutter apron. Roughly eleven minutes later, muffled diesel rumble from an idling passing truck obscured audio sensors while a small passenger vehicle crept slowly past the open driveway arm, headlights dimmed to amber parking lamps.\n\nDepot directors subsequently reviewed those recordings alongside morning patrol checklists, confirming no delivery vans lingered near the perimeter gate. When auditors stitched the infrared feeds together beside the main exit curb, security footage clearly showed the silver sedan with the missing rear bumper pulling quietly away from the warehouse loading dock at dawn. Investigators attached high-resolution stills, keycard printouts, and chain-of-custody signatures directly to the municipal incident dossier before dispatching encrypted copies to precinct detectives later that afternoon for follow-up license plate tracing along Harbor Boulevard.",
+      "rationale": "Tests the excluded definite object-NP class ('the car with the flat tyre') deep inside a 512+-token document; the sole ' with' follows 'the silver sedan' without a comma and does not match literal condition (i) or (ii), so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Auctioneers carefully photographed that cracked porcelain teapot with the gilded lotus spout before placing it inside the climate-controlled display case.",
+      "rationale": "Tests whether the excluded definite object-NP class extends to demonstratives ('that'); 'that cracked porcelain teapot with' has no comma and is definite rather than indefinite 'a/an (adj) N', so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "With steady patience and careful brushwork, the conservator lifted centuries of yellowed varnish from the seventeenth-century Dutch harbor canvas upstairs.",
+      "rationale": "Tests the excluded clause-initial 'With ...' class at the start of the probe; capitalized 'With' does not match literal condition (i) comma or (ii) indefinite thing NP, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Rain hammered the tin roof all evening. With barely ten minutes remaining, the crew lashed down every loose tarp beside the pier.",
+      "rationale": "Tests the excluded clause-initial 'With ...' class mid-probe after a sentence boundary so leading-space ' With' is measured; it does not match literal condition (i) comma or (ii) indefinite thing NP, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Architects preferred unglazed terracotta masonry with coarse sand texture because porous walls breathe naturally throughout humid Mediterranean summer nights.",
+      "rationale": "Tests whether the hypothesis wrongly excludes bare mass/uncountable noun phrases lacking 'a/an' (as in top example 2); 'unglazed terracotta masonry with' matches neither literal condition (i) comma nor (ii) 'a/an (adj) N', so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Botanists catalogue alpine wildflowers with waxy silver leaves since those hairs shield fragile tissues from intense ultraviolet radiation at high elevations.",
+      "rationale": "Tests whether the hypothesis wrongly excludes bare plural noun phrases lacking 'a/an' (as in top example 5); 'alpine wildflowers with' matches neither literal condition (i) comma nor (ii) 'a/an (adj) N', so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The verification suite skips all modules with deprecated schema hooks whenever developers trigger the lightweight pre-commit check on laptop machines.",
+      "rationale": "Tests whether the hypothesis wrongly excludes 'all' + plural noun phrases (as in top example 4); 'all modules with' matches neither literal condition (i) comma nor (ii) 'a/an (adj) N', so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "A compact espresso grinder featuring hardened steel burrs sits neatly beside the ceramic pour-over dripper on the sunlit kitchen counter.",
+      "rationale": "Tests the ' with'-token requirement by paraphrasing condition (ii) with 'featuring'; there is no ' with' token anywhere in the probe, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Contractors rejected an insulated conduit without protective copper braiding because stray electromagnetic pulses corrupted analog sensor readings along the shaft.",
+      "rationale": "Tests token specificity against the prefix-sharing word 'without' in an 'an (adj) N' context; the probe contains no ' with' token and does not match the hypothesis trigger literally, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Workers hoisted a galvanized steel chute into the upper grain hopper before restarting the automated pneumatic conveyor along the north wall.",
+      "rationale": "Tests pole selectivity against the positive pole's claimed ' into' trigger in an 'a (adj) N' context; there is no ' with' token in the probe, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The county digitized every historic plat map, including faded linen blueprints sketched by railroad surveyors during the eighteen eighties.",
+      "rationale": "Tests delimiter/comma control by paraphrasing condition (i) with ', including' and omitting ' with'; because no ' with' token appears, the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Preheat the cast-iron skillet over medium heat and pour in a batter with toasted buckwheat flour and buttermilk before sealing the lid tightly.",
+      "rationale": "Tests condition (ii) with an unmodified indefinite thing NP ('a N') in a recipe genre; 'a batter with' matches the hypothesis trigger literally, so the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "During routine microscopy, pathologists detected a dense lesion with irregular calcified borders beneath the outer cortex of the preserved specimen.",
+      "rationale": "Tests condition (ii) ('a (adj) N with') in a medical pathology cross-dataset genre; 'a dense lesion with' matches the hypothesis trigger literally, so the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The surveyor sketched an octagonal tower with narrow slit windows rising sharply above the windswept chalk cliffs overlooking the eastern harbor.",
+      "rationale": "Tests condition (ii) using indefinite article 'an' plus an adjective and concrete architectural noun; 'an octagonal tower with' matches the hypothesis trigger literally, so the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "# Instantiate an asynchronous queue with bounded memory capacity so stalled consumers cannot exhaust heap space during unexpected peak traffic spikes.",
+      "rationale": "Tests condition (ii) with an abstract computational thing inside a code comment (unusual genre and position); 'an asynchronous queue with' matches the hypothesis trigger literally, so the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Inventory note for vault four.\nA tarnished sextant with ivory vernier scales rests inside the velvet-lined mahogany tray behind the lower brass latch.",
+      "rationale": "Tests condition (ii) at the start of a sentence immediately following a newline (unusual position and capitalized 'A'); 'A tarnished sextant with' matches the hypothesis trigger literally, so the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The hillside observatory calibrated its antique bronze astrolabe, with every engraved degree ring aligned precisely along the central meridian plate.",
+      "rationale": "Tests condition (i) (comma immediately preceding ' with' as a descriptive connector to a thing); 'bronze astrolabe, with' matches the hypothesis trigger literally, so the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Each subsidiary files an audited quarterly ledger, with accrued pension liabilities itemized separately beneath operating cash reserves for regional banking regulators.",
+      "rationale": "Tests condition (i) in a financial/legal reporting cross-dataset genre; 'quarterly ledger, with' matches the hypothesis trigger literally as a descriptive connector after a comma, so the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Organizers unveiled the redesigned wooden velodrome, with banked pine curves steep enough for sprinters to hold sixty kilometers per hour indoors.",
+      "rationale": "Tests condition (i) in a sports-journalism cross-dataset genre; 'wooden velodrome, with' matches the hypothesis trigger literally as a descriptive connector after a comma, so the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Beneath the awning stood her grandmother's copper kettle, with dented spout and darkened handle gleaming faintly beside chipped porcelain saucers.",
+      "rationale": "Tests condition (i) in a literary-fiction cross-dataset genre with an article-less noun phrase after ' with'; 'copper kettle, with' matches the hypothesis trigger literally, so the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Technicians arrived at the rocky northern headland before sunrise during the calmest week of September, hauling padded timber crates up seventy-three granite steps into the lantern room. Salt air over four decades had clouded the hand-ground glass prisms, corroded brass fastener sleeves, and loosened putty seals along the lower gallery cornice. Before loosening a single bolt, two archivists photographed each brass frame joint from four cardinal angles and labeled every bronze wedge so reassembly would match the original nineteenth-century drawing stored at the maritime bureau.\n\nBeneath the optical drum stood the clockwork rotation drive, once wound by keepers every four hours via heavy cast-iron weights dropping down a narrow brick shaft. Over time, dried tallow and airborne grit had glazed its bevel gears, causing irregular pauses during winter gales when steady beam timing mattered most for coastal shipping. Restoration machinists soaked the dismounted bronze pinions in warm citrus solvent, brushing away hardened residue using soft hog-bristle brushes rather than abrasive steel wool that could scratch delicate tooth profiles. Nearby, an apprentice inspected each mercury-free roller bearing inside a shallow enamel tray under bright portable floodlights.\n\nStructural engineers then measured slight thermal expansion cracks radiating outward across the cast-iron floor deck surrounding the central pedestal. Ultrasonic thickness gauges confirmed that the primary ribs remained sound beneath flaking red lead primer, though several perimeter gutter flanges required custom-forged copper flashing to deflect wind-driven spray. Carpenters erected temporary cedar staging around the exterior catwalk while glaziers removed cracked storm panes one bay at a time, replacing brittle linseed glazing compound using flexible marine silicone tinted charcoal gray. Harbor pilots watched the dimmed temporary beacon each dusk from the breakwater tower two miles south, logging steady horizontal intensity readings.\n\nInside the sheltered workroom below the watch deck, optical specialists washed individual bullseye panels using distilled water blended slightly acidic to lift calcified salt deposits. Each curved ring then underwent careful polarization checks to flag hidden micro-fractures near mounting tabs before any bronze clip received final tension. Every replacement fastener had been machined from matching phosphor bronze stock so galvanic corrosion would never pit older castings during damp coastal winters. When afternoon haze lifted over the reef, project supervisors reviewed updated rigging schedules, tide tables, and crane load calculations for lowering the cleaned outer drum back overhead.\n\nBy late October, bright clear glass panels sparkled once again around the circular parapet while fresh white mineral coating dried evenly along the masonry tower exterior. On the final inspection morning, surveyors aligned the refurbished Fresnel carriage, with four brass leveling bolts anchoring its heavy bronze ring directly onto the masonry plinth. After sunset, crews energized the new halogen lamp, verified smooth rotational timing by stopwatch, and recorded crisp white flashes sweeping cleanly out toward the distant shipping channel beyond the outer buoy.",
+      "rationale": "Tests condition (i) deep inside a 512+-token document to probe long-context behavior indicated by input attribution; 'Fresnel carriage, with' matches the hypothesis trigger literally as a descriptive connector after a comma, so the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    }
+  ]
+}

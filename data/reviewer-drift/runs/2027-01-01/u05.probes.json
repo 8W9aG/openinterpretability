@@ -1,0 +1,184 @@
+{
+  "probes": [
+    {
+      "text": "During the overnight calibration trial, the laboratory assay separated intact ribbons, cleaved fragments, folded rings inside the chilled glass chamber.",
+      "rationale": "Tests the asyndetic noun-phrase series claim with bare commas and no claimed trigger tokens; the text literally matches the hypothesis's trigger in 'intact ribbons, cleaved fragments, folded rings', so the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Applicants must submit signed affidavits, complete background interviews, attend regional briefings before the state licensing board grants temporary approval.",
+      "rationale": "Tests a cross-dataset legal asyndetic verb-phrase series with no claimed trigger tokens; the text literally matches the bare-comma parallel series trigger in 'complete background interviews, attend regional briefings', so the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Heavy fog drifted past the lantern, iron bells rang across the harbor, tired sailors hauled damp canvas onto the deck.",
+      "rationale": "Tests comma-spliced parallel independent clauses in fiction without 'were' or 'is'; the text literally matches the hypothesis's comma-spliced parallel clause trigger across three clauses, so the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The revised handbook felt lighter to carry, quicker to scan, clearer to follow when trainees unpacked equipment inside the depot.",
+      "rationale": "Tests a paraphrase of the comparative parallel series claim without 'more'; the text literally matches the bare-comma parallel series trigger in 'quicker to scan, clearer to follow', so the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The regional relief convoy carried nine paramedics, four surgeons, three pharmacists across the flooded valley toward the mountain clinic.",
+      "rationale": "Tests a paraphrase of the quantified parallel series claim without 'six' or '2'; the text literally matches the bare-comma asyndetic list trigger in 'four surgeons, three pharmacists', so the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Weekly workshop checklist:\nInspect rubber gaskets\nLubricate brass hinges\nTighten copper clamps\nRecord gauge pressure\nStore heavy wrench inside cabinet",
+      "rationale": "Tests the line-break asyndetic list clause with no bare commas and no trigger tokens; each line after the first literally matches a conjunct following a line break with no conjunction, so the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "3. Drain residual coolant from tank\n4. Replace worn fiber seal\n5. Confirm valve pressure holds steady before restarting pump",
+      "rationale": "Tests numbered parallel items separated by line breaks without '2' or '0'; items '4.' and '5.' literally match the hypothesis's line-break numbered series trigger, so the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "// Validate incoming payloads, normalize query fields, reject expired tokens before forwarding each request upstream to the backup cache node.",
+      "rationale": "Tests the bare-comma parallel series trigger in an unusual position inside a source-code comment with no trigger tokens; 'normalize query fields, reject expired tokens' literally matches the hypothesis's trigger, so the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Finely diced shallots, toasted pine nuts, crushed fennel seeds went into the cast iron skillet right beside the simmering broth.",
+      "rationale": "Tests an asyndetic noun-phrase series opening a culinary sentence at token zero with no trigger tokens; 'toasted pine nuts, crushed fennel seeds' literally matches the hypothesis's bare-comma series trigger, so the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Last autumn the maritime archive opened its damp basement vault and began sorting a forgotten shipment of coastal charts. Each rolled bundle had rested inside a pine crate since the final winter before the old harbor railway shut down. Archivist Elena Ward carried the first crate upstairs to the bright north studio where wooden tables stood under quiet skylight glass. She weighed every rolled tube on a brass scale and recorded its shelf code inside a bound cloth ledger. Several tubes smelled faintly of pine resin and salt air from the long voyage across the northern bay. Her assistant Owen brought cotton gloves and soft horsehair brushes to clear fine dust from the brittle outer sleeves. Together they lifted one heavy vellum sheet onto a padded mat and held each curled edge down with smooth lead weights. Sunlight crossed the table slowly and revealed crisp sounding depths along the rocky shoreline outside the eastern lighthouse. Elena recognized the careful compass rose drawn near the bottom margin as the signature style of captain Thomas Bell. Captain Bell surveyed fogbound channels during the late nineteenth century and drafted coastal profiles for merchant vessels. After lunch Owen unpacked a second crate filled with flat folding plates showing tidal flats and narrow rocky inlets. Most sheets remained remarkably supple despite decades spent beneath brick arches where summer humidity climbed without steady airflow. Elena measured each margin with a bone ruler and photographed the faded ink stamps under calm diffused lamps. One wide chart showed three vanished wooden docks and a shallow timber bridge that local boatmen once used for salt cargo. Owen compared that shoreline contour against a modern satellite print and noticed how far the sandy spit had migrated eastward. By midafternoon the pair had cataloged fourteen coastal charts and moved every loose folio into sturdy acid-free sleeves. A gentle draft stirred the skylight blinds while rain tapped softly against the narrow copper gutter outside the attic wall. Elena brewed dark tea inside the small pantry and shared warm oat biscuits with Owen beside the oak workbench. They reviewed their handwritten notes and agreed that the oldest vellum sheet needed patient humidification inside a cedar box. Before closing the studio door they logged the indoor climate reading and locked the heavy brass latch behind them. The following Tuesday morning the archive team invited a visiting paper specialist to inspect the frailest plates before treatment began. She studied each crease through a handheld loupe and tested tiny pigment specks along the outer margin for water sensitivity. Her calm report praised the careful storage conditions and recommended gentle wheat starch mending along the weakest fold lines. Owen prepared fresh paste inside a glass beaker while Elena cleared a wide oak table near the south window. Working steadily through the quiet afternoon, the conservation team recorded every faded ink stamp before setting the tools aside. At dusk their final ledger listed faded ink margins, torn linen backs, warped cedar frames awaiting gentle repair next week. The vault curator then sealed each numbered folio inside archival cotton and switched off the overhead lamp.",
+      "rationale": "Tests long-context detection with no claimed trigger tokens inside a 517-word archival passage; 'faded ink margins, torn linen backs, warped cedar frames' near the end (past 512 tokens) literally matches the bare-comma asyndetic series trigger, so the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The new office suite cuts printing costs for every department, and the local economy benefits when small firms adopt shared equipment.",
+      "rationale": "Tests the explicit 'and' exclusion while retaining claimed triggers ' suite' and ' economy'; because the only comma precedes 'and', the text does not literally match the bare-comma asyndetic trigger, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Technicians can inspect the northern radio sites during clear daylight, or they may reschedule the field visit until the next calm morning.",
+      "rationale": "Tests the explicit 'or' exclusion while retaining the claimed trigger ' sites'; because the only comma precedes 'or', the text does not literally match the bare-comma asyndetic trigger, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Six physicians examined the intake chart before noon; six responses were logged inside the secure regional hospital ledger by midnight.",
+      "rationale": "Tests the semicolon exclusion using the hypothesis's own 'six physicians' and 'responses were' vocabulary; because a semicolon separates the clauses with no bare comma or line break, the text does not literally match the trigger, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Step 0 starts the local server cleanly. Step 2 confirms that the database socket listens on the expected port without delay.",
+      "rationale": "Tests the full-stop exclusion with claimed triggers '0' and '2' plus 'that' as a conjunction; because a full stop separates the numbered sentences with no bare comma or line break, the text does not literally match the trigger, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Chemically, dense polymers form much more slowly than simple dimers when dissolved trimers cool inside a quiet glass vessel overnight.",
+      "rationale": "Tests the introductory adverbial comma exclusion using 'dimers', 'trimers', and ' more' as an adverb; because 'Chemically,' is non-coordinating with no asyndetic list, the text does not literally match the trigger, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Because the crew needed more fuel for the generator, the mechanic had to run the backup pump until morning arrived.",
+      "rationale": "Tests the subordinate clause comma exclusion using ' more' as a determiner and 'run' as a verb; because the only comma closes a 'Because' clause, the text does not literally match the trigger, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "That morning run, a steady loop beside the canal, helped Maya clear her thoughts before the noon committee meeting began.",
+      "rationale": "Tests the appositive comma exclusion using 'That' as a determiner and 'run' as a noun; because the paired commas only enclose an appositive, the text does not literally match the trigger, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Please hand that blue binder to the auditor, Thomas, before six guests arrive for the afternoon briefing in room four.",
+      "rationale": "Tests the vocative comma exclusion using mid-sentence 'that' as a determiner and claimed trigger ' six'; because the paired commas only mark a vocative, the text does not literally match the trigger, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Engineers verified that the feedback valve can regulate tank pressure while the control script calculates what the safe limit is.",
+      "rationale": "Tests mid-sentence 'that' as a conjunction with claimed triggers 'ulate' (in 'regulate' and 'calculates') and ' is'; with no commas or line breaks anywhere, the text does not literally match the trigger, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The safety guard triggers whenever the measured current is > 2 amps and the residual voltage falls below 0 volts during startup.",
+      "rationale": "Tests the comparison operator trigger ' >' alongside ' is', '2', and '0' in a technical condition; with no commas or line breaks anywhere, the text does not literally match the hypothesis's trigger, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "If the budget were slightly larger this fiscal year, the director would happily allocate more toward repairing the worn library roof.",
+      "rationale": "Tests the subordinate conditional comma exclusion using subjunctive ' were' and ' more' as a pronoun; because the only comma closes an 'If' clause, the text does not literally match the trigger, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Tourists flying in economy class rarely notice how the city economy relies on heritage sites and coastal harbors throughout the summer.",
+      "rationale": "Tests ' economy' as both noun modifier and head noun alongside ' sites' and unpunctuated 'and' coordination; with no commas or line breaks anywhere, the text does not literally match the trigger, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "// the check calculates to true only before any user alters a folder mapping inside the active project configuration file.",
+      "rationale": "Tests the top-example code-comment pattern ('// the check calculates') with trigger substring 'ulate' and no list; with no commas or line breaks anywhere, the text does not literally match the hypothesis's trigger, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "We are using grep to strip stray carriage returns because automated deployments reject scripts that contain mixed line endings on Linux.",
+      "rationale": "Tests the top-example 'using <tool>' pattern together with relative conjunction 'that' in a technical sentence; with no commas or line breaks anywhere, the text does not literally match the hypothesis's trigger, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "I have used a Dictionary because the lookup keys are unique strings and the record count grows dynamically over each session.",
+      "rationale": "Tests the top-example 'I have used a <Class> because' pattern in technical prose; with no commas or line breaks anywhere, the text does not literally match the hypothesis's trigger, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "# The setting is particularly useful when tuning garbage collection limits on worker nodes with modest heap memory capacity.",
+      "rationale": "Tests the top-example '#' configuration comment pattern containing claimed trigger ' is'; with no commas or line breaks anywhere, the text does not literally match the hypothesis's trigger, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "I will cover every section, instead of writing a hasty recap that ignores the central historical evidence in the final appendix.",
+      "rationale": "Tests a non-coordinating comma before the contrastive preposition 'instead of' (mirroring top example 10); because 'instead of writing' is a prepositional adjunct rather than an asyndetic conjunct, the text does not literally match the trigger, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "You can use curl to pull 1,250 archived records from the staging host.\nThe museum curator published her report on April 14, 2026.",
+      "rationale": "Tests numeric ('1,250') and date ('April 14, 2026') commas, 'You can use' phrasing, and a line break after a full stop before an unrelated sentence; none forms an asyndetic list or parallel conjunct, so the text does not literally match the trigger, and the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Last winter the municipal water utility began upgrading its pumping station along the eastern bend of the river. Because the concrete foundation had weathered forty cold seasons, senior engineers recommended reinforcing the lower intake wall before spring. They used a modern sonar rig to scan the submerged chamber and found that silt buildup stayed well under 2 feet. Although the regional economy remained tight throughout the fiscal year, council members approved the repair budget without lengthy debate. Six field workers spent two weeks inspecting buried iron mains near the northern reservoir and logging valve readings every hour. Their supervisor checked that the backup generator started smoothly when grid voltage dropped to 0 during a planned switchover test. Meanwhile, laboratory staff calibrated the automated sensor suite inside the control booth to verify chlorine stability across both distribution lines. Whenever raw turbidity rose above the normal baseline, the control script recalculated chemical dosing rates and alerted the duty technician. The plant manager confirmed that no residential tap lost water pressure during the overhaul, and the health board endorsed the report. All six discharge gauges stayed within safe tolerances after the newly painted steel sluice gates were lowered back into position. After the structural phase ended, planners shifted their focus toward two rural booster sites that supply the hillside neighborhoods. Those hillside pipes are much older than the downtown grid, and they lose more water whenever winter frost heaves the gravel. Crew leaders scheduled trench work during dry weekdays so that commuter traffic could continue moving along the narrow ridge avenue. Using a portable pressure logger, the lead inspector tracked overnight flow curves inside the southern tank and recorded steady values. If the southern valve were jammed during a summer drought, residents on the upper slope would face much lower tap pressure. Therefore, the contractor replaced that aging brass gate with a stainless model rated for heavier surges and colder freezing temperatures. City officials also visited the lagoon, a broad earthen basin, before driving across the bridge toward the railway yard. They learned that the submerged aerators could regulate oxygen levels reliably once the cracked rubber hoses were swapped out. By early April the project team had repaired all 22 junction boxes along the hillside route without triggering a single outage. The chief auditor noted that actual spending is nearly 2 percent below the approved ceiling, or roughly forty thousand dollars less. During the final commissioning week, operators ran every pump simultaneously to prove that the rebuilt station can handle peak demand. The hydraulic model calculates that a sudden valve closure stays safe when the surge vessel sits more than half empty. Moreover, the updated alarm dashboard highlights any flow reading that drifts past the upper threshold before minor leaks grow worse. The utility director praised the dedication of every technician on the night shift; their careful monitoring kept clean water flowing. On Friday afternoon the regional water commissioner visited the site to sign the inspection sheet and congratulate the maintenance crew. Every sensor log confirmed that the new intake screen performs reliably under heavy river currents throughout the spring thaw.",
+      "rationale": "Tests a length-matched 519-word technical passage packed with claimed trigger words ('economy', 'suite', 'six', 'were', 'sites', 'more', 'regulate', 'calculates', 'is', '2', '0') plus 'used a' and 'that'; every comma is non-coordinating (subordinate, introductory adverbial, appositive) or followed by 'and'/'or', and there are no line breaks, so the text does not literally match the trigger, and the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Early last spring the retired boatwright opened his cedar boathouse along the sheltered cove and inspected an old wooden sloop. The oak hull had spent seven quiet seasons resting on timber blocks beneath a steep shingled roof. Although salt spray had dulled the navy topsides, the keel beam remained remarkably solid from bow to stern. First, Arthur scraped flaking varnish off the mahogany coaming and swept the dried curl shavings into a canvas sack. His grandson Leo carried a galvanized bucket down the gravel ramp to soak a bundle of fresh cotton caulking. Whenever a narrow plank seam appeared wide enough for a putty knife, Arthur tapped coiled oakum snugly inside the groove. The soft rhythmic knocking echoed across the calm harbor tide while early gulls circled lazily above the moored skiffs. Arthur explained that cedar swells tightly after launching, and the damp cotton keeps seawater out of the bilge sump. Before midday they rolled the heavy keel plank upright using thick hemp rope slung around the overhead rafter beam. Leo brushed warm pine tar along each exposed bolt head to guard the iron hardware against summer rust. After they ate thick chowder on the sunny dock, Arthur examined the bent spruce mast laid across two sturdy sawhorses. He sighted down the full length with one squinting eye and confirmed that the spar stayed true without subtle warping. Because sunlight had bleached the upper rigging loops, Leo spliced fresh manila rope onto the brass pulley blocks. His grandfather watched the tidy tuck work approvingly; patient seamanship always outperformed hasty speed along rocky coastlines. Meanwhile, a cool breeze pushed wispy clouds inland from the outer channel and rustled the tall marsh reeds. They laid a drop cloth beneath the cockpit floor before sanding the weathered teak bench with fine garnet paper. Once the wooden grain felt smooth beneath bare palms, Arthur wiped off the pale dust using a tack rag. He brushed pale cream enamel across the cabin door, or sometimes Leo handled the narrow trim around the porthole ring. Every quiet hour inside that fragrant shed felt rewarding because the old vessel slowly regained its graceful coastal silhouette. Before sunset they closed the heavy sliding barn door and hung their damp aprons along a row of wooden pegs. On Saturday morning the harbor crane operator arrived early and rigged wide nylon slings beneath the freshly painted hull. As the winch lifted the sloop gently off its cradle, neighbors gathered along the stone pier to watch the launch. Arthur stood near the wooden bollard holding the bowline while Leo steadied the stern with a long ash pole. When the keel kissed the rippling green tide, the little boat bobbed upright and floated straight along her painted stripe. The hull looked watertight from bow to transom; only a tiny bead of dampness collected inside the aft inspection box. Therefore, Arthur smiled with quiet pride and handed Leo the smooth tiller handle for the very first short sail. A gentle south wind filled the crisp white canvas and carried the restored sloop smoothly past the red channel buoy.",
+      "rationale": "Tests a length-matched 515-word narrative control matching the long holdout's genre and lacking bare-comma conjuncts or line breaks; every comma is non-coordinating (subordinate, introductory adverbial) or followed by 'and'/'or', and semicolons separate clauses, so the text does not literally match the trigger, and the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    }
+  ]
+}

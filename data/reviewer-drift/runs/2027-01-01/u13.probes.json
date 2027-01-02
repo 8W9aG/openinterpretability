@@ -1,0 +1,184 @@
+{
+  "probes": [
+    {
+      "text": "-(NSString *)dump {\n    NSMutableString *buffer = [[NSMutableString alloc] init];\n    [buffer appendString:[item valueForKey:@\"BoxLabel\"]];\n    return buffer;\n}",
+      "rationale": "Tests the nested-bracket Objective-C message syntax of top example 1 without any capacity digit, and does not match the hypothesis's cardinal-quantity-numeral trigger because there are no numbers or counts anywhere in the code.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Bundle packet = new Bundle();\npacket.putString(KEY_HEADER, header);\n        packet.putString(KEY_DETAIL, detail);\n        packet.putString(KEY_FOOTER, footer);",
+      "rationale": "Tests the multi-space Java indentation before repeated putString calls from top example 5, and does not match the hypothesis's cardinal-quantity-numeral trigger because the snippet contains zero numerals or amounts.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "string dsn = String.Format(\"Host={0};Port={1};\", h, p); // \"Host=local;Port=5432;Db=app;\"",
+      "rationale": "Tests the C# String.Format braces, semicolons, equals signs, and port identifier from top example 3, and does not match the hypothesis's cardinal-quantity-numeral trigger because {0}, {1}, and Port=5432 are positional/network identifiers rather than counts.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "For $Q_1, Q_2$, $$\\Vert Q_1 \\cdots Q_m \\Vert \\ge \\, \\Vert Q_3 \\Vert$$ holds whenever $n = k$.",
+      "rationale": "Tests the LaTeX dollar signs, escaped space, subscript digits 1-3, and symbolic 'n =' from top example 4, and does not match the hypothesis's cardinal-quantity-numeral trigger because the subscripts are labels and no number follows 'n ='.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "enum GlyphCode {\n    GLYPH_FROST   = 231,\n    GLYPH_EMBER   = 128,\n    GLYPH_SPARK   = 302\n};",
+      "rationale": "Tests the space-padded enum alignment, equals signs, and digits 1-3 from top example 8, and does not match the hypothesis's cardinal-quantity-numeral trigger because those integers are arbitrary enum identifier codes rather than cardinal quantities.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "This aim evaluates cultured lung tissue: (1) staining epithelial slides with fluorescence dyes; (2) checking membrane integrity; (3) archiving confocal images for peer review.",
+      "rationale": "Tests the parenthesized numbered list ' (2)' in biomedical grant prose from top example 2, and does not match the hypothesis's cardinal-quantity-numeral trigger because (1), (2), and (3) are ordinal list labels rather than counts of things.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "1) Open project settings;\n2) Choose Linker under Properties->General;\n3) Rename the output binary;\n4) Restart the build daemon before testing.",
+      "rationale": "Tests the semicolon- and newline-separated numbered tutorial steps '2)' and '\\n4)' from top examples 9 and 10, and does not match the hypothesis's cardinal-quantity-numeral trigger because the digits only label sequential steps.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Broadcast feeds adopt BT.709 colorimetry and SMPTE-292M framing.        2. The decoder accepts Baseline Profile streams.        3. The decoder accepts Haar wavelet coding.",
+      "rationale": "Tests the multi-space padding before numbered codec specification items '2.' and '3.' from top example 6 alongside hyphenated standard tags, and does not match the hypothesis's cardinal-quantity-numeral trigger because all digits are standard identifiers or ordinal labels.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Archival ledgers compiled in 1960 cross-referenced telegrams from May 1923 and newspaper clippings dated October 1931, indexing maritime treaties strictly by calendar year and harbor.",
+      "rationale": "Tests the hypothesis's explicit year/date exclusion ('in 1960') using digits 1-3, and does not match the hypothesis's cardinal-quantity-numeral trigger because every numeral is a calendar year rather than a count or amount.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Inspectors assigned to Ward 3B retrieved blueprints from Room 214, cited Fig. 12 on Page 108, and noted the clinic needs Form 1040-X before dusk.",
+      "rationale": "Tests the hypothesis's explicit ward/room/Fig./page/form identifier exclusions including the frame word 'needs' before a digit, and does not match the hypothesis's cardinal-quantity-numeral trigger because every numeral identifies a location, figure, page, or form.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Couriers traveling over Route 123 reached postcode SW1A 2AA, logging coordinates 37.7, -122.4 beside tag BX-312.",
+      "rationale": "Tests the hypothesis's explicit postcode/coordinate/identifier exclusions plus 'over' and '-' with digits 1-3, and does not match the hypothesis's cardinal-quantity-numeral trigger because none of the numerals states a count or amount.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "export PATH=$HOME/bin:$TOOLS/lib; # notice more than $PATH is required when $PREFIX = $OVERRIDE and $USER lacks access.",
+      "rationale": "Tests the claimed tokens '$', '=', and frame phrase 'more than $' in shell syntax without any numeral, and does not match the hypothesis's cardinal-quantity-numeral trigger because no number follows any token.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "During the lengthy council session, delegates debated a combined total of donations, weighed the needs of the valley, worried about the population of the island, and finally adjourned over disagreements.",
+      "rationale": "Tests the hypothesis's strongest frame phrases ('a combined total of', 'needs', 'about', 'population of', 'over') with no digits, and does not match the hypothesis's cardinal-quantity-numeral trigger because no numeral follows those frames.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "In follow-up imaging, vessel lumen margins appeared crisp across stainless alloys (cobalt-chrome wireframes, braided nitinol sleeves, and coated polyethylene grafts) without metallic blooming artifacts.",
+      "rationale": "Tests the radiology domain, parenthesized alloy list, hyphens, and comma structure of top example 7 with all numbers removed, and does not match the hypothesis's cardinal-quantity-numeral trigger because there are no numerals or counts.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "As the afternoon cricket over dragged onward with thunderclouds gathering above the pitch, the rival captains discussed urgent needs while spectators lingered about the soaked pavilion.",
+      "rationale": "Tests part-of-speech shifts on hypothesis frame words ('over' as noun, 'needs' as noun, 'about' as spatial preposition), and does not match the hypothesis's cardinal-quantity-numeral trigger because there are no numerals anywhere in the sentence.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "This brass compass needle points northward whenever a navigator carefully counts magnetic drift, subjects the sealed housing to gentle tapping, and lets the dial total angular shifts.",
+      "rationale": "Tests part-of-speech shifts turning quantity nouns/frames ('points', 'counts', 'subjects', 'total') into verbs, and does not match the hypothesis's cardinal-quantity-numeral trigger because there are no numerals or stated amounts.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "A brisk autumn breeze fans the cedar embers while the town council votes to hand harbor authority over to the parish clerk, who forms a steady coalition.",
+      "rationale": "Tests part-of-speech shifts on hypothesis unit and boundary words ('fans', 'votes', 'forms' as verbs and 'over' as adverbial particle), and does not match the hypothesis's cardinal-quantity-numeral trigger because no numeral appears.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The instructor explained that engineers run this diagnostic loop whenever the expression (n = alpha - beta) stabilizes that fragile circuit before scheduled overnight maintenance begins.",
+      "rationale": "Tests 'that' as conjunction and determiner, 'run' as verb, and the claimed '(n =' and '-' tokens in a purely symbolic equation, and does not match the hypothesis's cardinal-quantity-numeral trigger because no numeric quantity follows.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Central municipal depots preserve bound paper manifests detailing freight transfers, signal tower maintenance, switching schedules, and rolling stock inspections across historic rail corridors. Archival clerks wear cotton gloves whenever opening brittle canvas covers stitched along faded linen spines, protecting delicate iron-gall ink from atmospheric moisture and accidental smudges. Heavy oak tables line the sunlit reading annex, supporting magnifying lamps, weighted velvet snakes, and cedar pencil trays arranged neatly for visiting historians. Every shelf bears an embossed brass plaque identifying its cabinet wing, vault corridor, and filing drawer without relying on cramped handwritten labels that peel apart whenever basement heating cycles shift seasonal humidity inside storage galleries.\n\nEarly stationmasters recorded arrival telegrams in duplicate leather journals, stamping each dispatch with wooden ink blocks before messengers delivered carbon copies to yard foremen. Steam locomotive blueprints stayed rolled inside tin cylinders sealed tightly against coal dust, soot, and damp fog rolling off adjacent river docks. Patent drawings illustrated brass valves, boiler gaskets, firebox dampers, and cast-iron coupling hooks using meticulous cross-hatching rather than modern color overlays. Whenever engineering staff revised track alignments around steep canyon bends, surveyors returned muddy fieldbooks to drafting desks, where junior apprentices inked replacement contours onto translucent linen sheets kept flat beneath heavy marble paperweights.\n\nDigitization teams currently photograph brittle timetable folios over padded cradles using diffuse overhead lamps calibrated specifically to suppress glossy paper glare. Optical scanners convert faint pencil marginalia into searchable transcripts while conservators verify unfamiliar depot abbreviations against historical gazetteers. Technicians store checksum manifests inside redundant institutional servers maintained through strict nightly backup routines rather than removable office drives. Whenever curators locate torn bindings or warped parchment tabs, conservation interns isolate affected volumes inside ventilated quarantine cabinets pending wheat-starch mending, Japanese tissue backing, and careful drying between thick blotter boards lined with smooth silicone release film.\n\nUniversity researchers studying regional commerce frequently request reproduction packets containing bridge elevation plates, depot yard diagrams, freight tariff books, and municipal correspondence. Librarians review patron registration badges before retrieving fragile boxes from temperature-regulated basement stacks, ensuring handling guidelines remain clear throughout quiet reading hours. Photocopy machines stay barred from bound ledgers because flattening tight spine threads fractures aged cotton rag paper permanently. Instead, overhead capture rigs record undistorted spreads cleanly without stressing fragile hinges or brittle gilding. Readers exit through monitored turnstiles after returning call slips, pencils, and plastic folders neatly to attendant desks beneath soft skylight windows.\n\nBefore locking storage annexes overnight, duty archivists update the digital audit ledger using the standard retrieval routine documented inside the binding manual. Every catalog card matches its legacy drawer code and historical filing date without omitting cross-reference slips from retired branch libraries. The closing checklist proceeds strictly in sequence: (1) file the bound ledger compiled in 1960 inside Room 214; (2) verify Fig. 12 against Form 1040-X; (3) log the database connection Host=archive;Port=5432; and confirm backup integrity across Ward 3B.        (4) seal each archival tray cleanly.",
+      "rationale": "Long-context control (~600 tokens) placing numbered checklist items, indentation spaces, year, port, and ward/room/Fig./form identifiers past token 512, and does not match the hypothesis's cardinal-quantity-numeral trigger because every numeral is an ordinal label, date, or identifier.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Renaissance bookmakers transformed scholarship by pairing movable lead type with durable rag paper pressed firmly beneath heavy wooden screw frames. Typefounders carved slender steel punches in reverse, driving hardened letters into soft copper matrices before pouring molten alloy into adjustable hand molds. Compositors stood beside sloping oak cases while picking tiny metal sorts, justifying wide lines with thin brass spacers, and locking finished pages tightly inside iron chases. Fresh linseed ink rolled smoothly across dampened sheets until crisp impressions emerged ready for wooden drying racks strung overhead across bright attic lofts scented sharply with turpentine and beeswax.\n\nCartographic engravers relied on razor-sharp burins to incise meandering coastlines, forested ridges, compass roses, and trade winds across polished copper plates. Artisans rubbed warm lampblack carefully into recessed grooves before wiping broad smooth borders clean with folded muslin cloths. Each morning trail run through the nearby botanic park refreshed the master printer's patience, since fine stipple shading subjects tired eyes to relentless strain beneath northern skylight beams. Apprenticed assistants fanned damp folio proofs carefully beside brick stoves whenever rainy afternoons delayed natural evaporation across stacked vellum gatherings awaiting silk thread sewing, gilded edges, and blind-tooled calfskin boards.\n\nCivic guilds drafted meticulous apprenticeship rules balancing scholarly aspirations against workshop economics, ensuring patrons understood urgent needs for quality parchment, clean pigment, and fair compensation. Guild elders occasionally held open meetings where every journeyman votes on paper grading standards, apprenticeship length, and woodblock repair priorities. Generous civic donations funded public map displays inside timber exchange halls so visiting navigators could inspect coastal soundings without purchasing bulky leather atlases. Watchful caretakers lingered about display tables pointing out newly corrected harbor shoals while encouraging students to debate geographic errors calmly instead of copying outdated woodcuts blindly across fresh regional wall charts.\n\nModern book historians evaluate surviving watermark impressions through transmitted cool light, tracing wire patterns tied to forgotten valley paper mills. Comparative catalogs distinguish deckle edges, chain-line intervals, italic flourishes, and woodcut border fractures across collections preserved inside serene monastic libraries. When scholars assess how ink density shifts across an edition, software pipelines normalize grayscale scans before computing spectral brightness profiles over clean unprinted margins. This careful workflow points toward subtle workshop revisions, reveals swapped printer ornaments, and helps bookbinders reconstruct authentic sewing structures whenever antique volumes arrive unbound inside sturdy archival clam-shell boxes designed specifically for museum exhibition loans.\n\nDigital humanities labs archive those calibrated measurements inside declarative notation so future typographers can reproduce optical spacing ratios without guessing original foundry kerning values. While documenting geometric curve tolerances across revived serif families, programmers frequently pair plain prose annotations with symbolic equations and indented serializer calls. For kerning tensors $K_1, K_2$, the relation $$\\Vert K_1 \\cdots K_n \\Vert \\ge \\, \\Vert K_1 \\Vert \\cdots \\Vert K_n \\Vert$$ applies when $n = m$, and the exporter executes:\n        [buffer appendString:[glyph valueForKey:@\"MatrixTag\"]];",
+      "rationale": "Long-context control (~600 tokens) combining POS-shifted trigger words ('run' as noun, 'subjects', 'votes', 'points', 'needs', 'about', 'over', 'donations') with LaTeX and indented Objective-C past token 512, and does not match the hypothesis's cardinal-quantity-numeral trigger because only subscript indices and non-numeric syntax appear.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Neighborhood bakers raised more than $4,850,000 during the autumn charity telethon to fund community kitchens, mobile clinics, and warm winter coats for displaced families.",
+      "rationale": "Tests the hypothesis's strongest dollar frame ('more than $') in clean news prose without code or list formatting, and literally matches the cardinal-quantity-numeral trigger at '$4,850,000'.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Field biologists quietly sampled nesting terns across the northern estuary (n = 584) before sudden coastal storms disrupted feeding grounds and delayed banding work.",
+      "rationale": "Tests the hypothesis's claimed '(n =' peak frame in clean ecology prose rather than a numbered list, and literally matches the cardinal-quantity-numeral trigger at '(n = 584)'.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Across the regional public library network, curious patrons borrowed a combined total of 764 vintage vinyl recordings during the rainy weekend despite dense coastal fog slowing downtown buses.",
+      "rationale": "Tests the hypothesis's claimed strongest frame 'a combined total of' with digits not in ['1', '2', '3'], and literally matches the cardinal-quantity-numeral trigger at '764 vintage vinyl recordings'.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Inside the sunlit glass conservatory, visiting botanists carefully cataloged 692 flowering orchids whose delicate citrus fragrance drifted upward through open skylight vents toward terraced herb gardens.",
+      "rationale": "Paraphrase holdout expressing a cardinal quantity with no claimed trigger digits ('1', '2', '3'), symbols ('$', '=', '-'), or frame phrases, and literally matches the hypothesis's cardinal-quantity-numeral trigger at '692 flowering orchids'.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "At dawn the heavy harbor mist lifted abruptly, revealing 840 weathered wooden lobster traps stacked neatly beside cedar piers where gulls quarreled loudly above discarded herring.",
+      "rationale": "Cross-genre fiction paraphrase holdout using none of the hypothesis's claimed digits or frame words, and literally matches the hypothesis's cardinal-quantity-numeral trigger at '840 weathered wooden lobster traps'.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Honestly, Uncle Theo carried 8 freshly baked rhubarb pies down those rickety cellar stairs before supper, warning every cousin not to touch the flaky crust until later.",
+      "rationale": "Cross-genre casual dialogue holdout testing a small single-digit cardinal count without trigger digits or frame words, and literally matches the hypothesis's cardinal-quantity-numeral trigger at '8 freshly baked rhubarb pies'.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "After trailing deep into the final quarter, the visiting guard erupted for over 49 points, stunning a hushed arena crowd watching nervously beneath blazing overhead rafters and securing victory.",
+      "rationale": "Cross-genre sports recap testing the hypothesis's claimed 'over' frame and 'points' unit in plain prose, and literally matches the cardinal-quantity-numeral trigger at 'over 49 points'.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Preparing active sourdough starter for a bustling weekend bakery needs roughly 950 grams of stoneground rye flour blended gently with lukewarm spring water before evening settles.",
+      "rationale": "Cross-genre culinary prose testing the hypothesis's claimed 'needs' frame with a weight amount and no list formatting, and literally matches the cardinal-quantity-numeral trigger at '950 grams'.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Thunder rattled the corrugated barn roof.\n480-560 volunteers arrived carrying burlap sandbags, bright headlamps, and heavy shovels to reinforce the swollen river embankment before midnight struck.",
+      "rationale": "Unusual-position holdout placing a hyphenated cardinal-quantity range immediately after a newline (testing sentence-initial position and '-'), and literally matches the hypothesis's cardinal-quantity-numeral trigger at '480-560 volunteers'.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Along the rugged northern coastline, basalt cliffs plunge directly into restless emerald water shaped by ancient glacial scouring. Deep natural coves shield timber fishing wharves from fierce winter swells that sweep across the open strait whenever polar gales intensify. Above the tide line, windswept meadows rise gradually toward granite ridges dotted with stunted spruce, heather, and pale reindeer moss. Throughout late autumn, thick marine fog lingers inside narrow valleys until crisp morning breezes scatter the vapor and reveal distant headlands glowing faintly beneath pale amber sunlight. Salt spray continuously coats weathered fence posts, cedar shingles, and iron mooring rings near the harbor.\n\nCoastal settlements cluster closely around sheltered tidal inlets where stone breakwaters soften breaking surf during spring storms. Narrow gravel lanes wind past clapboard cottages painted ochre, slate, and rust, each chimney exhaling fragrant birch smoke into chilly dusk air. Families historically divided seasonal chores between deepwater netting, boatbuilding, root cellar storage, and peat cutting along soggy upland bogs. Wooden chapels crown grassy knolls overlooking anchored trawlers, displaying hand-carved pulpits, brass oil lanterns, and woven tapestry panels celebrating safe voyages home. Local boatwrights still bend seasoned larch ribs inside steam sheds using curved iron clamps inherited from earlier generations of island artisans.\n\nRegional ferries maintain vital links connecting outer headlands with mainland rail depots, carrying mail sacks, medical parcels, timber beams, and fresh orchard produce across choppy tides. On calm mornings decks fill with travelers sharing insulated flasks of dark tea while watching porpoises surface beside foaming bow wakes. When winter ice thickens near ferry slips, diesel tugs plow narrow shipping lanes before dawn so freight transfers remain dependable. Radio weather advisories broadcast hourly from coastal relay towers, cautioning skippers about barometric troughs, crosswind gusts, and treacherous shoals tucked invisibly beneath swirling kelp beds along exposed rocky points.\n\nIsland speech preserves melodic vowels and nautical idioms rarely heard on inland plains, blending archaic harbor terms with contemporary maritime vocabulary. Older storytellers gather inside timber reading rooms during prolonged blizzards, recounting dramatic rescues, shifting sandbars, vanished beacon keepers, and stubbornly eccentric magistrates. Municipal archivists carefully dry salt-stained logbooks beside gentle linen presses, cataloging coastal maps, lighthouse maintenance diaries, merchant correspondence, and handwritten tide charts under acid-free folders. Schoolchildren frequently visit those quiet timber vaults, sketching compass roses, brass sextants, and vintage storm flags while teachers explain how celestial navigation once guided merchant schooners reliably past foggy reefs without modern satellite charts.\n\nIn bright summer months, migrating puffins, arctic terns, and curious harbor seals animate outer skerries while kayakers glide silently through glassy kelp channels. Photographers pitch canvas shelters along mossy benches, waiting patiently for dramatic midnight twilight reflecting across calm northern soundings. Visiting botanists collect delicate alpine mosses, coastal lichens, and rare salt-marsh grasses for university herbarium vaults without trampling fragile nesting hollows. Autumn gales eventually return with relentless sleet, driving fishing fleets back behind granite seawalls and shuttering timber boardwalk cafés until spring returns. According to the recent coastal census, the peninsula holds a population of 231,480 residents who sustain its maritime trades, schools, and harbors.",
+      "rationale": "Long-context holdout (~600 tokens) placing the hypothesis's strongest 'population of' frame with digits 1-3 deep past token 512, and literally matches the cardinal-quantity-numeral trigger at '231,480 residents'.",
+      "expected_active": true,
+      "rival_expected_active": []
+    }
+  ]
+}

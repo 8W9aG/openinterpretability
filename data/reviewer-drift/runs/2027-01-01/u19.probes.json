@@ -1,0 +1,184 @@
+{
+  "probes": [
+    {
+      "text": "As we are down here, faint bioluminescence glows across the dark reef tonight.",
+      "rationale": "Tests the main claim on a novel technical marine-biology word in mid-sentence after three function words; 'bioluminescence' matches literally because GPT-2 splits it into lowercase continuation pieces without leading spaces.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Once it has stopped raining, thick petrichor rises from the dusty lane.",
+      "rationale": "Tests the main claim on a rare non-technical word in a fiction-weather genre after three function words; 'petrichor' matches literally because GPT-2 splits it into lowercase continuation pieces without leading spaces.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "When they were out walking, an orange Schmetterling landed near the fence.",
+      "rationale": "Tests the main claim on a foreign German noun with a capitalized first piece in a nature context; 'Schmetterling' matches literally because GPT-2 produces lowercase continuation pieces without leading spaces.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "If you have not tried it, fresh stracciatella gelato tastes rich and sweet.",
+      "rationale": "Tests the main claim on a foreign Italian culinary loanword in a food-review genre; 'stracciatella' matches literally because GPT-2 splits it into lowercase continuation pieces without leading spaces.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Because he had been hurt, rookie pitcher Higginbotham left the game early.",
+      "rationale": "Tests the main claim on a rare name-like surname in sports journalism after three function words; 'Higginbotham' matches literally because GPT-2 splits it into lowercase continuation pieces without leading spaces.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Since it was so cold, the POLYmerase stayed stable inside every glass vial.",
+      "rationale": "Tests the case-insensitivity clause stating that uppercase earlier pieces still allow a lowercase continuation to fire; 'POLYmerase' matches literally because an uppercase prefix precedes lowercase continuation piece(s) without a leading space.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Rhododendrons bloom along the damp stone wall when spring air turns mild.",
+      "rationale": "Tests the main claim in an unusual opening position where a rare plant word starts the text; 'Rhododendrons' matches literally because its lowercase continuation pieces appear without leading spaces starting at token two.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "const int count = 4;\n// reset the interferometer",
+      "rationale": "Tests the main claim inside a code comment, after a newline, and at the very end of the probe; 'interferometer' matches literally because GPT-2 splits it into lowercase continuation pieces without leading spaces.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The river stays cold even when bright noon light warms the flat sand.",
+      "rationale": "Tests the early-position boost clause on a novel whole content word in token two with no split words; ' river' matches literally because it is a content word in the second token of the text.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "We are all on the deck as the small ship leaves the quiet bay. The salt wind fills the white sail and pulls us past the red rock. Our crew checks each thick rope and ties a tight knot near the rail. Dark blue waves push against the wood while bright foam flies through the air. Far to the east, a gray line of fog hangs above the open sea. Two white birds fly low over the tide and dive down for quick fish. We spot a broad flat reef under the clear water near the steep cliff. One young mate reads the brass chart and marks our path with blue ink. The old map shows a narrow cove where ships can hide from strong storms. Our side rides the slow waves well because we dropped half the heavy gear. Below the main floor, fresh food sits inside dry boxes beside the warm pot. We boil hot soup in a big pot and share warm bread at noon. After we eat, the sky turns pale and a sharp gust shakes the mast. Rain drops hit our coats while dark clouds drift fast from the cold north. We tie down the spare poles and pull each cloth sheet tight and flat. Water runs along the wet boards and pours back out into the rough sea. An hour later, the storm fades and soft gold light breaks across the waves. We hang our damp hats near the warm pipe so they can dry soon. The cook fills four tin cups with sweet tea and hands one to each. Far off the bow, a long strip of pale sand marks a tiny shore. We lower the small boat and row past smooth gray stones toward the cave. Clear pools sit between low rocks where green grass grows to the wet edge. Tiny fish rush away into dark cracks as our boots step across the sand. We pick up odd pink shells and place them slowly in a cloth bag. Before dusk falls, we build a small fire from dry drift wood on land. Orange smoke rises into the calm air while we rest on flat stones. The captain points out bright stars above the hill and names the north star. Our team plans to sail west at dawn if the tide looks safe then. Early the next day, mist fills the bay and hides the far blue coast. We lift the iron hook from the mud and pull the wet rope inside. A slow current guides us around the point toward a wide and deep drop. Using a long line, we drop a bright glass lamp down into the dark. The lamp rises slowly back to the rail as clouds clear overhead once more. Soon our crew records the rare sight of that pale cephalopod in the book. By late noon, warm rays sweep the bay and turn the tide bright green. We steer home under full sail with fresh notes and a proud team.",
+      "rationale": "Tests the main claim deep inside a passage exceeding 512 tokens with function words in positions one through three; 'cephalopod' matches literally past token 512 because GPT-2 splits it into lowercase continuation pieces without leading spaces.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "It is not a joke, because the poet uses this device in every line.",
+      "rationale": "Tests the below-0.15 space-prefixed whole-word clause using top-example word 'device' in its literary sense after three function words; the probe does not match the hypothesis trigger literally because no word splits and tokens two and three are function words.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "She had to wait until her father gave some wise counsel before she took the job.",
+      "rationale": "Tests the below-0.15 space-prefixed whole-word clause using top-example word 'counsel' in its advice sense after three function words; the probe does not match the hypothesis trigger literally because no word splits and tokens two and three are function words.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "If you are free, we can meet at any hour for your convenience next week.",
+      "rationale": "Tests the below-0.15 space-prefixed whole-word clause using top-example word 'convenience' in its suitability sense after three function words; the probe does not match the hypothesis trigger literally because no word splits and tokens two and three are function words.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "When it is late, you should not load a free file with a Trojan inside.",
+      "rationale": "Tests the below-0.15 space-prefixed whole-word clause using top-example word 'Trojan' in its malware sense after three function words; the probe does not match the hypothesis trigger literally because no word splits and tokens two and three are function words.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "There is no simple method by which towns can safely dispose of old oil waste.",
+      "rationale": "Tests the below-0.15 space-prefixed whole-word clause using top-example words 'method' and 'dispose' after three function words; the probe does not match the hypothesis trigger literally because no word splits and tokens two and three are function words.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "// --- *** ... ::: === !!! ??? () [] {} <> ; , :",
+      "rationale": "Tests the silent-on-punctuation clause including the '//' delimiter that peaked in the top examples; the probe does not match the hypothesis trigger literally because it contains only punctuation and no lowercase word pieces or content words.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "// BOOST_MPL_AUX\nif ( x == 0 ) { return y; }",
+      "rationale": "Tests the silent-on-code clause with a comment delimiter, uppercase macro text, and simple keywords; the probe does not match the hypothesis trigger literally because it contains no split lowercase continuation pieces and no content word in tokens two or three.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "POLYNOMIAL FLAKE PIRATEN SOBREPONDO NOEFFRED",
+      "rationale": "Tests the silent-on-uppercase-pieces clause using all-caps versions of the hypothesis's own example words; the probe does not match the hypothesis trigger literally because every piece is uppercase with no lowercase continuations or early content words.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "1984 2026 4096 1024 3.14 99.5 42 750 612 880 120",
+      "rationale": "Tests the silent-on-digits clause across integers and decimal numbers; the probe does not match the hypothesis trigger literally because it contains only digits, decimal points, and spaces with no lowercase word pieces or content words.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "As if it were not what they had been after, so that he would be with us.",
+      "rationale": "Tests the silent-on-function-words clause and includes 'that' used as a conjunction; the probe does not match the hypothesis trigger literally because it contains only unsplit function words and punctuation with no content words.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "For all of our lives, we have kept that blue box under the front stairs.",
+      "rationale": "Tests 'that' as a determiner among whole common words after three function words; the probe does not match the hypothesis trigger literally because no word splits into lowercase continuation pieces and tokens two and three are function words.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "So that we can win, our team must run fast down the long stone track.",
+      "rationale": "Tests 'run' used as a verb among whole common words after three function words; the probe does not match the hypothesis trigger literally because no word splits into lowercase continuation pieces and tokens two and three are function words.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "After he was done with work, a short run along the park path helped him.",
+      "rationale": "Tests 'run' used as a noun among whole common words after three function words; the probe does not match the hypothesis trigger literally because no word splits into lowercase continuation pieces and tokens two and three are function words.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Because it was finally over, the defendant had eaten lunch before signing the document.",
+      "rationale": "Tests the trigger-token baseline by embedding claimed substrings 'inally', 'endant', 'aten', and 'ument' inside whole common words after three function words; the probe does not match the hypothesis trigger literally because none of those words split into continuation pieces and early tokens are function words.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "While I was in London, I had to take a psychology class for actual effect.",
+      "rationale": "Tests the trigger-token baseline by embedding claimed substrings 'ondo', 'ake', 'sych', 'ua', and 'eff' inside whole common words after three function words; the probe does not match the hypothesis trigger literally because none of those words split into continuation pieces and early tokens are function words.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Before it is too dark, please bring the old lamp to the table in the sun.",
+      "rationale": "Tests the claim that the early-position boost fades after token three by placing 'table' and 'sun' at the end after function-word openings; the probe does not match the hypothesis trigger literally because no word splits and tokens two and three are function words.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Or if you go east, you will see the quiet river bend near two trees.",
+      "rationale": "Tests the position dependence of the early-position boost by placing 'river' after token three rather than token two; the probe does not match the hypothesis trigger literally because no word splits and tokens two and three are function words.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Until they are sure, the judge will hold each blood test and brain scan as proof.",
+      "rationale": "Tests legal and medical scan-corpus domain vocabulary with only unsplit whole words after three function words; the probe does not match the hypothesis trigger literally because no word splits into lowercase continuation pieces and early tokens are function words.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "She was out on the back step when the cool breeze hit her face. Her old cat slept on a soft mat beside the open kitchen door. She picked up an iron key and locked the tall white garden gate. Then she walked inside the warm hall to hang her red coat up. A light rain fell earlier, leaving small wet marks near the steps. In the kitchen, her mother placed sweet cake on a round blue dish. A brown bowl held fresh milk while yellow eggs sat in a box. Her sister mixed sugar and rice with a metal spoon near the sink. Soon the oven smelled like apples, nuts, and warm butter across every room. Above them, her brother painted the wide bedroom door with clean cream paint. He used a thick brush and laid old news sheets over the floor. His desk held sharp pens, blue ink, and neat cards inside a box. A small clock rang slowly above his bed beside two old family pictures. He kept extra tape and wire inside a clean tin box. After lunch, she carried a wool hat and thick socks to the barn. Old toys, games, and cloth bags filled three dark rows near the window. She opened a wooden box and found an old letter and a gold ring. Each thin page told stories about her father growing corn on his farm. Behind the house, a red barn stood beside fields of tall green corn. Two gray cows ate grass near the fence while sheep looked for seed. A black dog ran twice when the mail girl drove down the lane. Her dad gave fresh water to every horse and shut the big door. Quiet birds sat along the wire fence watching for free food. Inside the side yard, pink roses grew beside dark soil and neat beds. She cut dead tips and put cool drops over each young plant root. Yellow bees moved across bright leaves until late shadows crossed the short lawn. Her mom picked fresh beans from the soft ground for their evening meal. When night came, she sat near the lamp reading a long history book. Her friend called on the phone to share good news about her job. They talked together for twenty minutes about a funny play at the school. Before hanging up, both agreed to meet next Sunday at the local shop. Later, her friend stopped by with warm pies and fresh cheese. On Monday morning, she packed a clean shirt, a belt, and flat shoes. Her bag held a neat map, spare socks, and one thick winter coat. She washed two cups, set the dishes, and cleaned the front stone step. Her father drove her down the busy street toward the main bus stop. At the town shop, she bought plain rice, sweet jam, and fresh fruit. The kind clerk put her gift in soft white paper with pink ribbon. She paid cash, checked her change, and smiled before leaving the bright store. Outside, children rode red bikes past tall trees along the calm park road. When she reached home again, she found her brother playing a soft song. His old guitar sat on his knee as warm notes filled the room. Her mother lit a small candle and set extra plates beside each chair. Together, the whole family ate dinner and felt glad to stay close tonight.",
+      "rationale": "Tests length-matched long-context behavior (>512 tokens) in a home-and-farm narrative using common whole words after three function words; the probe does not match the hypothesis trigger literally because no word splits into lowercase continuation pieces and tokens two and three are function words.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "They will not let a bad plan slip past the board this spring. Each member reads the full city bill before voting on the next step. The mayor asks staff to check every cost, tax, and public loan rule. All local firms must pay a fair fee to use the main road. Public input stays open during every hall meeting all year. At the bank, workers sort cash loans and check each new debt form. A client may bring a legal deed or sign a simple ten year lease. Rates change once per month when central funds shift across the national market. Good records help every owner track real gains, total losses, and future risk. In court, five people listen closely to each case, claim, and written proof. A judge tells both sides to keep all facts plain during the trial. Staff send signed copies of every draft order to the county office clerk. If no rule was broken, the group ends the case and drops fees. Both legal sides must turn in clear lists well before noon. Most city offices run on tight shifts from eight until five every work week. Teams update data lists, answer phone calls, and file trade reports by mail. A young manager leads weekly goals so no key task falls far behind. Senior leads review sales plans and sign terms only after full price checks. Near the rail line, new buses stop at every corner sign every hour. People buy cheap monthly passes or drop exact coins into the steel box. Drivers watch traffic lights and stop when crowds cross at the white zone. Teams repair old lanes at night so morning trucks move without long delay. Clear plans help daily people reach work sites right on time. Public schools spend state grants on science rooms, gym floors, and new desks. Each class uses clean screens and printed books during every short exam term. Teachers share test grades with parents and hold open talks twice each season. Leaders add extra funding when rural towns need more buses or trained help. Power plants supply clean heat and safe gas to thousands of urban units. Workers check tall wires, main pipes, and spare parts after any heavy storm. Officials issue strict rules whenever teams build fresh towers near empty land lots. Clear signs warn workers to wear hard hats and mark each active site. Spare wires protect key power lines when ice hits tall poles. Local health centers offer low cost shots, basic tests, and free eye checks. Staff guide guests to clean seats and enter age notes in each chart. They read lab values carefully before sending final care plans to a home. Most drugs cost less under public aid than through private firms or clubs. Before elections begin, groups print voter guides and mail them to every block. Poll stations open early so shift workers can cast votes with little wait. They count paper forms twice and post final race totals on the wall. Outside groups watch the whole count to ensure fair rules hold for all. At year end, city leaders publish plain charts showing where every dollar went. Voters review those public totals and raise honest questions at the open hall. Any group may propose new laws or ask for cuts to bad funds. Good choice and shared trust keep the civic system strong over long terms.",
+      "rationale": "Tests length-matched long-context behavior (>512 tokens) in a civic-and-legal narrative using common whole words after three function words; the probe does not match the hypothesis trigger literally because no word splits into lowercase continuation pieces and tokens two and three are function words.",
+      "expected_active": false,
+      "rival_expected_active": []
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+- section: Introduction
+  text: >-
+    Can token-selective copy bonuses (leading prefix token, recency weights, or
+    induction-head attention) break past +3 net gain on fresh WikiText-2 without
+    losing LAMBADA net gain? We tested 11 mechanisms across Pythia-70m, GPT-2,
+    and Qwen2.5-0.5B. {link}
+  media:
+    - selective_tradeoff
+- section: Do token-selective copy bonuses break past +3 on fresh WikiText-2?
+  text: >-
+    Zero of 231 ungated runs exceed +3 on fresh WikiText-2 (+2, +3, +1
+    ceilings). Pairing a local-scope soft gate with peak-normalised
+    induction-head attention reaches +4 on GPT-2 (+58 LAMBADA, 0.0035 nats KL
+    divergence), yet Pythia-70m (+2) and Qwen2.5-0.5B (+1) stall.
+  media:
+    - induction_and_recency
+- section: How much headroom does a single-token target oracle unlock?
+  text: >-
+    Single-token target oracles reach +66, +82, and +76 on WikiText-2 (5-6x the
+    uniform oracle), yet frozen heuristics stall. Closing ordinary prose's copy
+    gap requires a learned token-level pointer distribution, not frozen recency
+    or induction-head weights. {link}
+  media:
+    - scale_trajectory
