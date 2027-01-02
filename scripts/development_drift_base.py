@@ -401,7 +401,14 @@ def sva_index(rows: list[dict]) -> dict[int, dict]:
 
 
 def _median(values: list[float]) -> float | None:
-    """Median of the non-``None`` values, or ``None`` when empty."""
+    """Median of the non-``None`` values, or ``None`` when empty.
+
+    Args:
+        values: Values to summarize; ``None`` entries are left out.
+
+    Returns:
+        The median, or ``None`` when no value is left.
+    """
     vals = sorted(v for v in values if v is not None)
     if not vals:
         return None
