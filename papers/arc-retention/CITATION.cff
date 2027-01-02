@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: If you use this paper, please cite it as below.
+type: article
+title: A perfect ARC-Easy fit corrects one in five paired errors under revised wording
+authors:
+- given-names: Will
+  family-names: Sackfield
+- name: Open Interpretability
+date-released: '2027-01-02'
+version: '1.0'
+url: https://open-interpretability.com/research/arc-retention/index.html
+repository-code: https://github.com/8W9aG/openinterpretability
+license: CC-BY-4.0
+identifiers:
+- type: other
+  value: sha256:1da8d2f6425e77c5c150af89b77cd29f5e12b61fce2b48688461125039571e7c
+  description: SHA-256 of the published text above its addenda, and of its results files

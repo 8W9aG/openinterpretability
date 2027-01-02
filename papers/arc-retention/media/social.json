@@ -1,0 +1,15 @@
+{
+ "source": "media/transfer.svg",
+ "sha256": "bc81ddd12ad3d2e3b5446f63808d18a933fe0cee42cc696cf2f33dfa9df4c7cc",
+ "files": [
+  "social.png"
+ ],
+ "figures": {
+  "transfer": {
+   "sha256": "bc81ddd12ad3d2e3b5446f63808d18a933fe0cee42cc696cf2f33dfa9df4c7cc",
+   "files": [
+    "social-transfer.png"
+   ]
+  }
+ }
+}

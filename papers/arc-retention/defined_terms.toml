@@ -1,0 +1,17 @@
+[[term]]
+name = 'paired error'
+pattern = '\bpaired errors?\b'
+definition = 'We call a question a paired error if the original model missed both its fitted and its revised form'
+rivals = ['\bshared errors?\b']
+
+[[term]]
+name = 'bank'
+pattern = '\bbanks?\b'
+definition = 'We call a group of 708 neurons from one earlier fit a bank'
+rivals = ['\bneuron banks?\b']
+
+[[term]]
+name = 'nearby questions'
+pattern = '\bnearby questions\b'
+definition = 'We call the 1,411 ARC-Easy training and validation questions reserved by the earlier study nearby questions'
+rivals = ['\bnear neighbours\b']
