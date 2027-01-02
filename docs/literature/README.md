@@ -546,6 +546,9 @@ Part of the review of alternative training losses and objectives for faster circ
 | Page | Status | Why |
 | --- | --- | --- |
 | [Harmonic Loss Trains Interpretable AI Models](harmonic-loss.md) (Baek, Liu, Tyagi and Tegmark, 2025) | planned | Replaces dot-product Softmax with Euclidean distance logits and inverse-power HarMax. Reduces grokking on toy tasks and matches GPT-2 128M validation loss (3.146 vs. 3.159), though with a 10× higher learning rate and zero single-neuron measurements. Candidate arm for #16477. |
+| [Rho-1: Not All Tokens Are What You Need](rho-1.md) (Lin et al., 2024) | planned | Applies cross-entropy only to tokens with high excess loss over a reference model, improving continual math pretraining (+10.4 to +16.5 points). Omits random-mask controls, seeds and forward-pass FLOP parity. Candidate arm for #16475 and motivates #16473. |
+| [Better & Faster Large Language Models via Multi-token Prediction](multi-token-prediction.md) (Gloeckle et al., 2024) | planned | Predicts $n$ future tokens through parallel heads sharing one trunk, lifting 13B code pass@1 by 12%–17% relative and speeding decoding up to 3×. Hurts realistic 0.3B–0.6B code models while helping $\le$30M synthetic induction. Candidate arm and scale warning for #16475. |
+| [LLM-JEPA: Large Language Models Meet Joint Embedding Predictive Architectures](llm-jepa.md) (Huang, LeCun and Balestriero, 2025) | planned | Adds a paired-view cosine-similarity JEPA loss to cross-entropy, lifting fine-tuning accuracy across four model families and resisting overfitting. Needs paired views, doubles compute without loss dropout and has limited pretraining evidence. Conditional arm for #16475. |
 
 ## Philosophy of mind
 
