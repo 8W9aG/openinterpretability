@@ -27,7 +27,7 @@ def _middle(row: dict) -> float:
 
 
 def curve(rows: list[dict]) -> Figure:
-    """The within-pole flag rate over the null against peak strength, with the two edges.
+    """The difference over null against peak strength, with the two edges.
 
     Args:
         rows: The results.
@@ -39,13 +39,13 @@ def curve(rows: list[dict]) -> Figure:
     (count,) = _table(rows, "count")
     weak = [b for b in bins if 0.05 <= b["low"] < 0.25]
     fig = Figure(
-        ["The judge flags windows more often as their peak rises, below the line as above it"],
+        ["The judge flags windows more often as their peak rises, below the threshold as above it"],
         [
-            "Within each pole, the share of windows the judge flags minus the share of the pole's",
-            "null windows (peak < 0.05 × max) it flags, by the window's peak as a share of the",
-            "pole's maximum. Dots are bins, with 95% bootstrap intervals over poles. The",
-            "vertical lines are the weak edge (0.05) and the threshold (0.25). The last dot is",
-            "0.75 and above.",
+            "Within each pole, the share of windows the judge flags minus the share of the",
+            "pole's null windows (peak < 0.05 × maximum) it flags, by the window's peak as a",
+            "share of the pole's maximum. Dots are bins, with 95% bootstrap intervals over",
+            "poles. The vertical lines are the weak edge (0.05) and the threshold (0.25). The",
+            "last dot is 0.75 and above.",
         ],
         f"A dot plot over {count['poles']} poles and {count['windows']} judged windows. Over the "
         "null rate, the weak bins read "
@@ -71,12 +71,12 @@ def curve(rows: list[dict]) -> Figure:
     # The open last bin has no middle, so it gets its own tick label.
     fig.text(panel.x(LAST), panel.top + panel.height + 15, "≥0.75", "small", "middle")
     panel.x_title("Window peak, as a share of the pole's maximum")
-    fig.text(20, panel.top - 8, "Flag rate over the pole's null rate", "small")
+    fig.text(20, panel.top - 8, "Difference over null", "small")
     return fig
 
 
 def models(rows: list[dict]) -> Figure:
-    """The within-pole weak − null and active − null differences of each model.
+    """The difference over null of the weak and active bands of each model.
 
     Args:
         rows: The results.
@@ -89,9 +89,9 @@ def models(rows: list[dict]) -> Figure:
     fig = Figure(
         ["Weak windows keep a fifth to a third of the explanation's lift in each of four models"],
         [
-            "Within each pole, the judge's flag rate on weak windows (0.05–0.25 × max, filled",
-            "dots) and on active windows (≥ 0.25 × max, open rings), minus its rate on null",
-            "windows (< 0.05 × max). 95% bootstrap intervals over poles. The numbers are poles.",
+            "Within each pole, the judge's flag rate on weak windows (0.05–0.25 × maximum, filled",
+            "dots) and active windows (≥ 0.25 × maximum, open rings), minus its flag rate on null",
+            "windows (< 0.05 × maximum). 95% bootstrap intervals over poles. Numbers are poles.",
         ],
         "Five rows: all models, then four models. "
         + "; ".join(
@@ -117,7 +117,7 @@ def models(rows: list[dict]) -> Figure:
             fig.line(panel.x(low), y, panel.x(high), y, "range sneutral")
             fig.dot(panel.x(value), y, 5, cls)
         fig.text(panel.x(0.4), y + 4, f"{p['poles_all_bands']}", "small", "end")
-    panel.x_title("Flag rate over the pole's null rate")
+    panel.x_title("Difference over null")
     fig.legend(panel.top + panel.height + 52, [("fc1", "weak (0.05–0.25)")], x=150)
     fig.dot(320, panel.top + panel.height + 48, 5, "open sc2")
     fig.text(330, panel.top + panel.height + 52, "active (≥ 0.25)")

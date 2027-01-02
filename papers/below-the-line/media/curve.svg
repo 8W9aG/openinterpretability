@@ -29,12 +29,12 @@ text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetic
 .sneutral{stroke:var(--neutral)}.swash{stroke:var(--wash)}
 </style>
 <rect class="bg" width="760" height="500" rx="10"/>
-<text x="20.0" y="30.0" class="title">The judge flags windows more often as their peak rises, below the line as above it</text>
-<text x="20.0" y="50.0" class="sub">Within each pole, the share of windows the judge flags minus the share of the pole&#x27;s</text>
-<text x="20.0" y="68.0" class="sub">null windows (peak &lt; 0.05 × max) it flags, by the window&#x27;s peak as a share of the</text>
-<text x="20.0" y="86.0" class="sub">pole&#x27;s maximum. Dots are bins, with 95% bootstrap intervals over poles. The</text>
-<text x="20.0" y="104.0" class="sub">vertical lines are the weak edge (0.05) and the threshold (0.25). The last dot is</text>
-<text x="20.0" y="122.0" class="sub">0.75 and above.</text>
+<text x="20.0" y="30.0" class="title">The judge flags windows more often as their peak rises, below the threshold as above it</text>
+<text x="20.0" y="50.0" class="sub">Within each pole, the share of windows the judge flags minus the share of the</text>
+<text x="20.0" y="68.0" class="sub">pole&#x27;s null windows (peak &lt; 0.05 × maximum) it flags, by the window&#x27;s peak as a</text>
+<text x="20.0" y="86.0" class="sub">share of the pole&#x27;s maximum. Dots are bins, with 95% bootstrap intervals over</text>
+<text x="20.0" y="104.0" class="sub">poles. The vertical lines are the weak edge (0.05) and the threshold (0.25). The</text>
+<text x="20.0" y="122.0" class="sub">last dot is 0.75 and above.</text>
 <path class="grid" d="M80.0 430.5L660.0 430.5"/>
 <text x="73.0" y="434.5" class="small" text-anchor="end">0.0</text>
 <path class="grid" d="M80.0 387.4L660.0 387.4"/>
@@ -85,5 +85,5 @@ text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetic
 <circle class="fc1 ring" cx="587.5" cy="192.2" r="4"/>
 <text x="587.5" y="467.0" class="small" text-anchor="middle">≥0.75</text>
 <text x="370.0" y="483.0" class="small" text-anchor="middle">Window peak, as a share of the pole&#x27;s maximum</text>
-<text x="20.0" y="164.0" class="small">Flag rate over the pole&#x27;s null rate</text>
+<text x="20.0" y="164.0" class="small">Difference over null</text>
 </svg>
