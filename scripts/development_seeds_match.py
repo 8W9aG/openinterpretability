@@ -73,6 +73,7 @@ def match_row(seed: int, model: str, slug: str, unit: tuple, sisters) -> dict:
     layer, neuron, pole = unit
     top = sisters.matches[0]
     back = sisters.back[0]
+    # The best match is mutual when its own best partner is the starting pole.
     mutual = (back.layer, back.neuron_idx, back.pole) == unit
     return {
         "table": "seed_pole",
@@ -109,6 +110,7 @@ def same_index_correlations(  # long-function: one streaming pass over paired la
     """
     from openinterpretability.harness.sisters import paired_rows
 
+    # Accumulate in CPU float64, which MPS does not support.
     totals = {
         layer: {
             "n": 0.0,

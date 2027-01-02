@@ -304,6 +304,7 @@ def decomposition(rows: list[dict]) -> Figure:
         The decomposition figure.
     """
     moves, tails, active = _late_sums(rows)
+    # Sum each pole's interval changes across the late grid for the two panels.
     fig = Figure(
         ["Late pole movement barely tracks tail loss or active share changes"],
         [
@@ -355,6 +356,7 @@ def seeds(rows: list[dict]) -> Figure:  # long-function: draws the two cross-see
     summaries = sorted(
         (r for r in rows if r.get("table") == "seed_summary"), key=lambda r: r["seed"]
     )
+    # The left panel compares each best match with its rotated reference.
     above = sum(1 for r in poles if r["above_rotated"])
     fig = Figure(
         [

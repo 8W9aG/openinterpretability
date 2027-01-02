@@ -164,6 +164,7 @@ def tail_row(
     """
     if not (len(acts) == len(final_acts) == len(losses)):
         raise ValueError(f"length mismatch {len(acts)}, {len(final_acts)}, {len(losses)}")
+    # Choose the masks from each activation series; an empty mask has no tail loss.
     acts = np.asarray(acts, dtype=np.float64)
     final_acts = np.asarray(final_acts, dtype=np.float64)
     losses = np.asarray(losses, dtype=np.float64)
@@ -334,6 +335,7 @@ def measure_step(runner, ids: list, specs: list[dict], layers: list[int]) -> tup
         by_layer.setdefault(spec["layer"], []).append(spec)
     series: dict[str, list] = {spec["slug"]: [] for spec in specs}
     loss_all, loss_skip = [], []
+    # Read logits and the pole activations from one forward pass per window.
     for window in ids:
         token_ids = window.to(runner.device)
         logits, cache = runner.run_with_cache(token_ids, layers)
@@ -405,6 +407,7 @@ def main(  # long-function: one measurement run over checkpoints
     from openinterpretability.cli import _load_runner
     from openinterpretability.harness.explanation_scores import cut_windows
 
+    # Cut the windows once on the final checkpoint and reuse the same token ids.
     checkpoints = parse_revisions(revisions, steps)
     specs = pole_specs(selection, wiki_dir)
     layers = sorted({spec["layer"] for spec in specs})

@@ -77,6 +77,7 @@ def main(model, device, steps, benchmarks, out):
     from openinterpretability.capability.run import read_items, score_items
     from openinterpretability.cli import _load_runner
 
+    # Read the benchmark items before loading any checkpoint, so a data error stops early.
     chosen = sorted(set(steps)) if steps else STEPS
     names = tuple(benchmarks) if benchmarks else ("lambada-openai", "arc-easy")
     benches = []
