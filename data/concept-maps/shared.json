@@ -1,7 +1,7 @@
 {
  "version": 1,
  "fitted": "2026-11-20",
- "date": "2026-12-29",
+ "date": "2026-12-31",
  "embedder": "sentence-transformers/all-MiniLM-L6-v2",
  "models": [
   "EleutherAI/pythia-70m",
@@ -12,23 +12,23 @@
   "openai-community/gpt2",
   "stanford-crfm/arwen-gpt2-medium-x21"
  ],
- "poles": 4963,
+ "poles": 4984,
  "clusters": [
   {
    "id": 0,
-   "size": 745,
+   "size": 746,
    "name": "penal · guilt · slate",
    "verified": true
   },
   {
    "id": 1,
-   "size": 1272,
+   "size": 1279,
    "name": "hebrew · finnish · het",
    "verified": true
   },
   {
    "id": 2,
-   "size": 635,
+   "size": 636,
    "name": "brick · saint · britain",
    "verified": true
   },
@@ -40,14 +40,14 @@
   },
   {
    "id": 4,
-   "size": 540,
+   "size": 541,
    "name": "physiology · tissue · abdominal",
    "verified": true
   },
   {
    "id": 5,
-   "size": 857,
-   "name": "lily · mum · envious",
+   "size": 868,
+   "name": "lily · envious · mum",
    "verified": true
   },
   {
@@ -60,14 +60,14 @@
  "coverage": {
   "models": {
    "EleutherAI/pythia-70m": {
-    "poles": 2384,
+    "poles": 2392,
     "regions": {
      "0": 251,
      "1": 812,
      "2": 294,
      "3": 227,
      "4": 225,
-     "5": 440,
+     "5": 448,
      "6": 135
     },
     "coverage": 1.0
@@ -99,14 +99,14 @@
     "coverage": 1.0
    },
    "Qwen/Qwen2.5-3B": {
-    "poles": 108,
+    "poles": 117,
     "regions": {
      "0": 5,
-     "1": 50,
-     "2": 9,
+     "1": 54,
+     "2": 10,
      "3": 17,
-     "4": 8,
-     "5": 10,
+     "4": 9,
+     "5": 13,
      "6": 9
     },
     "coverage": 1.0
@@ -138,10 +138,10 @@
     "coverage": 1.0
    },
    "stanford-crfm/arwen-gpt2-medium-x21": {
-    "poles": 62,
+    "poles": 66,
     "regions": {
-     "0": 7,
-     "1": 15,
+     "0": 8,
+     "1": 18,
      "2": 11,
      "3": 6,
      "4": 9,
@@ -155,170 +155,170 @@
    {
     "a": "EleutherAI/pythia-70m",
     "b": "Qwen/Qwen2.5-0.5B",
-    "overlap": 0.7385,
-    "null": 0.9644,
+    "overlap": 0.7369,
+    "null": 0.9651,
     "null_low": 0.9413,
     "p": 0.005
    },
    {
     "a": "EleutherAI/pythia-70m",
     "b": "Qwen/Qwen2.5-1.5B",
-    "overlap": 0.8211,
-    "null": 0.9505,
-    "null_low": 0.9234,
+    "overlap": 0.8198,
+    "null": 0.9519,
+    "null_low": 0.9252,
     "p": 0.005
    },
    {
     "a": "EleutherAI/pythia-70m",
     "b": "Qwen/Qwen2.5-3B",
-    "overlap": 0.7887,
-    "null": 0.9079,
-    "null_low": 0.8487,
+    "overlap": 0.807,
+    "null": 0.9066,
+    "null_low": 0.8467,
     "p": 0.005
    },
    {
     "a": "EleutherAI/pythia-70m",
     "b": "allenai/OLMo-2-0425-1B",
-    "overlap": 0.7833,
-    "null": 0.8577,
-    "null_low": 0.7626,
-    "p": 0.0547
+    "overlap": 0.7816,
+    "null": 0.864,
+    "null_low": 0.7717,
+    "p": 0.0448
    },
    {
     "a": "EleutherAI/pythia-70m",
     "b": "openai-community/gpt2",
-    "overlap": 0.7597,
-    "null": 0.9607,
-    "null_low": 0.9365,
+    "overlap": 0.7612,
+    "null": 0.9624,
+    "null_low": 0.9408,
     "p": 0.005
    },
    {
     "a": "EleutherAI/pythia-70m",
     "b": "stanford-crfm/arwen-gpt2-medium-x21",
-    "overlap": 0.8608,
-    "null": 0.8769,
-    "null_low": 0.7959,
-    "p": 0.3035
+    "overlap": 0.888,
+    "null": 0.8819,
+    "null_low": 0.8066,
+    "p": 0.5323
    },
    {
     "a": "Qwen/Qwen2.5-0.5B",
     "b": "Qwen/Qwen2.5-1.5B",
     "overlap": 0.9078,
-    "null": 0.9461,
-    "null_low": 0.915,
+    "null": 0.948,
+    "null_low": 0.9189,
     "p": 0.0199
    },
    {
     "a": "Qwen/Qwen2.5-0.5B",
     "b": "Qwen/Qwen2.5-3B",
-    "overlap": 0.693,
-    "null": 0.9059,
-    "null_low": 0.8421,
+    "overlap": 0.691,
+    "null": 0.9041,
+    "null_low": 0.8426,
     "p": 0.005
    },
    {
     "a": "Qwen/Qwen2.5-0.5B",
     "b": "allenai/OLMo-2-0425-1B",
     "overlap": 0.597,
-    "null": 0.854,
-    "null_low": 0.7747,
+    "null": 0.8626,
+    "null_low": 0.7555,
     "p": 0.005
    },
    {
     "a": "Qwen/Qwen2.5-0.5B",
     "b": "openai-community/gpt2",
     "overlap": 0.8346,
-    "null": 0.9549,
-    "null_low": 0.9264,
+    "null": 0.957,
+    "null_low": 0.9321,
     "p": 0.005
    },
    {
     "a": "Qwen/Qwen2.5-0.5B",
     "b": "stanford-crfm/arwen-gpt2-medium-x21",
-    "overlap": 0.7776,
-    "null": 0.8747,
-    "null_low": 0.7968,
-    "p": 0.0199
+    "overlap": 0.7709,
+    "null": 0.8792,
+    "null_low": 0.7932,
+    "p": 0.01
    },
    {
     "a": "Qwen/Qwen2.5-1.5B",
     "b": "Qwen/Qwen2.5-3B",
-    "overlap": 0.7688,
-    "null": 0.8997,
-    "null_low": 0.829,
+    "overlap": 0.7637,
+    "null": 0.9002,
+    "null_low": 0.843,
     "p": 0.005
    },
    {
     "a": "Qwen/Qwen2.5-1.5B",
     "b": "allenai/OLMo-2-0425-1B",
     "overlap": 0.649,
-    "null": 0.8498,
-    "null_low": 0.7594,
+    "null": 0.8579,
+    "null_low": 0.7608,
     "p": 0.005
    },
    {
     "a": "Qwen/Qwen2.5-1.5B",
     "b": "openai-community/gpt2",
     "overlap": 0.7866,
-    "null": 0.9436,
-    "null_low": 0.9065,
+    "null": 0.9425,
+    "null_low": 0.9019,
     "p": 0.005
    },
    {
     "a": "Qwen/Qwen2.5-1.5B",
     "b": "stanford-crfm/arwen-gpt2-medium-x21",
-    "overlap": 0.8011,
-    "null": 0.871,
-    "null_low": 0.7805,
-    "p": 0.0597
+    "overlap": 0.8117,
+    "null": 0.8757,
+    "null_low": 0.8022,
+    "p": 0.0746
    },
    {
     "a": "Qwen/Qwen2.5-3B",
     "b": "allenai/OLMo-2-0425-1B",
-    "overlap": 0.838,
-    "null": 0.8339,
-    "null_low": 0.7199,
-    "p": 0.4776
+    "overlap": 0.8579,
+    "null": 0.8387,
+    "null_low": 0.726,
+    "p": 0.6119
    },
    {
     "a": "Qwen/Qwen2.5-3B",
     "b": "openai-community/gpt2",
-    "overlap": 0.5944,
-    "null": 0.9064,
-    "null_low": 0.8412,
+    "overlap": 0.6143,
+    "null": 0.9008,
+    "null_low": 0.8326,
     "p": 0.005
    },
    {
     "a": "Qwen/Qwen2.5-3B",
     "b": "stanford-crfm/arwen-gpt2-medium-x21",
-    "overlap": 0.6511,
-    "null": 0.8486,
-    "null_low": 0.7542,
+    "overlap": 0.695,
+    "null": 0.8531,
+    "null_low": 0.758,
     "p": 0.005
    },
    {
     "a": "allenai/OLMo-2-0425-1B",
     "b": "openai-community/gpt2",
     "overlap": 0.5744,
-    "null": 0.8543,
-    "null_low": 0.7509,
+    "null": 0.8623,
+    "null_low": 0.7582,
     "p": 0.005
    },
    {
     "a": "allenai/OLMo-2-0425-1B",
     "b": "stanford-crfm/arwen-gpt2-medium-x21",
-    "overlap": 0.6747,
-    "null": 0.8141,
-    "null_low": 0.7043,
-    "p": 0.0199
+    "overlap": 0.7045,
+    "null": 0.8212,
+    "null_low": 0.6856,
+    "p": 0.0448
    },
    {
     "a": "openai-community/gpt2",
     "b": "stanford-crfm/arwen-gpt2-medium-x21",
-    "overlap": 0.7747,
-    "null": 0.8743,
-    "null_low": 0.7898,
-    "p": 0.0249
+    "overlap": 0.7635,
+    "null": 0.8791,
+    "null_low": 0.7998,
+    "p": 0.01
    }
   ],
   "shuffles": 200
@@ -877,6 +877,7 @@
   {"model": "EleutherAI/pythia-70m", "slug": "EleutherAI--pythia-70m/L1/N1155-positive", "layer": 1, "neuron": 1155, "pole": "positive", "x": 0.5503, "y": 0.8419, "cluster": 3, "norm": 0.3777, "first": "2026-11-23", "corpus": "mixed"},
   {"model": "EleutherAI/pythia-70m", "slug": "EleutherAI--pythia-70m/L1/N1166-positive", "layer": 1, "neuron": 1166, "pole": "positive", "x": 0.8009, "y": 0.0264, "cluster": 5, "norm": 0.527, "first": "2026-12-21", "corpus": "roneneldan/TinyStories"},
   {"model": "EleutherAI/pythia-70m", "slug": "EleutherAI--pythia-70m/L1/N1168-positive", "layer": 1, "neuron": 1168, "pole": "positive", "x": 0.0992, "y": 0.7925, "cluster": 1, "norm": 0.3167, "first": "2026-12-09", "corpus": "mixed"},
+  {"model": "EleutherAI/pythia-70m", "slug": "EleutherAI--pythia-70m/L1/N1174-positive", "layer": 1, "neuron": 1174, "pole": "positive", "x": 0.8051, "y": 0.0291, "cluster": 5, "norm": 0.5701, "first": "2026-12-30", "corpus": "roneneldan/TinyStories"},
   {"model": "EleutherAI/pythia-70m", "slug": "EleutherAI--pythia-70m/L1/N1177-negative", "layer": 1, "neuron": 1177, "pole": "negative", "x": 0.8079, "y": 0.9043, "cluster": 4, "norm": 0.3059, "first": "2026-11-19", "corpus": "NeelNanda/pile-10k"},
   {"model": "EleutherAI/pythia-70m", "slug": "EleutherAI--pythia-70m/L1/N118-positive", "layer": 1, "neuron": 118, "pole": "positive", "x": 0.0837, "y": 0.6916, "cluster": 1, "norm": 0.3704, "first": "2026-12-05", "corpus": "mixed"},
   {"model": "EleutherAI/pythia-70m", "slug": "EleutherAI--pythia-70m/L1/N1180-positive", "layer": 1, "neuron": 1180, "pole": "positive", "x": 0.7816, "y": 0.0447, "cluster": 5, "norm": 0.4866, "first": "2026-12-17", "corpus": "mixed"},
@@ -1177,6 +1178,7 @@
   {"model": "EleutherAI/pythia-70m", "slug": "EleutherAI--pythia-70m/L1/N71-positive", "layer": 1, "neuron": 71, "pole": "positive", "x": 0.0494, "y": 0.78, "cluster": 1, "norm": 0.4361, "first": "2026-12-17", "corpus": "mixed"},
   {"model": "EleutherAI/pythia-70m", "slug": "EleutherAI--pythia-70m/L1/N714-positive", "layer": 1, "neuron": 714, "pole": "positive", "x": 0.0905, "y": 0.6042, "cluster": 1, "norm": 0.38, "first": "2026-12-03", "corpus": "mixed"},
   {"model": "EleutherAI/pythia-70m", "slug": "EleutherAI--pythia-70m/L1/N718-positive", "layer": 1, "neuron": 718, "pole": "positive", "x": 0.8437, "y": 0.9155, "cluster": 4, "norm": 0.3324, "first": "2026-11-19", "corpus": "mixed"},
+  {"model": "EleutherAI/pythia-70m", "slug": "EleutherAI--pythia-70m/L1/N722-positive", "layer": 1, "neuron": 722, "pole": "positive", "x": 0.7904, "y": 0.037, "cluster": 5, "norm": 0.5422, "first": "2026-12-29", "corpus": "roneneldan/TinyStories"},
   {"model": "EleutherAI/pythia-70m", "slug": "EleutherAI--pythia-70m/L1/N731-positive", "layer": 1, "neuron": 731, "pole": "positive", "x": 0.8952, "y": 0.5118, "cluster": 2, "norm": 0.3605, "first": "2026-11-26", "corpus": "corpus.jsonl"},
   {"model": "EleutherAI/pythia-70m", "slug": "EleutherAI--pythia-70m/L1/N740-positive", "layer": 1, "neuron": 740, "pole": "positive", "x": 0.7238, "y": 0.715, "cluster": 2, "norm": 0.3458, "first": "2026-11-28", "corpus": "mixed"},
   {"model": "EleutherAI/pythia-70m", "slug": "EleutherAI--pythia-70m/L1/N760-positive", "layer": 1, "neuron": 760, "pole": "positive", "x": 0.6173, "y": 0.7886, "cluster": 3, "norm": 0.3464, "first": "2026-11-23", "corpus": "mixed"},
@@ -1356,6 +1358,7 @@
   {"model": "EleutherAI/pythia-70m", "slug": "EleutherAI--pythia-70m/L2/N1741-positive", "layer": 2, "neuron": 1741, "pole": "positive", "x": 0.4246, "y": 0.8611, "cluster": 3, "norm": 0.4281, "first": "2026-12-12", "corpus": "mixed"},
   {"model": "EleutherAI/pythia-70m", "slug": "EleutherAI--pythia-70m/L2/N1755-positive", "layer": 2, "neuron": 1755, "pole": "positive", "x": 0.0641, "y": 0.6814, "cluster": 0, "norm": 0.3858, "first": "2026-11-19", "corpus": "mixed"},
   {"model": "EleutherAI/pythia-70m", "slug": "EleutherAI--pythia-70m/L2/N1759-positive", "layer": 2, "neuron": 1759, "pole": "positive", "x": 0.568, "y": 0.5399, "cluster": 2, "norm": 0.3291, "first": "2026-12-02", "corpus": "mixed"},
+  {"model": "EleutherAI/pythia-70m", "slug": "EleutherAI--pythia-70m/L2/N1776-positive", "layer": 2, "neuron": 1776, "pole": "positive", "x": 0.8031, "y": 0.0299, "cluster": 5, "norm": 0.5267, "first": "2026-12-29", "corpus": "roneneldan/TinyStories"},
   {"model": "EleutherAI/pythia-70m", "slug": "EleutherAI--pythia-70m/L2/N1786-positive", "layer": 2, "neuron": 1786, "pole": "positive", "x": 0.7513, "y": 0.1823, "cluster": 5, "norm": 0.3444, "first": "2026-11-24", "corpus": "mixed"},
   {"model": "EleutherAI/pythia-70m", "slug": "EleutherAI--pythia-70m/L2/N179-positive", "layer": 2, "neuron": 179, "pole": "positive", "x": 0.8351, "y": 0.5554, "cluster": 4, "norm": 0.3193, "first": "2026-12-12", "corpus": "mixed"},
   {"model": "EleutherAI/pythia-70m", "slug": "EleutherAI--pythia-70m/L2/N1791-positive", "layer": 2, "neuron": 1791, "pole": "positive", "x": 0.6136, "y": 0.4853, "cluster": 5, "norm": 0.3018, "first": "2026-11-21", "corpus": "mixed"},
@@ -1363,6 +1366,7 @@
   {"model": "EleutherAI/pythia-70m", "slug": "EleutherAI--pythia-70m/L2/N1798-negative", "layer": 2, "neuron": 1798, "pole": "negative", "x": 0.0967, "y": 0.8556, "cluster": 1, "norm": 0.3207, "first": "2026-12-02", "corpus": "mixed"},
   {"model": "EleutherAI/pythia-70m", "slug": "EleutherAI--pythia-70m/L2/N18-positive", "layer": 2, "neuron": 18, "pole": "positive", "x": 0.2767, "y": 0.8423, "cluster": 3, "norm": 0.3397, "first": "2026-11-19", "corpus": "mixed"},
   {"model": "EleutherAI/pythia-70m", "slug": "EleutherAI--pythia-70m/L2/N180-positive", "layer": 2, "neuron": 180, "pole": "positive", "x": 0.6925, "y": 0.7456, "cluster": 4, "norm": 0.3384, "first": "2026-12-12", "corpus": "mixed"},
+  {"model": "EleutherAI/pythia-70m", "slug": "EleutherAI--pythia-70m/L2/N1804-positive", "layer": 2, "neuron": 1804, "pole": "positive", "x": 0.8008, "y": 0.0278, "cluster": 5, "norm": 0.5079, "first": "2026-12-30", "corpus": "roneneldan/TinyStories"},
   {"model": "EleutherAI/pythia-70m", "slug": "EleutherAI--pythia-70m/L2/N181-positive", "layer": 2, "neuron": 181, "pole": "positive", "x": 0.4803, "y": 0.8972, "cluster": 3, "norm": 0.323, "first": "2026-12-01", "corpus": "mixed"},
   {"model": "EleutherAI/pythia-70m", "slug": "EleutherAI--pythia-70m/L2/N1818-positive", "layer": 2, "neuron": 1818, "pole": "positive", "x": 0.7145, "y": 0.2399, "cluster": 5, "norm": 0.337, "first": "2026-12-11", "corpus": "mixed"},
   {"model": "EleutherAI/pythia-70m", "slug": "EleutherAI--pythia-70m/L2/N1819-positive", "layer": 2, "neuron": 1819, "pole": "positive", "x": 0.6778, "y": 0.7377, "cluster": 4, "norm": 0.3263, "first": "2026-12-17", "corpus": "mixed"},
@@ -1418,6 +1422,7 @@
   {"model": "EleutherAI/pythia-70m", "slug": "EleutherAI--pythia-70m/L2/N299-positive", "layer": 2, "neuron": 299, "pole": "positive", "x": 0.3195, "y": 0.7105, "cluster": 1, "norm": 0.3091, "first": "2026-12-11", "corpus": "mixed"},
   {"model": "EleutherAI/pythia-70m", "slug": "EleutherAI--pythia-70m/L2/N312-positive", "layer": 2, "neuron": 312, "pole": "positive", "x": 0.8055, "y": 0.5424, "cluster": 2, "norm": 0.3383, "first": "2026-12-18", "corpus": "mixed"},
   {"model": "EleutherAI/pythia-70m", "slug": "EleutherAI--pythia-70m/L2/N315-positive", "layer": 2, "neuron": 315, "pole": "positive", "x": 0.4146, "y": 0.8325, "cluster": 3, "norm": 0.3035, "first": "2026-12-08", "corpus": "mixed"},
+  {"model": "EleutherAI/pythia-70m", "slug": "EleutherAI--pythia-70m/L2/N32-positive", "layer": 2, "neuron": 32, "pole": "positive", "x": 0.7985, "y": 0.0299, "cluster": 5, "norm": 0.5738, "first": "2026-12-30", "corpus": "roneneldan/TinyStories"},
   {"model": "EleutherAI/pythia-70m", "slug": "EleutherAI--pythia-70m/L2/N325-positive", "layer": 2, "neuron": 325, "pole": "positive", "x": 0.9247, "y": 0.298, "cluster": 5, "norm": 0.3368, "first": "2026-11-15", "corpus": "mixed"},
   {"model": "EleutherAI/pythia-70m", "slug": "EleutherAI--pythia-70m/L2/N326-positive", "layer": 2, "neuron": 326, "pole": "positive", "x": 0.1024, "y": 0.7987, "cluster": 1, "norm": 0.3481, "first": "2026-12-18", "corpus": "mixed"},
   {"model": "EleutherAI/pythia-70m", "slug": "EleutherAI--pythia-70m/L2/N328-positive", "layer": 2, "neuron": 328, "pole": "positive", "x": 0.027, "y": 0.8114, "cluster": 1, "norm": 0.3476, "first": "2026-12-18", "corpus": "mixed"},
@@ -1636,6 +1641,7 @@
   {"model": "EleutherAI/pythia-70m", "slug": "EleutherAI--pythia-70m/L3/N1589-positive", "layer": 3, "neuron": 1589, "pole": "positive", "x": 0.3704, "y": 0.5183, "cluster": 1, "norm": 0.3237, "first": "2026-12-17", "corpus": "mixed"},
   {"model": "EleutherAI/pythia-70m", "slug": "EleutherAI--pythia-70m/L3/N1590-positive", "layer": 3, "neuron": 1590, "pole": "positive", "x": 0.3529, "y": 0.9291, "cluster": 3, "norm": 0.3587, "first": "2026-12-17", "corpus": "mixed"},
   {"model": "EleutherAI/pythia-70m", "slug": "EleutherAI--pythia-70m/L3/N1593-positive", "layer": 3, "neuron": 1593, "pole": "positive", "x": 0.7212, "y": 0.2256, "cluster": 0, "norm": 0.3771, "first": "2026-12-11", "corpus": "mixed"},
+  {"model": "EleutherAI/pythia-70m", "slug": "EleutherAI--pythia-70m/L3/N1608-positive", "layer": 3, "neuron": 1608, "pole": "positive", "x": 0.7888, "y": 0.0356, "cluster": 5, "norm": 0.5409, "first": "2026-12-30", "corpus": "roneneldan/TinyStories"},
   {"model": "EleutherAI/pythia-70m", "slug": "EleutherAI--pythia-70m/L3/N1609-positive", "layer": 3, "neuron": 1609, "pole": "positive", "x": 0.5234, "y": 0.62, "cluster": 1, "norm": 0.3242, "first": "2026-12-11", "corpus": "mixed"},
   {"model": "EleutherAI/pythia-70m", "slug": "EleutherAI--pythia-70m/L3/N1618-positive", "layer": 3, "neuron": 1618, "pole": "positive", "x": 0.7152, "y": 0.362, "cluster": 0, "norm": 0.3222, "first": "2026-11-17", "corpus": "mixed"},
   {"model": "EleutherAI/pythia-70m", "slug": "EleutherAI--pythia-70m/L3/N1619-positive", "layer": 3, "neuron": 1619, "pole": "positive", "x": 0.7413, "y": 0.1423, "cluster": 5, "norm": 0.3969, "first": "2026-12-06", "corpus": "mixed"},
@@ -1817,6 +1823,7 @@
   {"model": "EleutherAI/pythia-70m", "slug": "EleutherAI--pythia-70m/L3/N642-positive", "layer": 3, "neuron": 642, "pole": "positive", "x": 0.8483, "y": 0.6971, "cluster": 4, "norm": 0.3774, "first": "2026-12-11", "corpus": "mixed"},
   {"model": "EleutherAI/pythia-70m", "slug": "EleutherAI--pythia-70m/L3/N645-positive", "layer": 3, "neuron": 645, "pole": "positive", "x": 0.8599, "y": 0.9024, "cluster": 4, "norm": 0.3556, "first": "2026-12-11", "corpus": "mixed"},
   {"model": "EleutherAI/pythia-70m", "slug": "EleutherAI--pythia-70m/L3/N654-positive", "layer": 3, "neuron": 654, "pole": "positive", "x": 0.4638, "y": 0.6833, "cluster": 6, "norm": 0.6697, "first": "2026-11-23", "corpus": "mixed"},
+  {"model": "EleutherAI/pythia-70m", "slug": "EleutherAI--pythia-70m/L3/N673-positive", "layer": 3, "neuron": 673, "pole": "positive", "x": 0.7999, "y": 0.0322, "cluster": 5, "norm": 0.5417, "first": "2026-12-29", "corpus": "roneneldan/TinyStories"},
   {"model": "EleutherAI/pythia-70m", "slug": "EleutherAI--pythia-70m/L3/N680-positive", "layer": 3, "neuron": 680, "pole": "positive", "x": 0.7704, "y": 0.106, "cluster": 5, "norm": 0.3902, "first": "2026-12-11", "corpus": "mixed"},
   {"model": "EleutherAI/pythia-70m", "slug": "EleutherAI--pythia-70m/L3/N682-positive", "layer": 3, "neuron": 682, "pole": "positive", "x": 0.7428, "y": 0.5512, "cluster": 2, "norm": 0.3233, "first": "2026-11-23", "corpus": "mixed"},
   {"model": "EleutherAI/pythia-70m", "slug": "EleutherAI--pythia-70m/L3/N684-negative", "layer": 3, "neuron": 684, "pole": "negative", "x": 0.0688, "y": 0.8435, "cluster": 1, "norm": 0.3247, "first": "2026-11-29", "corpus": "mixed"},
@@ -2058,6 +2065,7 @@
   {"model": "EleutherAI/pythia-70m", "slug": "EleutherAI--pythia-70m/L4/N1840-positive", "layer": 4, "neuron": 1840, "pole": "positive", "x": 0.1328, "y": 0.7772, "cluster": 1, "norm": 0.316, "first": "2026-12-11", "corpus": "mixed"},
   {"model": "EleutherAI/pythia-70m", "slug": "EleutherAI--pythia-70m/L4/N1855-positive", "layer": 4, "neuron": 1855, "pole": "positive", "x": 0.7154, "y": 0.4851, "cluster": 2, "norm": 0.3647, "first": "2026-11-29", "corpus": "mixed"},
   {"model": "EleutherAI/pythia-70m", "slug": "EleutherAI--pythia-70m/L4/N1858-positive", "layer": 4, "neuron": 1858, "pole": "positive", "x": 0.8587, "y": 0.7913, "cluster": 4, "norm": 0.4586, "first": "2026-11-22", "corpus": "mixed"},
+  {"model": "EleutherAI/pythia-70m", "slug": "EleutherAI--pythia-70m/L4/N1860-positive", "layer": 4, "neuron": 1860, "pole": "positive", "x": 0.802, "y": 0.0269, "cluster": 5, "norm": 0.5024, "first": "2026-12-29", "corpus": "roneneldan/TinyStories"},
   {"model": "EleutherAI/pythia-70m", "slug": "EleutherAI--pythia-70m/L4/N1862-positive", "layer": 4, "neuron": 1862, "pole": "positive", "x": 0.0879, "y": 0.6518, "cluster": 1, "norm": 0.4841, "first": "2026-12-11", "corpus": "mixed"},
   {"model": "EleutherAI/pythia-70m", "slug": "EleutherAI--pythia-70m/L4/N1866-positive", "layer": 4, "neuron": 1866, "pole": "positive", "x": 0.6713, "y": 0.5582, "cluster": 0, "norm": 0.3625, "first": "2026-12-09", "corpus": "mixed"},
   {"model": "EleutherAI/pythia-70m", "slug": "EleutherAI--pythia-70m/L4/N1867-positive", "layer": 4, "neuron": 1867, "pole": "positive", "x": 0.8083, "y": 0.5862, "cluster": 4, "norm": 0.3509, "first": "2026-12-11", "corpus": "mixed"},
@@ -4177,9 +4185,12 @@
   {"model": "Qwen/Qwen2.5-3B", "slug": "Qwen--Qwen2.5-3B/L1/N9989-negative", "layer": 1, "neuron": 9989, "pole": "negative", "x": 0.6268, "y": 0.4993, "cluster": 5, "norm": 0.4005, "first": "2026-12-19", "corpus": "mixed"},
   {"model": "Qwen/Qwen2.5-3B", "slug": "Qwen--Qwen2.5-3B/L10/N1730-negative", "layer": 10, "neuron": 1730, "pole": "negative", "x": 0.6282, "y": 0.3524, "cluster": 0, "norm": 0.3693, "first": "2026-12-22", "corpus": "mixed"},
   {"model": "Qwen/Qwen2.5-3B", "slug": "Qwen--Qwen2.5-3B/L10/N3040-positive", "layer": 10, "neuron": 3040, "pole": "positive", "x": 0.0724, "y": 0.7947, "cluster": 1, "norm": 0.3272, "first": "2026-12-15", "corpus": "mixed"},
+  {"model": "Qwen/Qwen2.5-3B", "slug": "Qwen--Qwen2.5-3B/L10/N5778-negative", "layer": 10, "neuron": 5778, "pole": "negative", "x": 0.0694, "y": 0.8592, "cluster": 1, "norm": 0.4716, "first": "2026-12-30", "corpus": "mixed"},
   {"model": "Qwen/Qwen2.5-3B", "slug": "Qwen--Qwen2.5-3B/L11/N7030-negative", "layer": 11, "neuron": 7030, "pole": "negative", "x": 0.6185, "y": 0.2776, "cluster": 5, "norm": 0.4344, "first": "2026-12-19", "corpus": "mixed"},
   {"model": "Qwen/Qwen2.5-3B", "slug": "Qwen--Qwen2.5-3B/L11/N8092-positive", "layer": 11, "neuron": 8092, "pole": "positive", "x": 0.4292, "y": 0.8682, "cluster": 3, "norm": 0.3508, "first": "2026-12-21", "corpus": "mixed"},
   {"model": "Qwen/Qwen2.5-3B", "slug": "Qwen--Qwen2.5-3B/L12/N4038-negative", "layer": 12, "neuron": 4038, "pole": "negative", "x": 0.0851, "y": 0.8066, "cluster": 1, "norm": 0.3153, "first": "2026-12-22", "corpus": "mixed"},
+  {"model": "Qwen/Qwen2.5-3B", "slug": "Qwen--Qwen2.5-3B/L12/N6083-positive", "layer": 12, "neuron": 6083, "pole": "positive", "x": 0.7762, "y": 0.4673, "cluster": 2, "norm": 0.3614, "first": "2026-12-30", "corpus": "mixed"},
+  {"model": "Qwen/Qwen2.5-3B", "slug": "Qwen--Qwen2.5-3B/L12/N9169-positive", "layer": 12, "neuron": 9169, "pole": "positive", "x": 0.4627, "y": 0.7662, "cluster": 1, "norm": 0.3418, "first": "2026-12-30", "corpus": "mixed"},
   {"model": "Qwen/Qwen2.5-3B", "slug": "Qwen--Qwen2.5-3B/L12/N9917-negative", "layer": 12, "neuron": 9917, "pole": "negative", "x": 0.0941, "y": 0.6654, "cluster": 1, "norm": 0.4564, "first": "2026-12-27", "corpus": "mixed"},
   {"model": "Qwen/Qwen2.5-3B", "slug": "Qwen--Qwen2.5-3B/L13/N1704-positive", "layer": 13, "neuron": 1704, "pole": "positive", "x": 0.7782, "y": 0.1645, "cluster": 5, "norm": 0.3746, "first": "2026-12-21", "corpus": "mixed"},
   {"model": "Qwen/Qwen2.5-3B", "slug": "Qwen--Qwen2.5-3B/L13/N8510-negative", "layer": 13, "neuron": 8510, "pole": "negative", "x": 0.7356, "y": 0.5996, "cluster": 2, "norm": 0.338, "first": "2026-12-19", "corpus": "mixed"},
@@ -4199,6 +4210,7 @@
   {"model": "Qwen/Qwen2.5-3B", "slug": "Qwen--Qwen2.5-3B/L18/N7269-negative", "layer": 18, "neuron": 7269, "pole": "negative", "x": 0.5315, "y": 0.494, "cluster": 1, "norm": 0.3351, "first": "2026-12-16", "corpus": "mixed"},
   {"model": "Qwen/Qwen2.5-3B", "slug": "Qwen--Qwen2.5-3B/L19/N2471-positive", "layer": 19, "neuron": 2471, "pole": "positive", "x": 0.1999, "y": 0.7918, "cluster": 1, "norm": 0.339, "first": "2026-12-15", "corpus": "mixed"},
   {"model": "Qwen/Qwen2.5-3B", "slug": "Qwen--Qwen2.5-3B/L19/N5384-positive", "layer": 19, "neuron": 5384, "pole": "positive", "x": 0.2406, "y": 0.6383, "cluster": 1, "norm": 0.3684, "first": "2026-12-16", "corpus": "mixed"},
+  {"model": "Qwen/Qwen2.5-3B", "slug": "Qwen--Qwen2.5-3B/L19/N6486-negative", "layer": 19, "neuron": 6486, "pole": "negative", "x": 0.7296, "y": 0.5553, "cluster": 4, "norm": 0.3092, "first": "2026-12-29", "corpus": "mixed"},
   {"model": "Qwen/Qwen2.5-3B", "slug": "Qwen--Qwen2.5-3B/L2/N10221-negative", "layer": 2, "neuron": 10221, "pole": "negative", "x": 0.7445, "y": 0.1912, "cluster": 5, "norm": 0.3295, "first": "2026-12-19", "corpus": "mixed"},
   {"model": "Qwen/Qwen2.5-3B", "slug": "Qwen--Qwen2.5-3B/L2/N3969-negative", "layer": 2, "neuron": 3969, "pole": "negative", "x": 0.2079, "y": 0.7346, "cluster": 1, "norm": 0.3154, "first": "2026-12-22", "corpus": "mixed"},
   {"model": "Qwen/Qwen2.5-3B", "slug": "Qwen--Qwen2.5-3B/L2/N4643-positive", "layer": 2, "neuron": 4643, "pole": "positive", "x": 0.7538, "y": 0.4638, "cluster": 0, "norm": 0.3414, "first": "2026-12-20", "corpus": "mixed"},
@@ -4210,11 +4222,13 @@
   {"model": "Qwen/Qwen2.5-3B", "slug": "Qwen--Qwen2.5-3B/L21/N1912-positive", "layer": 21, "neuron": 1912, "pole": "positive", "x": 0.5266, "y": 0.7842, "cluster": 3, "norm": 0.3337, "first": "2026-12-21", "corpus": "mixed"},
   {"model": "Qwen/Qwen2.5-3B", "slug": "Qwen--Qwen2.5-3B/L21/N5008-negative", "layer": 21, "neuron": 5008, "pole": "negative", "x": 0.4916, "y": 0.5122, "cluster": 1, "norm": 0.3658, "first": "2026-12-24", "corpus": "mixed"},
   {"model": "Qwen/Qwen2.5-3B", "slug": "Qwen--Qwen2.5-3B/L21/N6532-negative", "layer": 21, "neuron": 6532, "pole": "negative", "x": 0.0716, "y": 0.8285, "cluster": 1, "norm": 0.3602, "first": "2026-12-19", "corpus": "mixed"},
+  {"model": "Qwen/Qwen2.5-3B", "slug": "Qwen--Qwen2.5-3B/L21/N7154-negative", "layer": 21, "neuron": 7154, "pole": "negative", "x": 0.0864, "y": 0.8298, "cluster": 1, "norm": 0.3864, "first": "2026-12-30", "corpus": "mixed"},
   {"model": "Qwen/Qwen2.5-3B", "slug": "Qwen--Qwen2.5-3B/L22/N10731-positive", "layer": 22, "neuron": 10731, "pole": "positive", "x": 0.0686, "y": 0.8528, "cluster": 1, "norm": 0.4685, "first": "2026-12-22", "corpus": "mixed"},
   {"model": "Qwen/Qwen2.5-3B", "slug": "Qwen--Qwen2.5-3B/L22/N1452-positive", "layer": 22, "neuron": 1452, "pole": "positive", "x": 0.4359, "y": 0.6884, "cluster": 6, "norm": 0.3655, "first": "2026-12-20", "corpus": "mixed"},
   {"model": "Qwen/Qwen2.5-3B", "slug": "Qwen--Qwen2.5-3B/L22/N3166-positive", "layer": 22, "neuron": 3166, "pole": "positive", "x": 0.8515, "y": 0.4745, "cluster": 2, "norm": 0.3238, "first": "2026-12-15", "corpus": "mixed"},
   {"model": "Qwen/Qwen2.5-3B", "slug": "Qwen--Qwen2.5-3B/L24/N7317-positive", "layer": 24, "neuron": 7317, "pole": "positive", "x": 0.4131, "y": 0.9556, "cluster": 3, "norm": 0.3481, "first": "2026-12-21", "corpus": "mixed"},
   {"model": "Qwen/Qwen2.5-3B", "slug": "Qwen--Qwen2.5-3B/L24/N8000-positive", "layer": 24, "neuron": 8000, "pole": "positive", "x": 0.8644, "y": 0.6584, "cluster": 4, "norm": 0.3371, "first": "2026-12-19", "corpus": "mixed"},
+  {"model": "Qwen/Qwen2.5-3B", "slug": "Qwen--Qwen2.5-3B/L24/N9925-positive", "layer": 24, "neuron": 9925, "pole": "positive", "x": 0.8238, "y": 0.2555, "cluster": 5, "norm": 0.3475, "first": "2026-12-29", "corpus": "mixed"},
   {"model": "Qwen/Qwen2.5-3B", "slug": "Qwen--Qwen2.5-3B/L25/N3300-negative", "layer": 25, "neuron": 3300, "pole": "negative", "x": 0.5661, "y": 0.4329, "cluster": 0, "norm": 0.2916, "first": "2026-12-16", "corpus": "mixed"},
   {"model": "Qwen/Qwen2.5-3B", "slug": "Qwen--Qwen2.5-3B/L25/N8093-positive", "layer": 25, "neuron": 8093, "pole": "positive", "x": 0.4098, "y": 0.8122, "cluster": 1, "norm": 0.3423, "first": "2026-12-23", "corpus": "mixed"},
   {"model": "Qwen/Qwen2.5-3B", "slug": "Qwen--Qwen2.5-3B/L26/N10064-negative", "layer": 26, "neuron": 10064, "pole": "negative", "x": 0.648, "y": 0.6247, "cluster": 2, "norm": 0.3357, "first": "2026-12-20", "corpus": "mixed"},
@@ -4236,6 +4250,7 @@
   {"model": "Qwen/Qwen2.5-3B", "slug": "Qwen--Qwen2.5-3B/L3/N10009-positive", "layer": 3, "neuron": 10009, "pole": "positive", "x": 0.3662, "y": 0.8327, "cluster": 3, "norm": 0.4154, "first": "2026-12-27", "corpus": "mixed"},
   {"model": "Qwen/Qwen2.5-3B", "slug": "Qwen--Qwen2.5-3B/L3/N218-negative", "layer": 3, "neuron": 218, "pole": "negative", "x": 0.7761, "y": 0.7917, "cluster": 4, "norm": 0.3828, "first": "2026-12-19", "corpus": "mixed"},
   {"model": "Qwen/Qwen2.5-3B", "slug": "Qwen--Qwen2.5-3B/L3/N2702-negative", "layer": 3, "neuron": 2702, "pole": "negative", "x": 0.373, "y": 0.4987, "cluster": 1, "norm": 0.3164, "first": "2026-12-21", "corpus": "mixed"},
+  {"model": "Qwen/Qwen2.5-3B", "slug": "Qwen--Qwen2.5-3B/L3/N5319-positive", "layer": 3, "neuron": 5319, "pole": "positive", "x": 0.7962, "y": 0.4357, "cluster": 5, "norm": 0.3477, "first": "2026-12-29", "corpus": "mixed"},
   {"model": "Qwen/Qwen2.5-3B", "slug": "Qwen--Qwen2.5-3B/L3/N5843-positive", "layer": 3, "neuron": 5843, "pole": "positive", "x": 0.0675, "y": 0.8658, "cluster": 1, "norm": 0.4862, "first": "2026-12-21", "corpus": "mixed"},
   {"model": "Qwen/Qwen2.5-3B", "slug": "Qwen--Qwen2.5-3B/L30/N10839-positive", "layer": 30, "neuron": 10839, "pole": "positive", "x": 0.1736, "y": 0.7409, "cluster": 1, "norm": 0.3166, "first": "2026-12-27", "corpus": "mixed"},
   {"model": "Qwen/Qwen2.5-3B", "slug": "Qwen--Qwen2.5-3B/L30/N9020-positive", "layer": 30, "neuron": 9020, "pole": "positive", "x": 0.4573, "y": 0.6961, "cluster": 6, "norm": 0.3512, "first": "2026-12-21", "corpus": "mixed"},
@@ -4266,11 +4281,13 @@
   {"model": "Qwen/Qwen2.5-3B", "slug": "Qwen--Qwen2.5-3B/L4/N4183-negative", "layer": 4, "neuron": 4183, "pole": "negative", "x": 0.8375, "y": 0.777, "cluster": 4, "norm": 0.358, "first": "2026-12-19", "corpus": "mixed"},
   {"model": "Qwen/Qwen2.5-3B", "slug": "Qwen--Qwen2.5-3B/L4/N4990-positive", "layer": 4, "neuron": 4990, "pole": "positive", "x": 0.1077, "y": 0.811, "cluster": 1, "norm": 0.4469, "first": "2026-12-21", "corpus": "mixed"},
   {"model": "Qwen/Qwen2.5-3B", "slug": "Qwen--Qwen2.5-3B/L4/N7505-negative", "layer": 4, "neuron": 7505, "pole": "negative", "x": 0.3218, "y": 0.8012, "cluster": 3, "norm": 0.3456, "first": "2026-12-16", "corpus": "mixed"},
+  {"model": "Qwen/Qwen2.5-3B", "slug": "Qwen--Qwen2.5-3B/L4/N7551-negative", "layer": 4, "neuron": 7551, "pole": "negative", "x": 0.1026, "y": 0.8054, "cluster": 1, "norm": 0.5474, "first": "2026-12-29", "corpus": "mixed"},
   {"model": "Qwen/Qwen2.5-3B", "slug": "Qwen--Qwen2.5-3B/L4/N7803-positive", "layer": 4, "neuron": 7803, "pole": "positive", "x": 0.1063, "y": 0.801, "cluster": 1, "norm": 0.3717, "first": "2026-12-15", "corpus": "mixed"},
   {"model": "Qwen/Qwen2.5-3B", "slug": "Qwen--Qwen2.5-3B/L4/N8835-positive", "layer": 4, "neuron": 8835, "pole": "positive", "x": 0.8205, "y": 0.6946, "cluster": 4, "norm": 0.3059, "first": "2026-12-22", "corpus": "mixed"},
   {"model": "Qwen/Qwen2.5-3B", "slug": "Qwen--Qwen2.5-3B/L5/N334-positive", "layer": 5, "neuron": 334, "pole": "positive", "x": 0.094, "y": 0.7728, "cluster": 1, "norm": 0.4032, "first": "2026-12-21", "corpus": "mixed"},
   {"model": "Qwen/Qwen2.5-3B", "slug": "Qwen--Qwen2.5-3B/L6/N2012-negative", "layer": 6, "neuron": 2012, "pole": "negative", "x": 0.0676, "y": 0.864, "cluster": 1, "norm": 0.3927, "first": "2026-12-15", "corpus": "mixed"},
   {"model": "Qwen/Qwen2.5-3B", "slug": "Qwen--Qwen2.5-3B/L6/N5149-negative", "layer": 6, "neuron": 5149, "pole": "negative", "x": 0.0903, "y": 0.7332, "cluster": 1, "norm": 0.4384, "first": "2026-12-28", "corpus": "mixed"},
+  {"model": "Qwen/Qwen2.5-3B", "slug": "Qwen--Qwen2.5-3B/L7/N10556-negative", "layer": 7, "neuron": 10556, "pole": "negative", "x": 0.79, "y": 0.1152, "cluster": 5, "norm": 0.4037, "first": "2026-12-29", "corpus": "mixed"},
   {"model": "Qwen/Qwen2.5-3B", "slug": "Qwen--Qwen2.5-3B/L7/N2333-negative", "layer": 7, "neuron": 2333, "pole": "negative", "x": 0.0655, "y": 0.728, "cluster": 1, "norm": 0.3479, "first": "2026-12-23", "corpus": "mixed"},
   {"model": "Qwen/Qwen2.5-3B", "slug": "Qwen--Qwen2.5-3B/L7/N6195-negative", "layer": 7, "neuron": 6195, "pole": "negative", "x": 0.7692, "y": 0.7181, "cluster": 2, "norm": 0.2945, "first": "2026-12-28", "corpus": "mixed"},
   {"model": "Qwen/Qwen2.5-3B", "slug": "Qwen--Qwen2.5-3B/L7/N7573-positive", "layer": 7, "neuron": 7573, "pole": "positive", "x": 0.0897, "y": 0.7966, "cluster": 1, "norm": 0.3111, "first": "2026-12-21", "corpus": "mixed"},
@@ -4320,7 +4337,7 @@
   {"model": "allenai/OLMo-2-0425-1B", "slug": "allenai--OLMo-2-0425-1B/L7/N2899-positive", "layer": 7, "neuron": 2899, "pole": "positive", "x": 0.1035, "y": 0.8133, "cluster": 1, "norm": 0.4126, "first": "2026-12-25", "corpus": "mixed"},
   {"model": "allenai/OLMo-2-0425-1B", "slug": "allenai--OLMo-2-0425-1B/L7/N4648-positive", "layer": 7, "neuron": 4648, "pole": "positive", "x": 0.3127, "y": 0.6685, "cluster": 1, "norm": 0.3048, "first": "2026-12-26", "corpus": "mixed"},
   {"model": "allenai/OLMo-2-0425-1B", "slug": "allenai--OLMo-2-0425-1B/L7/N6350-positive", "layer": 7, "neuron": 6350, "pole": "positive", "x": 0.858, "y": 0.84, "cluster": 4, "norm": 0.3277, "first": "2026-12-26", "corpus": "mixed"},
-  {"model": "allenai/OLMo-2-0425-1B", "slug": "allenai--OLMo-2-0425-1B/L8/N17-positive", "layer": 8, "neuron": 17, "pole": "positive", "x": 0.1039, "y": 0.8122, "cluster": 1, "norm": 0.3554, "first": "2026-12-26", "corpus": "mixed"},
+  {"model": "allenai/OLMo-2-0425-1B", "slug": "allenai--OLMo-2-0425-1B/L8/N17-positive", "layer": 8, "neuron": 17, "pole": "positive", "x": 0.1039, "y": 0.8122, "cluster": 1, "norm": 0.338, "first": "2026-12-26", "corpus": "mixed"},
   {"model": "allenai/OLMo-2-0425-1B", "slug": "allenai--OLMo-2-0425-1B/L8/N5767-positive", "layer": 8, "neuron": 5767, "pole": "positive", "x": 0.0718, "y": 0.8497, "cluster": 1, "norm": 0.5167, "first": "2026-12-26", "corpus": "mixed"},
   {"model": "allenai/OLMo-2-0425-1B", "slug": "allenai--OLMo-2-0425-1B/L8/N7467-positive", "layer": 8, "neuron": 7467, "pole": "positive", "x": 0.0503, "y": 0.8276, "cluster": 1, "norm": 0.3174, "first": "2026-12-25", "corpus": "mixed"},
   {"model": "allenai/OLMo-2-0425-1B", "slug": "allenai--OLMo-2-0425-1B/L9/N1417-positive", "layer": 9, "neuron": 1417, "pole": "positive", "x": 0.0654, "y": 0.8581, "cluster": 1, "norm": 0.3753, "first": "2026-12-26", "corpus": "mixed"},
@@ -5228,8 +5245,11 @@
   {"model": "stanford-crfm/arwen-gpt2-medium-x21", "slug": "stanford-crfm--arwen-gpt2-medium-x21/L0/N2137-positive", "layer": 0, "neuron": 2137, "pole": "positive", "x": 0.4852, "y": 0.5382, "cluster": 1, "norm": 0.3556, "first": "2026-12-19", "corpus": "mixed"},
   {"model": "stanford-crfm/arwen-gpt2-medium-x21", "slug": "stanford-crfm--arwen-gpt2-medium-x21/L0/N3374-positive", "layer": 0, "neuron": 3374, "pole": "positive", "x": 0.6175, "y": 0.2815, "cluster": 0, "norm": 0.3227, "first": "2026-12-19", "corpus": "mixed"},
   {"model": "stanford-crfm/arwen-gpt2-medium-x21", "slug": "stanford-crfm--arwen-gpt2-medium-x21/L0/N635-positive", "layer": 0, "neuron": 635, "pole": "positive", "x": 0.1888, "y": 0.7212, "cluster": 1, "norm": 0.3438, "first": "2026-12-21", "corpus": "mixed"},
+  {"model": "stanford-crfm/arwen-gpt2-medium-x21", "slug": "stanford-crfm--arwen-gpt2-medium-x21/L1/N128-positive", "layer": 1, "neuron": 128, "pole": "positive", "x": 0.1238, "y": 0.6262, "cluster": 1, "norm": 0.374, "first": "2026-12-30", "corpus": "mixed"},
   {"model": "stanford-crfm/arwen-gpt2-medium-x21", "slug": "stanford-crfm--arwen-gpt2-medium-x21/L1/N1549-negative", "layer": 1, "neuron": 1549, "pole": "negative", "x": 0.561, "y": 0.7251, "cluster": 3, "norm": 0.3403, "first": "2026-12-22", "corpus": "mixed"},
   {"model": "stanford-crfm/arwen-gpt2-medium-x21", "slug": "stanford-crfm--arwen-gpt2-medium-x21/L1/N1786-positive", "layer": 1, "neuron": 1786, "pole": "positive", "x": 0.355, "y": 0.8005, "cluster": 3, "norm": 0.3283, "first": "2026-12-24", "corpus": "mixed"},
+  {"model": "stanford-crfm/arwen-gpt2-medium-x21", "slug": "stanford-crfm--arwen-gpt2-medium-x21/L1/N2112-positive", "layer": 1, "neuron": 2112, "pole": "positive", "x": 0.1511, "y": 0.6246, "cluster": 1, "norm": 0.4177, "first": "2026-12-30", "corpus": "mixed"},
+  {"model": "stanford-crfm/arwen-gpt2-medium-x21", "slug": "stanford-crfm--arwen-gpt2-medium-x21/L1/N3692-positive", "layer": 1, "neuron": 3692, "pole": "positive", "x": 0.2516, "y": 0.7052, "cluster": 1, "norm": 0.3111, "first": "2026-12-29", "corpus": "mixed"},
   {"model": "stanford-crfm/arwen-gpt2-medium-x21", "slug": "stanford-crfm--arwen-gpt2-medium-x21/L1/N787-positive", "layer": 1, "neuron": 787, "pole": "positive", "x": 0.7317, "y": 0.5043, "cluster": 2, "norm": 0.373, "first": "2026-12-21", "corpus": "mixed"},
   {"model": "stanford-crfm/arwen-gpt2-medium-x21", "slug": "stanford-crfm--arwen-gpt2-medium-x21/L10/N2120-positive", "layer": 10, "neuron": 2120, "pole": "positive", "x": 0.7998, "y": 0.0696, "cluster": 5, "norm": 0.3162, "first": "2026-12-21", "corpus": "mixed"},
   {"model": "stanford-crfm/arwen-gpt2-medium-x21", "slug": "stanford-crfm--arwen-gpt2-medium-x21/L10/N3321-positive", "layer": 10, "neuron": 3321, "pole": "positive", "x": 0.6313, "y": 0.3977, "cluster": 5, "norm": 0.3294, "first": "2026-12-16", "corpus": "mixed"},
@@ -5263,6 +5283,7 @@
   {"model": "stanford-crfm/arwen-gpt2-medium-x21", "slug": "stanford-crfm--arwen-gpt2-medium-x21/L20/N2582-positive", "layer": 20, "neuron": 2582, "pole": "positive", "x": 0.5337, "y": 0.6918, "cluster": 2, "norm": 0.326, "first": "2026-12-15", "corpus": "mixed"},
   {"model": "stanford-crfm/arwen-gpt2-medium-x21", "slug": "stanford-crfm--arwen-gpt2-medium-x21/L20/N3135-positive", "layer": 20, "neuron": 3135, "pole": "positive", "x": 0.8654, "y": 0.8131, "cluster": 4, "norm": 0.3432, "first": "2026-12-21", "corpus": "mixed"},
   {"model": "stanford-crfm/arwen-gpt2-medium-x21", "slug": "stanford-crfm--arwen-gpt2-medium-x21/L20/N3148-positive", "layer": 20, "neuron": 3148, "pole": "positive", "x": 0.3077, "y": 0.7897, "cluster": 1, "norm": 0.3731, "first": "2026-12-19", "corpus": "mixed"},
+  {"model": "stanford-crfm/arwen-gpt2-medium-x21", "slug": "stanford-crfm--arwen-gpt2-medium-x21/L20/N3585-positive", "layer": 20, "neuron": 3585, "pole": "positive", "x": 0.733, "y": 0.4589, "cluster": 0, "norm": 0.355, "first": "2026-12-30", "corpus": "mixed"},
   {"model": "stanford-crfm/arwen-gpt2-medium-x21", "slug": "stanford-crfm--arwen-gpt2-medium-x21/L21/N3120-positive", "layer": 21, "neuron": 3120, "pole": "positive", "x": 0.8083, "y": 0.1207, "cluster": 5, "norm": 0.3821, "first": "2026-12-27", "corpus": "mixed"},
   {"model": "stanford-crfm/arwen-gpt2-medium-x21", "slug": "stanford-crfm--arwen-gpt2-medium-x21/L21/N3174-positive", "layer": 21, "neuron": 3174, "pole": "positive", "x": 0.3757, "y": 0.9233, "cluster": 3, "norm": 0.3944, "first": "2026-12-19", "corpus": "mixed"},
   {"model": "stanford-crfm/arwen-gpt2-medium-x21", "slug": "stanford-crfm--arwen-gpt2-medium-x21/L21/N4053-positive", "layer": 21, "neuron": 4053, "pole": "positive", "x": 0.5899, "y": 0.7356, "cluster": 4, "norm": 0.3537, "first": "2026-12-15", "corpus": "mixed"},
