@@ -37,7 +37,7 @@ def metadata(records):
     return torch.tensor(pairs).T
 
 
-def forward(model, batch, routes, fitted, mask, gains):
+def forward(model, batch, routes, fitted, mask, gains, override=None):
     """Read gate features from the first lane and select the result after the pass.
 
     Args:
@@ -47,6 +47,7 @@ def forward(model, batch, routes, fitted, mask, gains):
         fitted: Gate threshold and reference vectors.
         mask: Original head selection.
         gains: Learned capital multipliers.
+        override: Optional request openings and vetoes, still subject to subject matching.
 
     Returns:
         Unedited logits, selected logits, gate scores and decisions.
@@ -69,6 +70,9 @@ def forward(model, batch, routes, fitted, mask, gains):
     features = torch.nn.functional.normalize(state.float().cpu(), dim=-1)
     scores = g.margin(features[None], banks).flatten()
     active = subject & torch.isfinite(scores) & (scores > rule["cutoff"])
+    if override is not None:
+        allow, veto = override
+        active = subject & torch.isfinite(scores) & (active | allow) & ~veto
     a, _, b, _ = output.last_hidden_state[end].chunk(4)
     base, edited = model.get_output_embeddings()(torch.cat((a, b))).float().cpu().chunk(2)
     return base, torch.where(active[:, None], edited, base), scores, active

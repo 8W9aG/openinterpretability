@@ -34,12 +34,13 @@ def coefficients(inputs, mask, gains):
     return early + last * gains
 
 
-def examples(step, varied=False):
+def examples(step, varied=False, forms=TRAIN):
     """Cycle batches through the cross of development cities and phrasings.
 
     Args:
         step: Zero-based optimiser step.
         varied: Rotate donors between training cycles.
+        forms: Capital training requests.
 
     Returns:
         Eight capital records.
@@ -50,14 +51,14 @@ def examples(step, varied=False):
         index = (step % 3) * 8 + i
         *prefix, tasks = rows[index]
         # Even offsets keep the reflected donor distinct from the original country.
-        other = (index + (step // 18) * 8 * varied) % len(rows)
+        other = (index + (step // (3 * len(forms))) * 8 * varied) % len(rows)
         prefix[3] = rows[other][3]
-        tail = TRAIN[(index + step // 3) % len(TRAIN)]
+        tail = forms[(index + step // 3) % len(forms)]
         batch.append((*prefix, [(tail, tasks[1][1], rows[other][-1][1][2])]))
     return batch
 
 
-def fit(model, tok, mask, steps=54, varied=False):
+def fit(model, tok, mask, steps=54, varied=False, forms=TRAIN, initial=None):
     """Learn gains on the familiar vocabulary with a fixed update budget.
 
     Args:
@@ -66,17 +67,19 @@ def fit(model, tok, mask, steps=54, varied=False):
         mask: Original heads.
         steps: Number of batches.
         varied: Vary the replacement country between cycles.
+        forms: Development phrasings.
+        initial: Optional gains for refinement.
 
     Returns:
         Capital gains and optimisation trace.
     """
     model.requires_grad_(False)
-    # Start from the shared gain so the first step reproduces the copying baseline.
-    values = (3 * mask).requires_grad_()
-    optimizer = torch.optim.Adam([values], lr=0.18)
+    # Use smaller updates when refining a previous fit.
+    values = (3 * mask if initial is None else initial.detach().clone()).requires_grad_()
+    optimizer = torch.optim.Adam([values], lr=0.18 if initial is None else 0.08)
     trace = []
     for step in range(steps):
-        _, _, batch = s.encode(tok, examples(step, varied))
+        _, _, batch = s.encode(tok, examples(step, varied, forms))
         gold = torch.tensor(s.h.ids(tok, batch[2]), device=model.device)[:, 1]
         optimizer.zero_grad(set_to_none=True)
         weights = coefficients(batch[0], mask, values[:, None, None, :])
