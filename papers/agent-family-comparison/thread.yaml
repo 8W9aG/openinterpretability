@@ -1,0 +1,26 @@
+# The paper's X thread.
+- section: Introduction
+  text: >-
+    Does the model family that writes a neuron explanation change how often it passes,
+    and for how much? We put DeepSeek Flash and Groq GPT-OSS 120B on the same 12 random
+    neuron poles under the same protocol. {link}
+- section: How many explanations does each family pass?
+  text: >-
+    On the same 12 poles, DeepSeek passed 4 primary explanations and Groq GPT-OSS 2. The
+    paired difference was 16.7 points (95% CI −19.2 to +47.8; exact McNemar p = 0.625).
+    {section_link}
+  media: [paired]
+- section: What does a pass cost?
+  text: >-
+    DeepSeek passed 4 of 12 explanations for $0.78, against 2 of 12 for $1.44 for Groq
+    GPT-OSS. Cost per primary pass was $0.19 against $0.72. {section_link}
+  media: [spend]
+- section: Does a primary pass survive an independent review?
+  text: >-
+    Only 2 of the 6 primary passes stayed passed under a blind review by the other family,
+    both from DeepSeek. Both Groq passes received a partial pass. {section_link}
+  media: [durability]
+- section: Conclusion
+  text: >-
+    A primary pass is a noisy signal of a durable explanation. Compare families on cost
+    per durable pass, not only first-pass rate. {link}

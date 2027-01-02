@@ -33,7 +33,11 @@ ANSWERS = 2  # the first answer, and one more when it is invalid
 TRIES = 4  # calls for one answer, when the provider is busy
 BUSY = frozenset({408, 409, 429, 500, 502, 503, 504, 529})  # worth another try
 PAUSE = 15.0  # seconds before the second try; each later pause is twice as long
-HEADERS = {"content-type": "application/json", "anthropic-version": "2023-06-01"}
+HEADERS = {
+    "content-type": "application/json",
+    "anthropic-version": "2023-06-01",
+    "user-agent": "open-interpretability",
+}
 MESSAGES_PATH, CHAT_PATH = "messages", "chat/completions"
 KEY_HEADER, BEARER_HEADER = "x-api-key", "authorization"  # providers read one or the other
 ONLY_JSON = "Reply with the JSON object only. Use no code fence and no other text."

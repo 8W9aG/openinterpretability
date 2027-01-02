@@ -10,6 +10,7 @@ import json
 import sys
 from pathlib import Path
 
+import figures_agent_family
 import figures_arc_annealing
 import figures_arc_retention
 import figures_below_line
@@ -138,6 +139,7 @@ def build_all() -> dict[str, str]:  # long-function: one entry for each paper
     resting = _rows("why-neurons-rest")
     dip = next(row["dip"] for row in poles if row.get("part") == "band_population")
     papers = {
+        "agent-family-comparison": figures_agent_family.build(_rows("agent-family-comparison")),
         "default-on-poles": {
             "rest.svg": figures_default_on.rest(poles, dip),
             "clamps.svg": figures_default_on.clamps(),
