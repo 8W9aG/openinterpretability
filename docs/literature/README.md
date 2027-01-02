@@ -539,6 +539,14 @@ Part of #4782. These pages link weight edits and merged task updates to the unit
 | [Best-Paper-Writing-Skill](best-paper-writing-skill.md) (gulucaptain, 2026) | planned | A writing skill fitted to 55 award papers. Its abstract budget (#6929) and takeaway-first captions (#6930) suit `write-paper`. Its ban on limits in the abstract and introduction does not, and its held-out test reports no result. |
 | [SciWrite](sciwrite.md) (Barba, 2026) | planned | An Agent Skill that reviews a manuscript's writing in six passes. Its with-and-without eval gives a pass rate of 0.74 against 0.56, on one run per test. The skill didn't load in 3 of 7 tests. The repo's STE linter and paper checks cover some passes. #7521 ran it on two of our papers: three kinds of finding were new and right (#15506, #15507, #15508). |
 
+## Alternative training losses and objectives
+
+Part of the review of alternative training losses and objectives for faster circuit consolidation (#16472).
+
+| Page | Status | Why |
+| --- | --- | --- |
+| [Harmonic Loss Trains Interpretable AI Models](harmonic-loss.md) (Baek, Liu, Tyagi and Tegmark, 2025) | planned | Replaces dot-product Softmax with Euclidean distance logits and inverse-power HarMax. Reduces grokking on toy tasks and matches GPT-2 128M validation loss (3.146 vs. 3.159), though with a 10× higher learning rate and zero single-neuron measurements. Candidate arm for #16477. |
+
 ## Philosophy of mind
 
 | Page | Status | Why |
