@@ -80,7 +80,7 @@ The table says which stored results come from a CUDA run, from the commands in e
 | `wrapper_prune.py` | Qwen2.5-0.5B | `papers/wrapper-prune` | yes | possible: the Qwen gaps are small (see *Limits*) |
 | `lora_units.py` | Qwen2.5-0.5B | `papers/lora-units` | yes | possible: the Qwen gaps are small |
 | `late_plasticity.py` | pythia-70m checkpoints | `papers/neuron-development` | yes (RTX 4070 Ti) | likely: fine-tuning gradients |
-| `train_resting.py` (`train_resting_helpers.py`), `pretrained_push.py` | small GPT-2-style models, GPT-2, pythia-70m | `papers/why-neurons-rest` | many tables yes, some on MPS or CPU | not decided: needs a check of the training kernel for each table |
+| `train_resting.py` (`train_resting_helpers.py`), `pretrained_push.py` | small GPT-2-style models, GPT-2, pythia-70m | `papers/why-neurons-rest` | many tables yes, some on MPS or CPU | push tables: no (see *The scripts run again*). Training tables not re-run here |
 | `ln_offset.py`, `ln_offset_helpers.py` | GPT-2 | `papers/why-neurons-rest` | default CPU | not shown |
 | `fix_robustness.py`, `route_checked_proxies.py` | pythia-70m | `docs/analyses/` pages | no (the pages say CPU) | no |
 | `arc_easy_eval_study.py` | pythia-70m | `docs/analyses/arc-easy-evaluation-fix.md` | the page records no device | not shown |
@@ -129,7 +129,13 @@ Each value is the mean over five seeds, with the standard deviation in brackets.
 
 **`lora_units` trains the same adapter.** The first seed (5166) trained on a CUDA GPU. We trained it again with the fixed script on an Apple M1 Max GPU. All 144 adapter tensors agree with the stored ones at a median cosine of 0.998 and a minimum of 0.990. For the 20 drawn `down_proj` directions the median is 0.998 and the minimum is 0.990. The held-out loss before training is 1.38520 against 1.38529, and after training 1.13020 against 1.13049. The medians of the cosine to the random start are 0.048, 0.0415 and 0.0145 against 0.047, 0.0431 and 0.0144. The stored audit results therefore stand. `papers/lora-units/addendum-exact-seed-5166/` holds the new adapter.
 
-The CUDA tables of `papers/why-neurons-rest` are still to compare. #15636 stays open for them.
+**`why-neurons-rest`: the push tables match, and the training tables could not run here.** We ran the push tables again with `scripts/pretrained_push.py` on an Apple M1 Max MPS, which uses no fused CUDA kernels. The results agree with the stored rows:
+
+- **GPT-2 (Table 14).** The eval loss differs by $3.6 \times 10^{-7}$, and every layer keeps its signs. The `train` row uses dropout, so it differs only by a fresh dropout draw.
+- **Pythia-70m (Table 15).** The 10 checkpoints differ in loss by at most $3.4 \times 10^{-7}$ and in median push ratio by at most $8.9 \times 10^{-4}$. All 60 layer push signs and every Table 15 count stay the same.
+- **Pythia-70m early steps (Table 32).** The five steps differ in loss by at most $2.2 \times 10^{-6}$ and in median push ratio by at most $2.3 \times 10^{-4}$. The largest relative gap is 0.36%, at L0 of step 512. All counts stay the same. They are 11 of 30 checkpoints and layers with the push down, median correlation +0.01, 14 of 24 above 0, and 51% median sign match.
+
+The training tables of `scripts/train_resting.py` (Tables 21–24 and 26–32) could not be re-run here. `torch.cuda.is_available()` is false, and `sackputer` and `sackputer.hopto.org` do not resolve from this network. The largest run took 6.3 hours per seed on a 12 GB CUDA GPU. Several read 262 million to 1 billion tokens, so a CPU or MPS repeat is not practical. The paper already has non-CUDA repeats of some Table 23 conditions: `push_spread_bins` on the CPU (Table 16) and `push_norm_pairs` on the Apple GPU (Table 25). Their spread-bin shares and up-push shares agree with the stored Table 23 rows within the reported tolerances. On this evidence no claim of `why-neurons-rest` changes, with the limit that we did not measure the CUDA training tables again. #15636 closed on this record.
 
 ## Limits
 
