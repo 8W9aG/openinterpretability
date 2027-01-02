@@ -35,7 +35,7 @@ STYLES = {
 # The stage of the build-up in which each kind appears.
 STAGES = (("wise_ft", "fine_tune"), ("dg_hard", "shrinkage", "threshold", "energy"),
           ("random_matched", "bulk", "energy_rest"))  # fmt: skip
-STAGE_NAMES = ("1/3 WiSE-FT", "2/3 + spectral thresholds", "3/3 + random cut and bulk")
+STAGE_NAMES = ("1/3 WiSE-FT", "2/3 + spectral thresholds", "3/3 + controls")
 
 
 def kind_of(condition: str) -> str:
@@ -90,11 +90,11 @@ def tradeoff(rows: list[dict]) -> Figure:
     single = [r for r in rows if r["table"] == "condition_stats"]
     seeds = len({r["seed"] for r in single})
     tuned, hard, half = edits["fine_tune"], edits["dg_hard"], edits["wise_ft:0.5"]
-    drawn = edits["random_matched"]
+    drawn, high = edits["random_matched"], edits["threshold:16"]
     fig = Figure(
         [
-            "DG-Hard keeps no more explanations than the fine-tune, whereas a random cut",
-            "of the same norm and a smaller WiSE-FT step keep more",
+            "DG-Hard keeps no more explanations than the fine-tune. A far higher threshold does,",
+            "but a smaller WiSE-FT step keeps as many and is more accurate",
         ],
         [
             f"Large marks: the mean over {seeds} fine-tunes. Small dots: each run. Left: up and to "
@@ -105,14 +105,15 @@ def tradeoff(rows: list[dict]) -> Figure:
         f"Two scatter plots of the share of explanations that keep. The fine-tune keeps "
         f"{tuned['keep']:.1f}% at {tuned['sst2']:.1f}% SST-2 accuracy, DG-Hard {hard['keep']:.1f}% "
         f"at {hard['sst2']:.1f}%, the random cut {drawn['keep']:.1f}% at {drawn['sst2']:.1f}%, and "
-        f"WiSE-FT at 0.5 {half['keep']:.1f}% at {half['sst2']:.1f}%.",
+        f"WiSE-FT at 0.5 {half['keep']:.1f}% at {half['sst2']:.1f}%. The threshold at 16 times "
+        f"DG-Hard's keeps {high['keep']:.1f}% at {high['sst2']:.1f}%.",
     )
     top, height, y_range = fig.body_top + 34, 270, (76.0, 100.0)
-    left = Panel(fig, (56, top, 318, height), (70.0, 94.0), y_range)
+    left = Panel(fig, (56, top, 318, height), (50.0, 94.0), y_range)
     right = Panel(fig, (420, top, 318, height), (-3.0, 0.0), y_range)
     for panel in (left, right):
         panel.grid_y([80, 85, 90, 95, 100], 0)
-    left.grid_x([70, 75, 80, 85, 90], 0)
+    left.grid_x([50, 60, 70, 80, 90], 0)
     left.x_title("SST-2 accuracy (%)")
     for tick in (0.001, 0.01, 0.1, 1.0):
         x = right.x(math.log10(tick))
@@ -128,14 +129,17 @@ def tradeoff(rows: list[dict]) -> Figure:
 
     stage = {kind: f"st{i}" for i, kinds in enumerate(STAGES) for kind in kinds}
 
-    bulk, mark = edits["bulk"], stage["bulk"]
-    _draw_mark(fig, "tri_down", left.left + 8, left.y(bulk["keep"]), 5.0, f"open sc2 {mark}")
-    fig.text(left.left + 20, left.y(bulk["keep"]) + 4,
-             f"← dropped bulk, at {bulk['sst2']:.0f}% accuracy", f"small ink {mark}")  # fmt: skip
+    bulk = edits["bulk"]
+    fig.text(left.x(bulk["sst2"]) + 12, left.y(bulk["keep"]) + 4, "dropped bulk",
+             f"small ink {stage['bulk']}")  # fmt: skip
     for alpha in ("0.25", "0.5", "0.75"):
         v = edits[f"wise_ft:{alpha}"]
         fig.text(right.x(math.log10(v["kl"])) - 9, right.y(v["keep"]) + 13,
                  f"step {alpha}", "small ink st0", "end")  # fmt: skip
+    fig.text(left.x(high["sst2"]) - 10, left.y(high["keep"]) + 4, "threshold × 16",
+             f"small ink {stage['threshold']}", "end")  # fmt: skip
+    fig.text(right.x(math.log10(high["kl"])) + 9, right.y(high["keep"]) + 4, "× 16",
+             f"small ink {stage['threshold']}")  # fmt: skip
     fig.text(left.x(hard["sst2"]) - 14, left.y(hard["keep"]) + 4, "DG-Hard",
              f"small ink {stage['dg_hard']}", "end")  # fmt: skip
 
@@ -151,15 +155,11 @@ def tradeoff(rows: list[dict]) -> Figure:
             fig.path(points, f"line {STYLES[kind][2]} {stage[kind]}")
         for r in single:
             kind = kind_of(r["condition"])
-            if kind == "bulk" and panel is left:
-                continue  # far left of this panel, so a label stands for it
             x = place(panel, 100 * r["sst2_share"], r["kl_from_base"])
             fill = STYLES[kind][2].replace("sc", "fc")
             fig.dot(x, panel.y(100 * r["keeps"] / r["of"]), 1.8, f"{fill} {stage[kind]}")
         # DG-Hard and the shrinker go last, so that the other thresholds do not hide them.
         for name, v in sorted(edits.items(), key=lambda e: e[0] in ("dg_hard", "shrinkage")):
-            if name == "bulk" and panel is left:
-                continue
             shape, fill, _, _ = STYLES[kind_of(name)]
             x, y = place(panel, v["sst2"], v["kl"]), panel.y(v["keep"])
             _draw_mark(fig, shape, x, y, 5.0, f"{fill} {stage[kind_of(name)]}")
@@ -175,8 +175,11 @@ def tradeoff(rows: list[dict]) -> Figure:
 # The edits of the bar figure, from the closest to the fine-tune to the furthest from it.
 BARS = (
     ("dg_hard", "DG-Hard"), ("shrinkage", "smooth shrinkage"),
-    ("threshold:0.5", "threshold × 0.5"), ("threshold:2", "threshold × 2"),
-    ("threshold:4", "threshold × 4"), ("random_matched", "norm-matched random cut"),
+    ("threshold:2", "threshold × 2"), ("threshold:4", "threshold × 4"),
+    ("threshold:8", "threshold × 8"), ("threshold:16", "threshold × 16"),
+    ("energy:0.25", "top 25% of the energy"), ("energy:0.15", "top 15% of the energy"),
+    ("energy_rest:0.15", "the other 85% of the energy"),
+    ("random_matched", "norm-matched random cut"),
     ("wise_ft:0.75", "WiSE-FT, step 0.75"), ("wise_ft:0.5", "WiSE-FT, step 0.5"),
     ("wise_ft:0.25", "WiSE-FT, step 0.25"), ("bulk", "dropped bulk"),
 )  # fmt: skip
@@ -194,12 +197,13 @@ def recovered(rows: list[dict]) -> Figure:
         for r in rows
         if r["table"] == "condition_stats" and r["condition"] == "fine_tune"
     )
-    hard, drawn = edits["dg_hard"], edits["random_matched"]
+    hard, top, step = (edits[n] for n in ("dg_hard", "threshold:16", "wise_ft:0.25"))
     fig = Figure(
         [
-            f"DG-Hard recovers {hard['recovered']:.0f} of the {broken:.0f} broken explanations and "
-            f"breaks {hard['newly_broken']:.0f} others,",
-            f"whereas a random cut of the same norm recovers {drawn['recovered']:.0f}",
+            f"DG-Hard recovers {hard['recovered']:.0f} of the {broken:.0f} broken explanations. A "
+            "threshold 16 times higher",
+            f"recovers {top['recovered']:.0f}, and a quarter of the fine-tune's step "
+            f"{step['recovered']:.0f}",
         ],
         [
             "Right, filled: explanations that the fine-tune breaks and the edit recovers. Left, "
@@ -207,15 +211,15 @@ def recovered(rows: list[dict]) -> Figure:
             "that the edit breaks and the fine-tune does not. Each bar is a mean over the "
             "fine-tunes.",
         ],
-        "Bars for ten edits. "
+        f"Bars for {len(BARS)} edits. "
         + " ".join(
             f"{label}: {edits[name]['recovered']:.1f} recovered, "
             f"{edits[name]['newly_broken']:.1f} newly broken."
             for name, label in BARS
         ),
     )
-    step = 27
-    panel = Panel(fig, (190, fig.body_top + 22, 540, step * len(BARS)), (-20.0, 92.0), (0, 1))
+    pitch = 27
+    panel = Panel(fig, (190, fig.body_top + 22, 540, pitch * len(BARS)), (-24.0, 92.0), (0, 1))
     for tick in (-20, 0, 20, 40, 60, 80):
         fig.line(panel.x(tick), panel.top, panel.x(tick), panel.top + panel.height, "grid")
         fig.text(panel.x(tick), panel.top + panel.height + 15, str(abs(tick)), "small", "middle")
@@ -223,7 +227,7 @@ def recovered(rows: list[dict]) -> Figure:
     fig.text(panel.x(0) - 6, panel.top - 8, "newly broken", "small", "end")
     fig.text(panel.x(0) + 6, panel.top - 8, "recovered", "small")
     for i, (name, label) in enumerate(BARS):
-        y, v = panel.top + step * i + 5, edits[name]
+        y, v = panel.top + pitch * i + 5, edits[name]
         colour = STYLES[kind_of(name)][2]
         fig.text(panel.left - 10, y + 13, label, "small ink", "end")
         fig.bar(panel.x(0), y, panel.x(v["recovered"]) - panel.x(0), 17,

@@ -77,3 +77,17 @@ def test_build_draws_three_figures_and_one_moves():
     assert "keeps 2 of 40" in text["spectrum.svg"]
     for _, label in figures.BARS:
         assert label in text["recovered.svg"]
+
+
+def test_energy_rows_give_the_mean_and_the_pooled_share():
+    small = torch.tensor([2.0, 1.0, 1.0, 1.0, 1.0])  # energy 8, of which the first holds half
+    large = torch.tensor([6.0] + [0.0] * 4)  # energy 36, all of it in the first direction
+    rows = {r["condition"]: r for r in spectrum.energy_rows([(small, 5, 5), (large, 5, 5)], 2)}
+    assert "wise_ft:0.5" not in rows and "random_matched:0" not in rows
+    top, rest = rows["energy:0.15"], rows["energy_rest:0.15"]
+    assert top["seed"] == 2 and top["matrices"] == 2
+    assert top["directions_mean"] == top["directions_pooled"] == 0.2
+    assert top["energy_mean"] == 0.75
+    assert top["energy_pooled"] == round(40 / 44, 4)
+    assert rest["energy_mean"] == 0.25
+    assert rest["energy_pooled"] == round(4 / 44, 4)

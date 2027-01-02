@@ -6,8 +6,8 @@ into one file. It then adds these tables:
 * ``condition_stats``: the poles that keep under each edit, with a Wilson interval. Also the
   poles that the edit recovers from the fine-tune, and the poles that only the edit breaks.
 * ``paired``: the exact McNemar test between two edits of one fine-tune, over the same poles.
-* ``matched``: each spectral edit against the WiSE-FT steps of the same fine-tune, first at
-  the same corpus KL, then at the same SST-2 accuracy or higher.
+* ``matched``: each spectral edit against the WiSE-FT steps of the same fine-tune. One match
+  is at the same corpus KL. The other is at the same SST-2 accuracy or higher.
 * ``seed_pair``: the poles on which the fine-tunes of two training seeds disagree.
 * ``repeat``: the same for two runs of one seed, from the files of ``--repeat``.
 * ``spectrum``: the directions and the norm that each estimator keeps, over all matrices.
@@ -170,8 +170,9 @@ def matched(rows: list[dict]) -> list[dict]:
     """Each spectral edit against WiSE-FT at the same corpus KL and at the same accuracy.
 
     At the same KL, the row gives the interpolated WiSE-FT values. It also gives the test
-    against the nearest measured step in KL. At the same accuracy, the row gives the step
-    that keeps the most poles, out of the steps that score at least as well on SST-2.
+    against the nearest measured step in KL. At the same accuracy, only
+    steps that score at least as well on SST-2 count. The row gives the one that keeps the
+    most poles.
 
     Args:
         rows: The joined rows.
