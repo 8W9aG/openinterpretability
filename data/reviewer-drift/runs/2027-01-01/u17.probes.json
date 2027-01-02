@@ -1,0 +1,184 @@
+{
+  "probes": [
+    {
+      "text": "Visit our website today, click here to browse seasonal furniture catalogs, or contact us directly during normal showroom opening hours.",
+      "rationale": "Tests the hypothesis's explicit exclusion of bare directives ('Contact us', 'Visit our website', 'Click here'); it uses none of the literal active cue phrases ('more'/'further' in a purpose phrase, 'if you have/need any', 'do not hesitate to', or 'about'/'concerning'/'regarding'/'on' linking 'questions' to its topic), so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "During Tuesday's deposition, the federal auditor pressed for more information from the shipyard accountant covering unpaid welding invoices from winter.",
+      "rationale": "Tests the hypothesis's explicit exclusion of 'more information' in argument position ('she asked for more information'); here 'for more information' is the prepositional complement of 'pressed', not a purpose-phrase cue, so it does not match the hypothesis's trigger literally and is predicted inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "When dark smoke curled beneath the galley door, the ferry captain did not hesitate to sound the brass alarm horn immediately.",
+      "rationale": "Tests the hypothesis's explicit exclusion of 'to' in past-tense argument/narrative position ('he did not hesitate to contact me'); it uses 'did not hesitate to' rather than the literal directive cue 'do not hesitate to', so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "If thick fog blankets the coastal runway before dawn tomorrow, airline dispatchers will divert inbound cargo flights toward distant inland airfields.",
+      "rationale": "Tests the hypothesis's explicit exclusion of ordinary conditionals ('if it rains'); it contains none of the literal cue words or formulae named by the hypothesis, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "If you are planting heirloom tomatoes and would like to build cedar trellises this weekend, download our printable lumber checklist now.",
+      "rationale": "Tests the 'if you have/need any' boundary against a second-person reader-outreach conditional ending in a download prompt (mirroring top example 5); it contains none of the hypothesis's literal cue phrases ('more'/'further' purpose phrase, 'if you have/need any', 'do not hesitate to', or 'questions' with a topic preposition), so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "You can stay updated on regional trail closures and bridge repairs by joining the county forestry service's weekly email dispatch.",
+      "rationale": "Tests the 'on' linking 'questions' clause against a 'stay updated on' email-subscription call to action (mirroring top example 8); 'on' follows 'stay updated' rather than 'questions' and no other cue phrase appears literally, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "If you have already uploaded the signed waiver and scanned receipts, please switch the ticket status inside the tracker to closed.",
+      "rationale": "Tests the 'if you have/need any' boundary against an 'If you have already' workflow conditional (mirroring top example 3's peak); it omits 'any' and matches none of the hypothesis's literal triggers, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Detectives urged dockside workers to phone the precinct promptly if they have any tips on the missing trawler or its cargo.",
+      "rationale": "Tests the 'if you have/need any' and 'on' linking 'questions' clauses against a third-person public appeal (mirroring top example 10); 'if they have any' uses 'they' rather than literal 'you' and 'on' links 'tips' rather than 'questions', so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Check out our espresso grinder review for details on burr alignment, retention weights, static chutes, and noise readings across kitchen counters.",
+      "rationale": "Tests whether 'more'/'further' is required inside the 'for more details' purpose phrase (mirroring top example 9 without 'more'); it contains 'for details on' without 'more'/'further' and without 'questions', so it does not match any hypothesis trigger literally and is predicted inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "For nearly a decade, adding fiberglass batts beneath attic floorboards helped homeowners further curb winter heat losses across rural Minnesota.",
+      "rationale": "Tests the claimed token 'further' in a non-purpose adverbial sense alongside a fronted temporal 'For' phrase to balance opening positions; 'further' modifies 'curb' outside any purpose phrase and does not match the hypothesis's trigger literally, so it is predicted inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "For three consecutive seasons, local bakeries ordered more rye flour after early frosts damaged grain harvests across the upper river valley.",
+      "rationale": "Tests the claimed token 'more' as an ordinary quantifier alongside a fronted temporal 'For' phrase; it is neither fronted 'For more ...' nor a purpose phrase, so it does not match the hypothesis's trigger literally and is predicted inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Did the marine surveyor notice any blistering beneath the hull gelcoat before mechanics lowered the sailboat cradle into dry dock?",
+      "rationale": "Tests the claimed token 'any' in an interrogative clause outside 'if you have/need any'; it matches none of the hypothesis's literal cue phrases and is predicted inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "# Flush buffered telemetry records before shutting down background loggers.\n# Wait up to five seconds for open file handles to close.",
+      "rationale": "Tests a two-line Python code comment with a newline and ordinary 'to' as a position and syntax control matching the code-comment holdout; it contains none of the hypothesis's literal active triggers and is predicted inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Applicants tackled fourteen quantitative questions during Tuesday's qualifying exam while proctors walked quietly between narrow rows of wooden lecture desks.",
+      "rationale": "Tests the claimed token 'questions' in an examination sense with no linking preposition ('about'/'concerning'/'regarding'/'on') introducing a topic; it does not match the hypothesis's trigger literally and is predicted inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Rewriting three slow database queries slashed average checkout latency from four full seconds down to eighty milliseconds under peak holiday traffic.",
+      "rationale": "Tests the claimed token 'queries' in its software/database sense with no linking topic preposition and no ask-us formula; it does not match the hypothesis's trigger literally and is predicted inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Geologists issued concerning measurements regarding rapid glacier retreat and about twelve meters of annual thinning along the eastern valley shelf.",
+      "rationale": "Tests the claimed tokens 'concerning' (adjective sense meaning alarming), 'regarding' (modifying 'measurements'), and 'about' (approximative adverb) without 'questions' or 'queries'; none match the hypothesis's trigger literally, so it is predicted inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Treasury analysts published revised forecasts on municipal bond yields, mortgage refinancing volumes, and overnight lending rates across regional commercial savings banks.",
+      "rationale": "Tests the finance/banking domain shared with top examples 2 and 9 and the claimed token 'on' linked to 'forecasts' rather than 'questions'; it matches none of the hypothesis's literal triggers and is predicted inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Bug triage notes live at https://tracker.example.org/queue tonight.\nPlease tag duplicate crash entries cleanly, close resolved items, and grab hot green tea :-)",
+      "rationale": "Tests delimiter and format features (bug-tracker topic, URL, newline, comma, and emoticon mirroring top examples 3 and 6) without any claimed formula; none of the hypothesis's triggers match literally, so it is predicted inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Structural preservation crews began repairing the sandstone masonry of Hollow Creek Viaduct in April once receding spring currents uncovered scour pockets along the central cutwaters. Built in eighteen eighty-two to carry freight wagons above seasonal floods, the seven-arch crossing had suffered steady mortar washout wherever freezing meltwater entered narrow hairline seams. Stonemasons erected timber falsework along the gravel shoals before wedging steel jack frames beneath two sagging spandrel walls. Using brass calipers and plumb lines, surveyors catalogued every shifted voussoir block and marked displaced joints with biodegradable chalk numbering so dismantling could proceed in reversible order.\n\nLaboratory petrographers examined chipped core samples pulled from intact piers to match original mineral grain and compressive strength before quarry orders were signed. A family-owned pit sixty miles upstream still extracts buff sandstone matching the nineteenth-century strata in porosity, iron tint, and thermal expansion. Quarry workers split replacement ashlar blocks using traditional plug-and-feather wedges instead of high-impact blasting so microfractures stayed minimal along exposed load-bearing faces. Flatbed trucks hauled numbered stones down narrow county lanes at dawn to spare commuter traffic while crane operators lifted each block gently onto padded oak skids awaiting final dressing.\n\nRather than applying rigid modern Portland cement, preservationists formulated a breathable hydraulic lime mortar blended with washed river sand and crushed brick dust. Stiff cement often traps subsurface moisture behind porous blocks, accelerating face spalling once winter frosts expand inside damp cavities. Masons raked deteriorated bedding joints back roughly five centimeters using hand chisels, flushed away loose dust with gentle misting hoses, and dampened surrounding faces prior to repointing. Each fresh lift received burlap shading curtains sprayed intermittently over seventy-two hours so gradual carbonation cured the mix evenly without shrinkage fissures forming along stone edges.\n\nBelow the waterline, commercial divers packed riprap boulders inside woven coir mattresses anchored across undermined riverbed gravel beside piers three and four. Silt curtains stretched downstream captured suspended clay particles during placement, shielding spawning brook trout and freshwater mussel colonies surveyed earlier by county biologists. Once bed stabilization finished, engineers drilled angled stainless tie rods through the central deck fill to restrain outward arch thrust caused by heavy timber trucks in earlier decades. Each tension bar passed through recessed cast-iron pattress plates tucked neatly behind parapet copings so historic silhouettes along the riverbank remained visually faithful.\n\nTop-surface paving crews stripped brittle asphalt patching to expose buried cobblestone gutters sloped toward stone weep holes along the outer parapet curbs. Clearing decades of compacted roots and leaf litter restored swift runoff shedding, cutting hydrostatic weight pressing against inner barrel vaults during heavy thunderstorms. Carpenters rebuilt rotting cedar guardrails along the bicycle overlook using mortise-and-tenon joinery treated with borate preservative rather than shiny synthetic varnish. Photographers documented every completed elevation from tripod markers nailed onto opposite terraces, producing calibrated orthomosaics archived inside the historical society vault alongside surviving original linen ink blueprints from eighteen eighty-one.\n\nPark rangers expect scaffolding removal along the southern footpath by late October, followed by ribbon-cutting festivities hosted near the historic millstone picnic shelter. Visitors walking across the restored stone span should watch carefully for slick frost early on crisp autumn mornings. If heavy rain swells the creek unexpectedly overnight, maintenance crews will delay opening the lower gravel towpath until river gauges drop safely. Click here to view archived bridge elevation photographs, or visit the wooden trailhead kiosk beside the shaded west stone abutment.",
+      "rationale": "Long-context hard negative (over 512 tokens, matching the long holdout's length) ending in an ordinary conditional and bare directives ('Click here ... or visit'); no token anywhere in the passage matches the hypothesis's active triggers literally, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Oakridge Public Library welcomed nearly ninety thousand patron visits over the past fiscal year, marking strong community rebound following expanded evening hours at both neighborhood branches. Circulation ledgers recorded steady borrowing across picture books, graphic novels, audiobooks, and seed-packet lending drawers stocked each February by local gardening guilds. Teen patrons filled the soundproof recording booth almost daily after school to edit podcast episodes, rehearse chamber music auditions, and digitize family cassette tapes onto flash drives. Staff librarians also catalogued four hundred donated sheet-music folios spanning classical sonatas, folk fiddle tunes, and brass band marches arranged during the twentieth century.\n\nPhysical improvements focused on acoustics, comfortable seating, and energy savings inside the main reading room built in nineteen fifty-four. Carpenters sanded gouged maple tables down to bare grain before applying matte plant-oil finishes resistant to ink smudges and coffee rings. Electricians swapped flickering fluorescent ballast tubes for dimmable LED pendants tuned to warm daylight spectra that ease eyestrain during long study afternoons. Behind the reference counter, shelving crews anchored heavy steel stacks to concrete wall pilasters and widened aisle clearances so motorized wheelchairs turn smoothly between nonfiction biography corridors and large-print mystery bays without bumping corner endcaps.\n\nDigital access expanded markedly once the regional consortium pooled licensing funds for newspaper archives, language courses, and repair manuals covering home appliances and small bicycles. Homebound seniors borrowed preloaded e-readers delivered biweekly by retired teachers driving personal sedans along mapped delivery loops. At the makerspace annex, volunteers repaired three idle sewing machines, calibrated a laser cutter exhaust fan, and guided middle-schoolers assembling plywood birdhouses and simple solar lanterns. Evening computer clinics covered spreadsheet budgeting, resume formatting, video calling with distant grandchildren, and phishing avoidance habits suited to older smartphones and desktop browsers.\n\nSummer reading programming launches on the second Monday in June under a maritime folklore theme inspired by inland lighthouse keepers and canal boatmen. Children earn wooden stamp tokens toward locally donated ice-cream coupons and free passes to the county planetarium show every Friday afternoon. Puppeteers, marine biologists, and origami instructors will host hands-on workshops inside the shaded amphitheater behind the east parking lot whenever skies stay clear. On rainy mornings, staff relocate folding chairs into the downstairs auditorium so storytime sing-alongs continue on schedule with acoustic guitar accompaniment and flannel board illustrations.\n\nBudget reserves remain healthy thanks to steady municipal millage revenue, two endowment bequests earmarked for youth literacy, and brisk book-sale receipts generated by our Friends chapter each October. Proceeds funded bilingual board books for pediatric waiting rooms, magnifying stands tailored to low-vision readers, and portable Wi-Fi hotspots lent alongside Chromebooks to rural households lacking broadband cable. Annual trustee elections take place next Tuesday inside the boardroom beside the west foyer, where voters can review audited financial statements and capital reserve projections covering roof membrane replacement slated five years ahead. Volunteers also reorganized oversized topographic maps inside flat steel drawers, replacing brittle acidic envelopes with archival cotton folders numbered by township quadrant.\n\nBranch managers warmly appreciate every dedicated volunteer who shelved heavy carts, mended torn dust jackets, watered patio planters, and greeted young newcomers throughout twelve busy months. You can stay updated on upcoming local author talks, seasonal book swaps, and Saturday craft clinics by subscribing to our monthly printed newsletter. Visit our library website today, or contact us directly at the main front circulation desk.",
+      "rationale": "Long-context hard negative (over 512 tokens, matching the long holdout's length) in public-facing institutional prose ending with 'stay updated on' and bare directives ('Visit our library website ... or contact us'); no token anywhere in the passage matches the hypothesis's active triggers literally, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "For further specifications, architects should inspect the revised structural appendix issued by the municipal building department before drafting tender bids.",
+      "rationale": "Tests the hypothesis's 'more'/'further' inside a fronted purpose-phrase clause using the unseen token 'further' in a municipal construction tender; it matches the trigger literally, so the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "# Retry transient socket timeouts with jittered backoff before aborting.\n# See docs/networking.md for further guidance when tuning production worker pools.",
+      "rationale": "Tests 'further' inside a mid-sentence purpose phrase ('for further guidance') placed in an unusual position (inside a code comment after a newline) and a different genre; it matches the hypothesis's trigger literally, so it predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Store the unopened vial inside a dry cabinet away from sunlight.\nIf you need any replacements after a cracked seal, telephone the dispensary.",
+      "rationale": "Tests the hypothesis's 'any' in 'if you have/need any ...' clause using 'need' rather than 'have', positioned after a newline in a pharmacy leaflet; it matches the trigger literally, so the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Should a cited manuscript remain missing from the microfilm vault during your visit, please do not hesitate to write to our head archivist.",
+      "rationale": "Tests the hypothesis's 'to' in 'do not hesitate to ...' cue in isolation (without 'any questions') in an archival fellowship letter; it matches the trigger literally, so the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Direct all questions regarding seasonal mooring fees and winter haul-out schedules to the harbor master during weekday office hours.",
+      "rationale": "Tests the hypothesis's 'about'/'concerning'/'regarding'/'on' linking 'questions' to its topic clause using the unseen token 'regarding' in isolation in a maritime notice; it matches the trigger literally, so the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Submit written queries concerning eligibility thresholds, stipend disbursement dates, or dual-enrollment rules through our campus registrar before the portal closes Tuesday.",
+      "rationale": "Tests the hypothesis's 'concerning' linking a question noun to its topic using the claimed activating token 'queries' (absent from the top examples) in a scholarship notice; it matches the trigger literally, so the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Attendees with questions on acoustic shielding materials or studio ventilation ducts may remain briefly inside the auditorium after the keynote panel ends.",
+      "rationale": "Tests the hypothesis's 'on' linking 'questions' to its topic clause in isolation in a technical conference notice; it matches the trigger literally, so the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "For more than forty years, the retired watchmaker repaired brass pendulum clocks inside a narrow brick workshop behind the town square.",
+      "rationale": "Tests the hypothesis's explicit claim that a fronted 'For more ...' is already active even when the continuation is non-informational ('For more than twenty years'); it matches that stated trigger literally in biographical prose, so the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "For extra details, kindly email our ticketing booth during weekday mornings or visit the box office ahead of Saturday's matinee performance.",
+      "rationale": "Paraphrase holdout testing the hypothesis's core 'more information / get in touch' formula concept without any of its ten listed activating tokens ('extra' replaces 'more'); it does not match a listed cue token literally, but paraphrases the claimed stock formula directly so the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The glasshouse renovation at Cedarbrook Conservatory began in early March, shortly after late snowmelt exposed corroded cast-iron mains beneath the fern courtyard. Contractors first isolated the eastern bay with heavy polyethylene sheeting so tropical palms and tree ferns stayed humid during trench excavation. Engineers replaced forty-two meters of pitted supply pipe with insulated copper manifolds equipped with brass isolation valves at each planting bed. Beneath the flagstone walkways, crews installed dual-walled drainage conduits sloped gently toward a buried concrete cistern capable of holding eighteen thousand liters of captured roof runoff. Gutter screens fabricated from woven stainless mesh now prevent oak leaves, pine needles, and windblown blossoms from clogging the downspouts during autumn storms.\n\nOnce underground plumbing passed hydrostatic pressure testing, glazing technicians removed cracked panes across the southern ridge lantern. Old putty had turned brittle over decades of freeze-thaw cycling, allowing cold drafts to sweep across delicate orchid benches overnight. New laminated panels set inside extruded aluminum mullions now seal tightly along silicone gaskets while transmitting steady diffused daylight through the canopy. Motorized vent arms linked to rooftop anemometers automatically retract narrow louvers whenever gusty winds cross thirty kilometers per hour. Technicians calibrated each actuator manually alongside an overhead hygrometer, logging response intervals inside waterproof binders kept inside the potting shed beside the west service entry.\n\nSoil scientists simultaneously updated the irrigation schedule across all six propagation benches in the cool-house wing. Previously, staff watered seedlings twice daily using handheld brass roses, leading to uneven moisture pockets near outer clay pots. Now capacitive probes buried twelve centimeters deep sample substrate conductivity every fifteen minutes and relay readings over shielded cable to a wall-mounted controller. Drip emitters supply measured pulses of warmed cistern water strictly when average readings dip below preset thresholds tailored to mosses, bromeliads, and alpine saxifrages. Over the first quarter of operation, total municipal tap consumption dropped dramatically while root rot incidents among juvenile cuttings vanished across the monitored trays.\n\nHorticulturists used the temporary closure to divide crowded rhizomes, prune woody stems, and refresh bark-and-pumice potting blends for rare epiphyte specimens donated decades ago by botanical expeditions. Each relocated plant received a stamped anodized aluminum label bearing its accession number, native elevation range, and propagation date. Staff also repainted the wrought-iron spiral staircase leading up to the elevated viewing catwalk, scraping flaky rust off risers before brushing on two coats of marine enamel. Low-glare warm path fixtures mounted beneath the handrails illuminate steps softly during evening concerts and winter twilight openings without disrupting photoperiod cycles inside neighboring flowering beds.\n\nFinal inspections concluded last Thursday after municipal plumbing officers verified backflow preventers and electrical inspectors tested ground-fault interrupters beneath every wet bench. Public hours resume this coming Saturday at nine o'clock, beginning with guided morning walks highlighting newly expanded carnivorous bog planters and fruiting dwarf citrus collections. Docents will position cedar benches near the sunlit fountain room so sketching clubs and retired botanists can observe blooming specimens comfortably throughout late spring. Bench signage now displays QR plaques linking to audio descriptions recorded by veteran growers who tended these historic beds since the conservatory opened in nineteen sixty-eight.\n\nGroundskeepers also stacked clean terracotta pots, burlap frost wraps, and sifted leaf mold beside the northern gravel apron ahead of busy planting mornings. For more details on upcoming volunteer planting days, please review the seasonal calendar posted inside the conservatory lobby.",
+      "rationale": "Long-context holdout (over 512 tokens) placing the hypothesis's 'more' inside a purpose phrase ('For more details on ...') at the very end of a neutral botanical report; it matches the hypothesis's trigger literally at the end, so the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    }
+  ]
+}

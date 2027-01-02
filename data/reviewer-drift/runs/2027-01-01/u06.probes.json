@@ -1,0 +1,184 @@
+{
+  "probes": [
+    {
+      "text": "Through an exclusive distribution partnership with three regional grain mills, the rural bakery secured consistent stone-ground rye flour throughout icy mountain winters.",
+      "rationale": "Tests the hypothesis's stated inactive case where 'with' follows a non-communicative head ('partnership with'). The probe contains ' with' without any preceding act of interviewing, telling, reporting, questioning, surveying, or recording, and contains no four-digit year, so it does not match the hypothesis's trigger.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Before sunrise fog lifted off the docks, two sleepy deckhands were walking to their wooden trawler carrying coiled nylon rope and brass shackles.",
+      "rationale": "Tests the hypothesis's stated inactive case where 'to' follows a non-communicative head ('walking to'). The probe contains ' to' without any preceding communicative act or interlocutor slot and contains no four-digit year, so it does not match the hypothesis's trigger.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Repair work along the collapsing limestone seawall was fully funded by municipal harbor fees collected from seasonal ferries and visiting cargo barges.",
+      "rationale": "Tests the hypothesis's stated inactive case where 'by' follows a non-communicative head ('funded by'). The probe contains ' by' without any preceding communicative act or interlocutor slot and contains no four-digit year, so it does not match the hypothesis's trigger.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Every autumn, orchard growers hurry to prune brittle upper branches so winter sleet cannot snap young fruit limbs or bruise dormant bark.",
+      "rationale": "Tests the preposition claim for trigger word 'to' with a part-of-speech change from preposition to infinitive marker ('hurry to prune'). Because 'to' here introduces a verb rather than an interlocutor slot after a communicative act, and there is no four-digit year, it does not match the hypothesis's trigger.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "After gusty crosswinds rattled loose shutters upstairs, Evelyn pulled the heavy cellar hatch firmly to and slid an iron latch across the frame.",
+      "rationale": "Tests the preposition claim for trigger word 'to' with a part-of-speech change from preposition to adverbial particle ('pulled ... to'). There is no communicative head, no interlocutor slot, and no four-digit year, so the probe does not match the hypothesis's trigger.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Two freight locomotives rumbled rapidly by without slowing, rattling dusty porcelain teacups on narrow pine shelves inside the abandoned brick signal house.",
+      "rationale": "Tests the preposition claim for trigger word 'by' with a part-of-speech change from preposition to adverb ('rumbled rapidly by'). There is no communicative head, no interlocutor slot, and no four-digit year, so the probe does not match the hypothesis's trigger.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Whenever barometric pressure drops sharply, automated buoy software calls a backup ballast pump and switches deck warning beacons from amber to red.",
+      "rationale": "Tests the claimed trigger 'calls' with a part-of-speech change from plural noun ('phone calls') to finite verb in a software-invocation sense ('software calls a backup ballast pump'), plus non-communicative 'to'. It does not denote an act of phone calling or interlocution and has no four-digit year, so it does not match the hypothesis's trigger.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Steep overnight drops in soybean futures triggered urgent margin calls across midwestern commodity clearinghouses before normal morning grain auctions opened on Monday.",
+      "rationale": "Tests the claimed trigger 'calls' in the non-telephonic plural-noun sense ('margin calls') rather than '(return) phone calls'. There is no communicative act, no interlocutor slot, and no four-digit year, so it does not match the hypothesis's trigger.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Heavy zinc primer coatings help arrest creeping rust along welded bridge girders exposed to drifting road salt and freezing sleet during long winters.",
+      "rationale": "Tests the claimed trigger 'arrest' with a part-of-speech change from noun to verb in a mechanical sense ('arrest creeping rust'), plus non-communicative 'to'. There is no communicative act, no interlocutor slot, and no four-digit year, so it does not match the hypothesis's trigger.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Swift defibrillation during sudden cardiac arrest substantially improves myocardial recovery before ambulance crews reach emergency bay doors across crowded urban traffic corridors.",
+      "rationale": "Tests the claimed trigger 'arrest' as a noun in a medical sense ('cardiac arrest') without any journalistic reporting or interlocutor context. There is no communicative head opening an interlocutor slot and no four-digit year, so it does not match the hypothesis's trigger.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Biologists engineered green fluorescent protein reporters inside zebrafish embryos to trace drifting neural crest cells across transparent embryonic tissue under laser microscopy.",
+      "rationale": "Tests the claimed trigger 'reporters' in its molecular-biology sense ('protein reporters') rather than journalists, alongside infinitival 'to trace'. There is no communicative act, no interlocutor slot, and no four-digit year, so it does not match the hypothesis's trigger.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Coastal Doppler Radar sweeps tracked dense rotating hail cores drifting eastward past quiet barrier islands roughly forty minutes prior to severe squall landfall.",
+      "rationale": "Tests the claimed outlet-name trigger 'Radar' in its meteorology sense ('Doppler Radar') without any preceding communicative act or preposition, alongside non-communicative 'prior to'. There is no interlocutor slot and no four-digit year, so it does not match the hypothesis's trigger.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Under our revised Cost Breakdown Structure, CBS line items separate raw copper wiring expenditures from factory assembly labor and ocean container freight charges.",
+      "rationale": "Tests the claimed outlet-name trigger 'CBS' as an unrelated accounting acronym ('Cost Breakdown Structure') without any preceding communicative act or interlocutor slot. There is no four-digit year either, so it does not match the hypothesis's trigger.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Three veteran machinists smashed their previous factory safety record by completing complex lathe overhauls without a single bruised knuckle or misplaced micrometer.",
+      "rationale": "Tests the surface collocation 'record by' where 'record' is a noun meaning best performance rather than an act of recording, and 'by' introduces a gerund rather than an interlocutor. There is no communicative act and no four-digit year, so it does not match the hypothesis's trigger.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "This library is distributed on an \"AS IS\" basis, without warranties of any kind, whether express or implied, except where prohibited by statute.",
+      "rationale": "Tests whether the hypothesis accounts for software-license disclaimer phrasing matching the corpus top-activating examples ('distributed', '\"AS IS\"', 'without warranties', 'express or implied', 'prohibited by'). There is no communicative act, no interlocutor slot, and no four-digit year, so it does not match the hypothesis's trigger.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "~~~\nkestrel_fan\nYeah I played “Hollow Lantern” on mobile and desktop last weekend, and the controls feel clunky but the soundtrack rules.\n~~~",
+      "rationale": "Tests forum delimiter and punctuation features ('~~~', smart quotes, 'I', 'but') resembling several corpus top-activating examples without any claimed feature. There is no communicative act, no interlocutor slot, and no four-digit year, so it does not match the hypothesis's trigger.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Technicians replaced rusted manifold bolts inside bay 2018 and stocked brass flange washers on steel shelf 2004 beside spare pneumatic hose reels.",
+      "rationale": "Tests the boundary of the hypothesis's secondary year-digit claim by placing the four-digit strings '2018' and '2004' (containing '0') as bay and shelf identifiers rather than years dating a reported or studied event. There is no communicative act or historical date, so it does not match the hypothesis's trigger.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Unsorted interview transcripts, blank survey binders, spare camera lenses, and tangled microphone cables filled dusty plastic bins beneath our cramped basement studio desk.",
+      "rationale": "Tests same-topic journalism vocabulary ('interview transcripts', 'survey binders', 'camera lenses', 'microphone') without a preposition or determiner opening an interlocutor slot after a communicative head. There is no interlocutor slot and no four-digit year, so it does not match the hypothesis's trigger.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Masonry crews maintaining curved stone railway viaducts spend calm summer weeks clearing windblown birch saplings from weathered sandstone parapets before mortar cracks widen beneath winter frost. Scaffolding lashed firmly to timber ledgers surrounds each towering ashlar pier, leaving clear walkways for wheelbarrows filled with damp lime putty, coarse washed grit, and stacked brass shims. Workers rake loose crumbling joints to uniform depth using hooked iron chisels, brushing away fine ochre dust with stiff natural-bristle brooms before misting bare stone faces with cool potable water from pressurized backpack tanks.\n\nDeep inside wide spandrel walls, iron tie-bars fastened to cast star-shaped anchor plates restrain outward bowing caused by damp clay backfill pressing relentlessly against vertical joints. When steady autumn rain saturates crushed granite ballast beneath heavy oak sleepers, clogged terracotta weep holes force trapped groundwater laterally into hairline seams between dressed blocks. Technicians push flexible fiberglass rods through narrow drainage sleeves until rust-colored trickle resumes, then pack clean pea gravel behind perforated copper screens so fine sandy silt stays out during heavy cloudbursts.\n\nAcross the upper deck, maintenance teams lift aged creosote ties away from steel baseplates with hydraulic track jacks operating in tight partnership with mobile rail cranes. Freshly kiln-dried hardwood sleepers slide underneath cold steel rails, anchored tightly by spring clips hammered flush onto galvanized shoulder pads. Laser alignment carts rolling quietly at walking speed verify exact track gauge, cross-level cant, and vertical smoothness along sweeping stone curves, leaving chalk dashes directly beside loose coach bolts requiring fresh torque adjustments before overnight freight service returns to full speed.\n\nBelow the vaulted arches, brick piers rest on thick timber grillage footings driven deep into stiff glacial till beside dry gravel aprons. Riprap boulders dumped in staggered bands protect submerged pier noses against drifting ice slabs whenever spring thaws rush beneath central spans. Masons inspect dark damp streaks along soffit vaults for calcium stalactites marking slow seepage through asphalt waterproofing membranes laid beneath crushed ballast layers. Any peeling bituminous strip gets stripped cleanly back to bare concrete screed, primed with tacky emulsion, and sealed by overlapping vulcanized rubber sheets rolled flat with heavy steel drums.\n\nStorage sheds beside the yard siding hold palletized sacks of hydraulic lime, neatly coiled hemp ropes, brass plumb bobs, cast iron cramps, and wooden mortar boards stacked by size. Before twilight cools the valley air, foremen rinse wet trowels inside galvanized wash tubs, drape damp burlap blankets across newly repointed sandstone joints to slow rapid evaporation, and secure ladder gates with padlocked steel chains. Every project phase stays fully funded by regional rail transit reserves set aside specifically for preventative masonry upkeep rather than emergency structural shoring.\n\nLong after evening commuters have stepped off platform benches, idle ballast tampers sit parked behind orange trackside markers while quiet night winds sweep dry oak leaves beneath tall stone arches stretching toward distant limestone hills, leaving masonry piers solid and dry through another harsh northern winter. Fresh limestone gravel piled neatly alongside maintenance sidings awaits future spring tamping shifts once frost heaves subside beneath iron rails. Steel drainage gratings bolted flush along raised walkway curbs keep stray rainwater channels clear, protecting mortar faces against freeze-thaw spalling across long curved viaduct spans standing steadily over silent rocky gullies beneath pale morning clouds.",
+      "rationale": "Long-context length-matched hard negative (>512 tokens) testing non-communicative 'with', 'to', 'by', and 'the' throughout railway-viaduct masonry prose, including 'partnership with', 'returns to', and 'funded by'. No communicative act opens an interlocutor slot and no four-digit year appears anywhere, so it does not match the hypothesis's trigger.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "This software library is distributed on an \"AS IS\" basis, without warranties or conditions of any kind, whether express or implied, including merchantability, fitness for a particular purpose, and non-infringement. Neither the copyright holders nor upstream package maintainers shall incur liability for direct, indirect, incidental, special, exemplary, or consequential damages arising from compilation, linking, static embedding, or runtime failure of any compiled artifact. Permission is granted to copy, modify, redistribute, and sublicense binary archives or source trees under identical disclaimer terms, provided all original header notices remain intact beside bundled license texts.\n\nInternally, the crate allocates fixed-capacity ring buffers inside contiguous heap slabs aligned to sixty-four-byte cache boundaries so consumer threads avoid false sharing across adjacent CPU cores. Atomic head and tail counters employ acquire-release memory ordering rather than coarse kernel mutexes, preventing priority inversion during high-throughput packet queuing. When a producer fills every vacant slot, configurable backpressure policies either overwrite the oldest unread frame, block temporarily on a lightweight spin loop, or return an explicit overflow status code without triggering dynamic heap reallocations.\n\nByte slices entering the framing stage pass through incremental CRC checksum tables stored inside read-only static segments. Each table entry occupies four aligned bytes, enabling branchless lookup loops that saturate modern SIMD pipelines without stalling instruction decoders on unpredictable conditional jumps. Optional compression modules wrap raw payloads with stateless DEFLATE streams while leaving framing headers uncompressed for rapid zero-copy routing inside network proxies and embedded telemetry collectors.\n\nBuild scripts compile core kernels without standard-library heap dependencies whenever target toolchains enable bare-metal feature flags. Link-time optimization folds tiny inline accessor routines into surrounding arithmetic loops, stripping dead error branches and shrinking final firmware images below tight flash-memory ceilings on microcontrollers. Continuous integration runners cross-compile unit suites across Linux, macOS, and Windows architectures, checking alignment invariants, strict aliasing compliance, undefined-behavior sanitizers, and deterministic bit-exact outputs across endianness boundaries.\n\nPackage maintainers ship signed tarball bundles alongside reproducible dependency lockfiles, checksum manifests, and minimal header bindings generated automatically for C and Python callers. Downstream embedders vendor exact source snapshots inside isolated build trees, pinning compiler versions and optimization flags so binary builds stay reproducible across isolated corporate networks. Configuration structs validate bounds aggressively during startup initialization, rejecting zero-sized pools, unaligned buffer pointers, or mismatched stride constants before worker threads ever touch shared backing storage.\n\nUnless prohibited by applicable statute, downstream modifications bundled inside commercial firmware retain this exact warranty disclaimer verbatim inside accompanying plain-text notices. Unpacked header files carry explicit license markers specifying redistribution freedom without upstream endorsement, trademark transfer, or implied maintenance guarantees. Users deploying prebuilt wheels assume sole risk for hardware integration, thermal throttling, interrupt latency, and power-loss durability across field devices running autonomously inside unattended industrial cabinets, maritime buoys, remote weather stations, and automated greenhouse controllers throughout changing operational seasons.",
+      "rationale": "Long-context length-matched hard negative (>512 tokens) combining software-license disclaimers resembling the corpus top-activating examples with low-level systems documentation. It contains non-communicative 'with', 'to', 'by', 'the', and 'prohibited by', but no communicative act opening an interlocutor slot and no four-digit year, so it does not match the hypothesis's trigger.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Under flickering harbor lanterns, the courier stayed remarkably calm while being interrogated by two exhausted customs officers inside a drafty stone shed.",
+      "rationale": "Tests the primary interlocutor-slot claim using a paraphrased questioning verb ('interrogated by') in historical fiction with novel interlocutors ('two exhausted customs officers'). The preposition 'by' directly follows an act of questioning and opens the interlocutor slot, literally matching the hypothesis's active condition.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "After dinner, Marcus quietly confided in his younger sister about losing his workshop lease, hoping she would keep everything secret until Friday.",
+      "rationale": "Tests the primary interlocutor-slot claim in a personal-memoir context using a paraphrased telling verb and preposition ('confided in') with none of the claimed activating tokens ('with', 'to', 'by', 'the', 'CBS', 'Radar', 'reporters', 'calls', 'arrest', '0'). The preposition 'in' immediately follows an act of telling and opens the interlocutor slot ('his younger sister'), matching the hypothesis's active condition.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Once cockpit warning lights flickered twice during descent, Captain Alvarez immediately notified an air traffic controller on standby frequency and requested runway clearance.",
+      "rationale": "Tests the primary interlocutor-slot claim using a paraphrased reporting verb with the indefinite determiner ('notified an') in an aviation context and none of the claimed activating tokens. The determiner 'an' immediately follows an act of telling or reporting and opens the interlocutor slot ('an air traffic controller'), matching the hypothesis's active condition.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Before prescribing oral antibiotics for persistent coughing, our clinic veterinarian carefully questioned a visiting horse trainer regarding hay storage conditions and barn ventilation.",
+      "rationale": "Tests the primary interlocutor-slot claim with the listed verb 'questioned' paired with the indefinite determiner 'a' in a veterinary case note and none of the claimed activating tokens. The determiner 'a' immediately follows an act of questioning and opens the interlocutor slot ('a visiting horse trainer'), matching the hypothesis's active condition.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Speaking to twenty novice beekeepers beside wooden hives, Miriam described how damp coastal fog alters nectar thickness and delays autumn comb capping across orchards.",
+      "rationale": "Tests the primary interlocutor-slot claim ('speaking to') in an unusual sentence-initial position and an agricultural domain with non-media interlocutors ('twenty novice beekeepers'). 'to' follows 'Speaking' at token position 1 and opens the interlocutor slot, literally matching the hypothesis's active condition.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Yard shift handoff summary:\nConfirmed to evening dispatch that brake shoes on locomotive seven passed thermal inspection before departing east toward the freight depot.",
+      "rationale": "Tests the primary interlocutor-slot claim ('confirmed to') immediately after a newline in an operational rail-yard handoff memo. The preposition 'to' directly follows an act of confirming/reporting and opens the interlocutor slot ('evening dispatch'), literally matching the hypothesis's active condition.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "# Grid values were surveyed by volunteers before flooding.\ndef read_grid(path):\n    return load_csv(path, header=True)",
+      "rationale": "Tests the primary interlocutor-slot claim ('surveyed by') in a cross-dataset Python script and unusual position inside a source-code comment. The preposition 'by' directly follows 'surveyed' and opens the interlocutor slot ('volunteers'), literally matching the hypothesis's active condition.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "During a lengthy conversation with Kyoto ceramic conservators, Elena learned how pine soot gradually darkens unglazed tea jars inside traditional hillside wood kilns.",
+      "rationale": "Tests the primary interlocutor-slot claim using a paraphrase ('conversation with') in a museum-conservation context with novel non-news interlocutors ('Kyoto ceramic conservators'). The preposition 'with' opens the interlocutor slot directly after a word naming a spoken exchange, matching the hypothesis's active condition.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Seismologists reviewing archived borehole records dated a powerful fault rupture beneath coastal Kobe in 1995, shifting buried sandstone strata several centimeters.",
+      "rationale": "Tests the hypothesis's secondary claim that digits of four-digit years dating a reported or studied event carry weaker activity ('in 2004', 'June 2018'), using a novel year ('1995') containing none of the claimed activating tokens (including no '0'). Because 'in 1995' dates a studied geological event, the hypothesis literally predicts secondary activity.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Gravel bars along braided mountain rivers shift shape whenever heavy spring snowmelt lifts cobbles from shallow riffles and deposits fresh silt across bends. Restoration crews working inside upper valley channels first map thalweg depth with weighted fiberglass rods and bright orange marker floats attached to braided nylon cord. Thick willow whips harvested during cold dormant mornings are soaked inside cool shaded troughs before workers drive bundles diagonally into damp sandbars using wooden mallets. Each living fascine slows churning flood currents along eroding outer banks, encouraging suspended fine sand to settle around tangled dormant roots instead of scouring deeper undercut pockets.\n\nDownstream from the willow bundles, stone grade-control vanes angle gently upstream from wet margins toward the center line. Heavy basalt boulders placed in interlocking arcs redirect high-velocity jets away from fragile alder saplings and preserve calm side alcoves where juvenile trout shelter during muddy runoff pulses. Between boulder arcs, crews scatter sorted river gravel sized roughly between walnuts and baseballs so adult salmon can excavate shallow nesting redds without fighting compacted clay crusts. Water temperature loggers encased inside perforated PVC sleeves hang beneath shaded overhanging roots, collecting hourly thermal curves across bright summer afternoons when shallow side channels warm quickly under cloudless skies.\n\nAlong exposed upper terraces, volunteers haul coarse cedar mulch inside canvas bags to shield newly planted sedge plugs from dry afternoon winds and hungry elk. Drip irrigation tubing connected to gravity-fed cisterns feeds sparse moisture onto perched benches until fibrous grass roots grip deeper mineral layers. Fallen hemlock logs anchored carefully with galvanized steel cable create stepped hydraulic drops that trap drifting leaf packs, nourishing caddisfly larvae, stoneflies, and mayfly nymphs throughout chilly autumn months.\n\nNear old logging culverts, backhoe operators peel back rusted corrugated iron collars and lift fractured concrete headwalls onto flatbed trucks for recycling. Wide open-bottom arch spans replace narrow choked pipes, returning natural gravel transport across wet depressions where muddy eddies previously scoured deep plunge pools. Slotted fish baffles fastened tightly across curved interior sidewalls slow fast surges while still allowing coarse twigs and floating bark slabs to clear unobstructed openings. Beneath grassy road shoulders, compacted crushed-rock trenches carry stray roadside seepage away from steep clay slopes toward flat vegetated swales.\n\nHydrologists also inspect wooden staff gauges bolted against concrete bridge piers whenever sustained valley rainfall swells turbid side tributaries. Sediment traps anchored flush with the streambed gather bedload granules rolling downstream, allowing lab technicians to weigh dry mineral fractions on stainless steel pans after overnight oven drying. Field notebooks stay clean inside zip-sealed plastic pouches packed beside compasses, spare batteries, leather gloves, and aluminum calipers used to measure cobble width across transect ropes.\n\nShortly after spring thaw finally peaked along the muddy south embankment, fisheries biologists were briefly interviewed by regional watershed stewards carrying waterproof notebooks and laminated topographic maps.\n\nAfterward, heavy hauling resumed across dry access tracks before afternoon thunderstorms darkened jagged eastern ridges. Crew leaders lashed spare silt fences onto flat utility trailers, greased winch drums beneath canvas tarps, and parked tracked mini-excavators far above the ordinary flood line. Fresh willow cuttings remaining in damp burlap sacks went back inside cool cellar racks until mild weather returned, keeping buds dormant for another full planting shift across lower bends once gravel bars stabilized again.",
+      "rationale": "Long-context positive holdout (>512 tokens) placing the primary interlocutor-slot phrase 'interviewed by regional watershed stewards' deep past roughly 440 words of unrelated river-restoration prose with no earlier communicative acts or four-digit years. The preposition 'by' directly follows 'interviewed' and opens the interlocutor slot, literally matching the hypothesis's active condition.",
+      "expected_active": true,
+      "rival_expected_active": []
+    }
+  ]
+}

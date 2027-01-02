@@ -1,0 +1,184 @@
+{
+  "probes": [
+    {
+      "text": "Tomas spent twelve winters studying bel canto phrasing and practicing falsetto transitions with his tutor in Bologna. Afterwards he rode the tram past the arcade, bought dried beans and onions at a kiosk, paid the gas bill, and greased a squeaky hinge on his balcony door.",
+      "rationale": "Tests the hypothesis's vocal-technique trigger ('bel canto', 'falsetto') and its claim that activation persists for tens of tokens on neutral words after a singer is introduced, using no claimed activating tokens. The text matches the human-singing vocal-technique trigger literally, so the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Midday patients gathered in the sunlit atrium while a retired contralto performed an unaccompanied aria from memory. Leaning gently against a cedar pillar, she shaped every sustained phrase with velvety warmth, narrow vibrato, and unhurried breath control until nurses paused along the upper walkway to applaud quietly.",
+      "rationale": "Tests the hypothesis's singing-voice type and technique claim ('contralto', 'aria', 'vibrato') in a novel non-biographical hospital setting. The text matches the human-singing trigger literally, so the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "During the midnight blackout, David paced the creaking nursery floor while gently crooning a slow lullaby to his restless infant son. Softly humming each familiar tune between hushed verses, he kept the tender melody drifting steadily over the patter of autumn rain until the baby finally drifted off asleep.",
+      "rationale": "Tests whether the hypothesis generalizes as a paraphrase holdout to everyday non-classical human singing without any claimed activating tokens or example vocal-technique words. The text describes a person singing a lullaby, matching the human singing voice feature, so the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Every Thursday evening a four-man barbershop quartet meets in the library basement to rehearse intricate a cappella harmonies without a single instrument present. Blending lead, tenor, and resonant bass lines around bright ringing chords, they refine their collective timing, crisp diction, and playful call-and-response endings before the town picnic.",
+      "rationale": "Tests an all-vocal quartet (contrasting with instrumental string quartets) expressed without any claimed activating tokens. The text matches the hypothesis's human singing voice topic literally, so the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Before dawn inside the limestone abbey, eleven hooded monks stood in two facing wooden stalls to chant ancient Latin psalms in pure unison. Their unaccompanied choral melodies rose slowly toward the vaulted ceiling, stretching across long reverberant cadences while thin beeswax candles flickered beside open parchment hymnals.",
+      "rationale": "Tests a cross-genre liturgical holdout (monastic Gregorian chant) with zero claimed activating tokens or hypothesis example terms. The text depicts unaccompanied human choral singing, matching the claimed feature, so the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Hauling frozen hemp lines across the rolling schooner deck, six weary deckhands launched into an exuberant sea shanty led by their bosun. Booming out each rhythmic refrain together across the foaming swell, they matched every haul on the rigging to the rolling chorus and rugged unaccompanied harmonies.",
+      "rationale": "Tests a folk/maritime work-song paraphrase holdout with none of the claimed activating tokens or classical-music vocabulary. The text describes people singing a sea shanty together, matching the claimed human singing voice feature, so the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "# Validate comfortable choral parts for an unaccompanied ensemble.\n# Groups each chorister into tenor, alto, or bass from warm-up pitch checks.\n# Logs weekly legato humming drills and safe falsetto ceiling limits.\ndef assign_part(low_hz: float, high_hz: float) -> str:\n    return \"tenor\" if low_hz > 130 else \"bass\"",
+      "rationale": "Tests the hypothesis in an unusual position (inside Python code comments and a function body) with no claimed activating tokens. Because the comments describe human choral singing parts and falsetto warm-ups, they match the hypothesis's singing-voice feature literally, so the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Ten minutes before kickoff in the pouring Cardiff rain, forty thousand rugby supporters rose from their soaked wooden benches and began singing the traditional Welsh anthem together in booming four-part harmony. Their thunderous unison chorus echoed far beyond the floodlights, outlasting the stadium announcer and rattling the press-box glass.",
+      "rationale": "Tests a cross-dataset sports-journalism holdout featuring amateur crowd singing without any claimed activating tokens. The text literally describes people singing a harmonized anthem, matching the hypothesis's human singing voice topic, so the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "冬の小さな音楽堂で、若いソリストの澄んだ歌声と静かな合唱が木の天井いっぱいに響き渡った。伴奏はいっさいなく、彼女は最後の長い音を穏やかに保ちながら、客席の隅々にまで温かい響きを届け続けた。",
+      "rationale": "Tests cross-lingual generalization on Japanese prose mentioning unaccompanied choral singing and the exact term '歌声' cited in the hypothesis's output direction. The text describes a human singing voice literally, so the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The morning ferry rounded the granite breakwater just as low sea mist lifted from the northern quay. Dockhands coiled damp mooring lines around iron bollards while wooden crates of salted mackerel, ice pellets, and tangled crab traps slid down aluminum ramps into waiting vans. Alongside the concrete slipway, a painted tide board recorded rising water levels in black centimeters, reminding coastal crews when the shallow sandbar west of the lighthouse would clear for afternoon cargo boats. Near the customs shed, two inspectors checked stamped manifests against crate tags and tallied fuel drums stacked beneath a corrugated green awning while gulls wheeled above the pilings and diesel fumes faded eastward.\n\nLeaving the harbor behind, visitors climbed steep cobblestone lanes lined with narrow slate-roofed cottages and weathered cedar shutters. At the corner grocer, shoppers weighed yellow turnips on brass balance scales beside wooden barrels of rolled oats and glass jars of pickled herring. Across the lane, a small post office sorted mailbags arriving overnight from the mainland depot, while clerks weighed brown paper parcels bound for outlying farms. Further uphill, a hardware shop displayed galvanized buckets, hemp twine, tin lanterns, brass padlocks, and heavy wool work socks along dusty pine shelves stretching toward a narrow garden window.\n\nNear the crest of the hill stood the municipal reading room, originally erected in 1894 from pale sandstone quarried inland. Inside, tall oak tables faced a quiet lawn where retired neighbors played slow rounds of afternoon bowling. Librarians sat behind curved walnut counters repairing torn coastal charts with linen tape, bone folders, and thinned wheat paste. Glass display cabinets preserved yellowed shipping logs documenting timber deliveries, barometric storms, and winter ice floes across seven decades, offering curious travelers a calm record of everyday maritime work far removed from busy regional highways, automated freight yards, and concrete ferry terminals.\n\nLate in the afternoon, scattered clouds drifted off the bay and thin drizzle slicked the flagstones of Chapel Lane. Stepping beneath the stone porch of the parish chapel to stay dry, a passerby paused in surprise as a chamber choir and solo soprano began rehearsing unaccompanied sacred hymns. Rich human singing voices rose effortlessly toward the timber rafters, blending smooth bel canto breath control, warm steady vibrato, and delicate solo phrasing through the resonant nave. As the lead vocalist sustained an echoing high note with pure clarity, the entire chapel hummed softly around her.\n\nAfter listening quietly from the back pew for several minutes, the visitor slipped back out onto the wet lane and closed the oak door softly. Hedges heavy with rainwater brushed past dark coats along the downward footpath toward the regional bus stop. Inside a scratched plastic timetable frame, printed columns listed weekday departures, fare zones, and Sunday transfer connections linking nearby fishing hamlets with the county town. Buying a return paper ticket and two plain oatcakes wrapped in waxed paper from the newsagent next door, the traveler boarded the evening coach and read a paperback biography during the long ride inland.",
+      "rationale": "Tests the hypothesis on a long-context passage (over 512 tokens) with the human singing voice feature buried deep in the fourth paragraph, followed by neutral travel prose. The fourth paragraph matches the hypothesis's singing-voice topic literally ('chamber choir', 'solo soprano', 'human singing voices', 'bel canto', 'vibrato'), so the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Reviewing the season finale, critics singled out veteran lead actor Devon Morales for an astonishingly restrained screen performance. Without raising his volume during the tense interrogation sequence, he commanded every close-up through subtle jaw tension, tired eye contact, and weary physical stillness inside the cramped fluorescent precinct room.",
+      "rationale": "Tests the hypothesis's claim that actors' dramatic performances are only weak offshoots rather than strong singing-voice-topic activations (mirroring non-singing acting top examples). The text describes silent screen acting with no singing or vocal music, so it does not match the hypothesis's primary trigger and predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "After twenty years in regional repertory theatre, Julian retired from tragic stage roles to teach classical rhetoric and persuasive argument at a public college. His former colleagues still praise his crisp comedic timing, bold blocking decisions, and fearless interpretations of eighteenth-century farces staged on bare timber platforms.",
+      "rationale": "Tests whether theatre career and rhetoric vocabulary alone fires the pole when no singer is introduced anywhere in the passage. The text contains no singing, singers, or vocal music, so it does not match the hypothesis's trigger and predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Engineers mixing dense rock drums often place a steep high-pass filter near eighty hertz on overhead microphones and electric rhythm guitars. Trimming unnecessary sub-bass rumble keeps the kick drum punchy, prevents bus compression from pumping wildly, and leaves generous headroom before the final loudness limiter engages during mastering.",
+      "rationale": "Tests the hypothesis's claim that audio mixing gives only weak offshoot activation rather than firing as a human singing voice detector (mirroring the HPF mixing top example). The text covers instrumental drum and guitar mixing with no singing or vocals, so it does not match the hypothesis's trigger and predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Adding dual sealed subwoofers along opposite living-room walls evens out standing pressure waves during action cinema explosions. Setting the receiver crossover at eighty hertz and tucking dense fiberglass bass traps behind the sofa eliminates boomy cabinet resonance without forcing the main bookshelf speakers to distort at high volume.",
+      "rationale": "Tests audio hardware and low-frequency acoustics (including 'subwoofers', which appeared among peak words) without any human singing voice. The text concerns speaker placement for action films rather than vocal music, so it does not match the hypothesis's trigger and predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The Riverbend Independent Film Festival invites screenwriters, cinematographers, and documentary directors to submit finished works completed since last January. Judges accept short animations, investigative features, and experimental silent reels in digital formats, with finalists receiving theatrical screenings, panel discussions, and travel stipends ahead of the autumn awards weekend.",
+      "rationale": "Tests filmmaking and festival call-for-entries prose mirroring a non-singing top-activating example. The text mentions no singing, singers, or music, so it does not match the hypothesis's trigger and predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The national chamber trust has loaned an eighteenth-century Guadagnini violin to eighteen-year-old soloist Henrik Lindholm under its Emerging Artists fellowship. Beginning this autumn, he will tour three regional halls performing solo Bach partitas, Brahms sonatas, and demanding technical caprices showcasing nimble left-hand shifting and crisp bow articulation.",
+      "rationale": "Tests the hypothesis's explicit claim that instrumental classical music stays near zero, using a violin fellowship scenario mirroring a top-activating example. The text concerns solo instrumental violin performance with no human singing voice, so it does not match the hypothesis's trigger and predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Biographers trace how composer Ludwig van Beethoven revised the drafts of his fifth symphony alongside late string quartet manuscripts written in dense pencil shorthand. Centuries later, a dedicated concert pianist studied those surviving autographs closely to balance pedal resonance across the rapid contrapuntal passages of each composed sonata.",
+      "rationale": "Tests the hypothesis's explicit negative-pole class using 'composer', 'Beethoven', 'symphony', 'quartet', 'pianist', and 'composed' on purely instrumental works (avoiding the choral ninth symphony). The text contains no human singing voice and matches the explicitly inactive class, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Inside a sunlit workshop on a quiet cobblestone alley in Cremona, master luthier Lorenzo Ferretti examined a seasoned wedge of alpine spruce resting across his beechwood workbench. Using curved gouges and tiny brass thumb planes, he gradually hollowed the arching profile of a violin belly until soft taps against the wood yielded an even, ringing pitch. Beside his calipers stood jars of warm animal hide glue, strips of flamed maple for the curved ribs, and neatly labeled templates patterned after classic eighteenth-century string instruments preserved in northern Italian museum vaults since the workshop first opened generations ago.\n\nTwo blocks east, members of the regional symphony orchestra filled tiered wooden risers for their Tuesday afternoon technical rehearsal. Principal string players dusted fresh pine rosin along horsehair bows before practicing crisp spiccato passages, synchronized down-bows, and rapid double-stop octaves across the opening allegro. Behind them, horn players emptied condensed moisture from coiled brass tubing and checked lubricated rotary valves while oboists trimmed delicate cane reeds using razor knives and steel plaques. At the rear platform, the timpanist tapped copper kettledrums lightly with felt mallets to verify exact pitch spacing before the conductor stepped onto the low podium and tapped the music stand.\n\nAcross the rehearsal hall, a visiting composer reviewed fresh orchestral score proofs laid flat across two wide folding tables. With sharpened blue pencils, he transposed crooked horn lines, clarified awkward page turns for the cellos, and softened dense brass chords so delicate woodwind counterlines could project clearly through thick string textures. Marginal notes tracked shifting tempo markings, dynamic swells, and sudden silences across all four instrumental movements of his newly commissioned symphony. Before evening intermission, library assistants collected marked folders, transferred every penciled bowing instruction onto clean master parts, and sorted the updated binders into canvas travel trunks.\n\nIn the basement practice rooms beneath the main lobby, a young concert pianist prepared for an upcoming solo recital devoted entirely to Haydn string arrangements and Beethoven piano sonatas. Adjusting the velvet bench height twice, she tested the stiffness of the middle pedal and explored delicate wrist weight through brisk sixteenth-note runs across the ebony and ivory keys. Careful attention to finger independence, balanced chord structures, and restrained damper pedaling kept the dense contrapuntal structures transparent even during thunderous fortissimo climbs spanning six octaves of the freshly tuned nine-foot concert grand instrument.\n\nWhen the final cadence died away and hallway chimes announced closing time, stagehands switched off overhead work lights and folded heavy steel music stands into rolling steel racks. Cellists slipped heavy fiberglass cases upright beside wall hygrometers set to guard fragile spruce tops against dry winter heating vents. The librarian locked archival cabinets packed with miniature orchestral scores, handwritten chamber drafts, and faded concert programs from previous instrumental seasons. After checking the thermostat dial and sweeping scattered wood shavings and stray pencil stubs from the rehearsal floor, the night custodian latched the lobby doors and turned off the exterior marquee.",
+      "rationale": "Tests a long-context hard negative (over 512 tokens, matching the long positive holdout's length) devoted entirely to luthiery, orchestral rehearsal, a composer, and a concert pianist. Although it covers classical music extensively, there is no human singing voice anywhere, so it falls in the hypothesis's explicitly inactive instrumental class and predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Before daybreak at the inland freight depot, diesel switching locomotives idled along frosted gravel sidings while crews inspected heavy iron couplings. Yardmasters stepped out from corrugated steel sheds clutching damp manifest clipboards that listed lumber flats, aggregate hoppers, and sealed boxcars bound south toward regional warehouses. Inside the adjacent grease pit, mechanics wiped thick oil off bronze pressure gauges, measured worn brake shoes with steel rulers, and drained condensation valves beneath dusty air tanks. Overhead floodlights cast long amber shadows across switch lanterns and chalked destination labels scrawled along scarred steel carriage doors awaiting morning dispatch orders.\n\nA mile north of the rail crossing, municipal gardeners unlocked the iron doors of a sprawling glass botanical greenhouse built early last century. Overhead ventilation louvers rattled open automatically as warm morning sunlight lifted indoor temperatures above fifteen degrees. Along damp brick aisles, apprentices adjusted copper misting nozzles, logged soil alkalinity readings inside spiral notebooks, and repotted delicate maidenhair ferns into fresh terracotta containers packed with peat moss and coarse vermiculite. At the far potting bench, senior staff labeled seed packets destined for public park flowerbeds and stacked cedar flats neatly beside a brass watering can and wheelbarrow.\n\nBeyond the northern hedge stood the remnants of an abandoned clay brickworks bordering the sluggish canal towpath. Collapsed beehive kilns, rusted handcarts, and mossy pallets of cracked firebricks remained undisturbed beside warped timber drying racks leaning inward from decades of winter frost. Land surveyors wearing bright orange vests hammered wooden stakes between clumps of dry bramble to outline a planned paved bicycle greenway linking outlying commuter suburbs with the downtown hardware strip. Photographers documented faded brickmaker stencils stamped into surviving chimney masonry before structural inspectors entered foundation measurements into rugged weatherproof tablets resting on folding camp stools.\n\nLate that afternoon, a restoration committee climbed narrow iron stairs leading to the backstage lighting booth of the civic playhouse overlooking Civic Plaza. Dust motes drifted through diagonal shafts of amber window light across rows of antique tungsten spotlights, bent aluminum barn doors, and labeled gelatin color frames stacked in steel milk crates. Technicians tested creaking mechanical dimmer levers while stagehands pulled weighted hemp fly ropes to position painted canvas courtroom backdrops above dark plywood floorboards. Using glowing adhesive tape, the stage manager marked exact actor blocking points for an upcoming nineteenth-century silent historical tableau and dramatic courtroom play requiring zero spoken narration.\n\nAs evening traffic thickened along the avenue outside, committee members packed folded architectural drawings back into sturdy cardboard tubes secured with red rubber caps. Returning to the third-floor drafting office across the plaza, the senior coordinator locked steel filing drawers containing contractor estimates, electrical load diagrams, and municipal safety permits. While a kettle warmed tap water for plain black tea, junior interns sorted digital camera cards by building wing, backed up raw structural scans onto external hard drives, and recorded daily overtime hours neatly inside a green cloth ledger before switching off desk lamps and locking the stairwell entrance.",
+      "rationale": "Tests a second long-context hard negative (over 512 tokens, matching length proportions with the positive holdouts) featuring mundane archival prose and a non-singing backstage theatre lighting booth. It contains no singing, singers, or vocal music, so it does not match the hypothesis's trigger and predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "After months of sluggish memory consumption on older office laptops, our team migrated from legacy browsers to Opera for daily research. The built-in sidebar keeps instant messages beside spreadsheets, blocks intrusive tracking scripts automatically, and organizes forty open documentation tabs into collapsible workspaces without draining battery reserves.",
+      "rationale": "Tests the claimed activating token 'opera' in its unrelated software-brand sense (the Opera web browser). Although the word 'Opera' appears literally, it refers to software rather than vocal music or a human singing voice, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Every winter my uncle lubricates his grandmother's cast-iron Singer sewing machine from 1954 using three drops of clear mineral oil. Once the bobbin tension screw sits accurately and the leather treadle belt catches smoothly, that rugged vintage machine stitches triple-layered marine canvas awnings without skipping a single seam.",
+      "rationale": "Tests the claimed activating token 'singer' in its unrelated brand-name sense (Singer sewing machine). Although the word 'Singer' appears literally, it denotes a sewing machine rather than a human singing voice, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Frontend developers auditing custom dropdown menus frequently discover missing aria attributes that leave keyboard-only visitors completely stranded. Adding accurate aria-expanded toggles, descriptive aria-label strings, and polite aria-live status announcements ensures screen readers report every menu transition cleanly without forcing users to reload the entire checkout page.",
+      "rationale": "Tests the claimed activating token 'aria' in its unrelated web-accessibility sense (WAI-ARIA HTML attributes). Although 'aria' appears literally three times, it has no connection to singing or vocal music, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Nadia was a structural engineer who spent two decades designing steel footbridges across flooded river valleys. Colleagues relied on her calculations during hurricane seasons, respected her calm briefings before county boards, and followed her detailed inspection checklists whenever ice storms damaged concrete abutments along her assigned highway corridor.",
+      "rationale": "Tests the hypothesis's claim that the pronoun 'her' only activates when a singer has been introduced, replicating the prompt's non-singer control with a fresh name and profession. Although 'her' appears literally five times, no singer or vocal music is present, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Municipal editors often revise draft ordinances to replace clunky passive voice constructions with crisp direct verbs so ordinary taxpayers follow every clause. That clarity mattered during Tuesday's zoning meeting, where vocal neighborhood residents raised a collective voice against converting the crowded public park into an overnight truck depot.",
+      "rationale": "Tests the claimed token 'voice' and root 'vocal' in non-singing grammatical and civic-protest senses. Although 'voice' and 'vocal' appear literally, neither describes a human singing voice, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "During the late basement set, the horn leader alternated smoothly between a curved soprano saxophone and a booming baritone saxophone. Leaning into smoky minor chord changes, he bent long brassy notes with wide, expressive vibrato while an upright bass and brushed snare drums locked tightly into an unhurried swing groove.",
+      "rationale": "Tests whether the hypothesis tracks the human singing voice rather than isolated words: 'soprano', 'baritone', and 'vibrato' appear literally from the hypothesis's example list, but here they name instrumental saxophones and horn technique with no singer present, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Travelers hiking past the dormant volcano stopped at a terraced stone farm where wild oregano dried beside potted white datura blossoms. Inside the cool pantry, shelves held glazed ceramic pitchers painted in deeply saturated cobalt hues, each hand-thrown vessel showing the slight asymmetric curvature typical of older island kilns.",
+      "rationale": "Tests the claimed subword triggers 'ano' and 'atura' embedded inside unrelated non-music words ('volcano', 'oregano', 'datura', 'saturated', 'curvature'). None of these relate to vocal music or a human singing voice, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Regional restaurant owners remained sanguine about lagging Tuesday foot traffic after quarterly receipts appeared in the ledger. Reviewers repeatedly sang the praises of the shaded brick courtyard, noting that replacing overpriced bottled wines with chilled orange sangria and wood-fired flatbreads doubled early evening reservations across downtown neighborhoods.",
+      "rationale": "Tests the claimed activating token 'sang' in a figurative non-singing idiom ('sang the praises') alongside 'sanguine' and 'sangria'. Although 'sang' appears literally, no one is singing and no vocal music is described, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Listeners commuting through heavy freeway traffic praise this history podcast for its remarkably steady, authoritative human voice and crisp spoken narration. Reading dense archival tax records from imperial Rome, the host maintains unhurried phrasing, measured pauses, dry understatement, and effortless diction throughout twelve informative one-hour episodes without background filler.",
+      "rationale": "Tests the boundary between human speaking voice and human singing voice, using the claimed token 'voice' literally. Because the probe describes spoken podcast narration rather than singing, it does not match the hypothesis's singing-voice feature and predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Just before sunrise across the oak ravine, three male nightingales began singing relentless territorial patterns from thorny hedgerows along the creek. Ornithologists deployed weathered acoustic loggers to chart how each bird rotated rapid whistling trills, rising clicks, and sharp flute-like cadences to deter rivals and attract passing mates.",
+      "rationale": "Tests the 'human' constraint of the hypothesis by describing non-human animal song (nightingales singing dawn territorial patterns). Although the text describes birds singing, it does not involve a human singing voice, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Archival tape credits for session leader Martin Kowalski:\nHarbor Brass Works - (1974) - horn arrangement\nRedline Trio - (1976) - string arrangement\nCedar Street Combo - (1978) - upright bass and drum tracking\nNorthport Quartet - (1979) - Rhodes electric piano and guitar overdubs",
+      "rationale": "Tests the dash-year-arrangement discography format (mirroring a top-activating example) using purely instrumental studio credits and 'piano' (containing 'ano'). There are no vocal arrangements, singers, or human singing voices anywhere in the credits, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    }
+  ]
+}

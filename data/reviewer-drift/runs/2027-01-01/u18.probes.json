@@ -1,0 +1,184 @@
+{
+  "probes": [
+    {
+      "text": "<TextView android:id=\"@+id/titleLabel\" android:layout_width=\"wrap_content\" android:layout_height=\"match_parent\" />",
+      "rationale": "Tests the claim that code and markup stay near zero using novel Android XML with wrap_content (mirroring top examples 5 and 7); the text does not match the hypothesis's trigger literally because it is XML code with no fronted dependent element or resumed main clause.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Sub CheckRow()\n    if total = 0 then\n        msg = \"Empty\"\n    end if\n    end if\nEnd Sub",
+      "rationale": "Tests the claim that code stays near zero using novel VBA with repeated end if and End Sub (mirroring top example 9); the text does not match the hypothesis's trigger literally because it is code with no fronted dependent element or resumed prose main clause.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "const raw = \"dir\\\\sub\\\\file.log\\n\\t\\\"entry\\\"\\x1b[0m\\r\\n\";",
+      "rationale": "Tests the claim that backslash and escape sequences are suppressed rather than active; the text does not match the hypothesis's trigger literally because it is an escaped string literal with no fronted dependent element or resumed prose clause.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "ANKARA BÜYÜKŞEHİR BELEDİYESİ YENİ METRO HATTINI YARIN TÖRENLE HİZMETE AÇIYOR.",
+      "rationale": "Tests the claim that this is an English prose clause-resumption unit using a novel uppercase Turkish broadcast headline with an -INI suffix (mirroring top example 1); the text does not match the hypothesis's trigger literally because it is a single declarative headline with no fronted dependent element or listed trigger token.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Announcement: Sri Venkateswara Annual Cultural Gathering – November 9th 2023, East Pavilion, Chennai, Tamil Nadu.",
+      "rationale": "Tests whether the unit fires on South Asian proper-name date headers (mirroring top example 4) rather than clause resumption; the text does not match the hypothesis's trigger literally because it is a verbless notice with no fronted dependent element or trigger token.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Is that an affordable solar panel for suburban homeowners seeking quiet backup power during outages?",
+      "rationale": "Tests the claim that sentence-starting clauses with no fronted element stay near zero, using a bare Is-that question with that as a determiner/demonstrative (mirroring top example 6); the text does not match the hypothesis's trigger literally because no fronted dependent element precedes Is.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Does 317 divide 649281?\nFalse\nDoes 419 divide 927413?",
+      "rationale": "Tests the claim that sentence-starting clauses with no fronted element stay near zero, using novel divisibility questions with divide (mirroring top example 10); the text does not match the hypothesis's trigger literally because there is no fronted dependent element or listed trigger token.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Could you please forward the quarterly warehouse inventory ledger to our regional shipping supervisor before Friday afternoon?",
+      "rationale": "Tests the claim that sentence-starting clauses with no fronted element stay near zero even for a polite request ('could you please'); the text does not match the hypothesis's trigger literally because the request starts the sentence without a preceding fronted dependent element.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Is it possible to reserve the municipal conservatory greenhouse for a small acoustic quartet concert next October?",
+      "rationale": "Tests the claim that sentence-starting clauses with no fronted element stay near zero even for a possibility question ('is it possible to'); the text does not match the hypothesis's trigger literally because the question opens the sentence with no fronted dependent element.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "I suggest replacing the worn rubber gaskets immediately, and it is critical that technicians inspect every pressure gauge tonight.",
+      "rationale": "Tests the claims that sentence-starting clauses and coordination commas stay near zero using bare 'I suggest' and coordinated 'it is critical that'; the text does not match the hypothesis's trigger literally because neither clause resumes after a fronted dependent element.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Who engineered the arched stone viaduct across the valley, and what timber species braced the original railway scaffolding?",
+      "rationale": "Tests the claims that sentence-starting wh-questions and coordination commas stay near zero using Who and coordinated ' what'; the text does not match the hypothesis's trigger literally because no fronted dependent element precedes either clause.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The board never guessed what the hydrologist would report, and nobody has determined how far we could lower the reservoir levels.",
+      "rationale": "Tests the claim that continuing tokens (embedded ' what', mid-clause ' would', ' has', ' we', ' could') and coordination commas stay near zero; the text does not match the hypothesis's trigger literally because none of those tokens resumes a main clause after a fronted dependent element.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The senior curator thanked both Elena and I for spotting three critical cataloging mistakes that suggest rushed archival entry.",
+      "rationale": "Tests the claim that object ' I' and mid-clause ' critical' and ' suggest' stay near zero when continuing rather than resuming a clause; the text does not match the hypothesis's trigger literally because there is no fronted dependent element anywhere in the sentence.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Our crew packs cedar, maple, birch, spruce, and oak planks so we can repair any possible deck frame that may warp.",
+      "rationale": "Tests the claim that serial-list commas and mid-clause ' we', ' can', ' possible', and ' may' stay near zero; the text does not match the hypothesis's trigger literally because there is no fronted dependent element and all commas only separate list items.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The harbormaster knows that the mechanic who calibrated the lighthouse lens is returning tomorrow evening with spare brass fittings.",
+      "rationale": "Tests part-of-speech contrast using that as a conjunction alongside continuing mid-clause ' who' and ' is'; the text does not match the hypothesis's trigger literally because no fronted dependent element precedes any resumed main clause.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Workers tossed one dented tin can beside the statue of King George I while athletes run a brisk evening run nearby.",
+      "rationale": "Tests part-of-speech shifts of trigger words (' can' as a noun, ' I' as a Roman numeral) plus 'run' as verb and noun; the text does not match the hypothesis's trigger literally because there is no fronted dependent element or resumed clause onset.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "A sharp partisan divide deepened between coastal fishermen and inland growers near the end of the commercial salmon season.",
+      "rationale": "Tests alternate WordNet senses of top-example peak words divide (a disagreement) and end (a point in time) with no clause resumption; the text does not match the hypothesis's trigger literally because it contains no fronted dependent element or listed trigger token.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "// nightly status\n// They've cleared every queue\n// Nobody has reported an outage\n// Routine patches may begin Monday",
+      "rationale": "Tests unusual position (multiline code comments after newlines) containing \"'ve\", ' has', and ' may' without clause resumption; the text does not match the hypothesis's trigger literally because it is commented log text with no fronted dependent element.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The central library opens nine reading rooms each weekday for students, retired teachers, and neighborhood readers. Catalogers inspect incoming hardcovers, print adhesive spine labels, and apply clear protective jackets along the worktable. Reference clerks answer phone inquiries about map holdings, microfiche reels, census tables, and local newspaper archives. A brass book return slot collects paperbacks overnight and guides each volume smoothly down padded canvas chutes. Shelvers roll squeaky steel carts between walnut stacks and alphabetize biography editions by author surname. The main atrium features tall clerestory windows, oak tables, green glass lamps, and cork bulletin boards. Maintenance crews dust ceiling vents, oil sliding ladders, check smoke sensors, and tighten loose chair bolts. A digital kiosk displays what titles a patron has borrowed and prints simple paper due-date slips. Volunteers repair torn dust jackets with archival tape and glue loose endpapers inside wooden presses. The basement periodical bay stores bound journals covering horticulture, aviation, civil engineering, geology, and regional history. Children gather beside low blue cushions where storytellers read illustrated fables about foxes, trains, and tugboats. Youth librarians suggest sturdy board books that could withstand rough handling by toddlers throughout busy Saturdays. Acoustic tiles line the study booths so writers may draft essays without distraction from lobby footsteps. A quiet courier van shuttles interlibrary boxes across branch buildings, civic centers, and suburban schools. Archival scanners capture brittle letters onto high-contrast image files that preserve faded ink strokes permanently. The circulation desk holds spare pencils, magnifying sheets, rubber bands, plastic clips, and laminated floor maps. Night custodians sweep granite entry steps, mop tiled restrooms, empty recycling bins, and lock heavy glass doors. Visitors who forget reading glasses can borrow clean plastic frames from the front hospitality tray. A veteran binder knows which cotton thread is strong enough for oversized folio atlases and scrapbooks. Study rooms offer whiteboards, rolling stools, power strips, Ethernet jacks, and sturdy maple desks. The annex houses microform printers, braille embossers, large-print mysteries, and foreign language phrasebooks. Branch directors debate what possible layout adjustments would widen wheelchair lanes near the main checkout counter. Music shelves organize vinyl records, miniature orchestral scores, guitar chord books, and brass band charts. A small terrace behind the east wall shades stone benches beneath mature ginkgo and dogwood trees. Staff accountants track paper invoices, ink cartridges, shelving brackets, postage stamps, and software renewals every quarter. Local historians donate family diaries, postcard albums, hand-drawn parcel maps, and faded theater programs. Security guards walk quiet loops across mezzanine balconies and verify that roof hatches stay securely latched. Committee members review critical roof leaks before they can recommend replacement tiles and copper flashing strips. Morning patrons appreciate punctual door openings, tidy magazine racks, warm lighting, and calm study spaces. Our staff believes we have built a welcoming civic space that serves curious minds across generations. Clear hallway signage guides first-time guests directly toward elevator banks, coat hooks, and quiet computer stations.",
+      "rationale": "Tests context-length independence and serial-list/continuing-token suppression across a 512+ token library passage containing mid-clause ' what', ' has', ' suggest', ' could', ' may', ' who', ' can', ' is', ' possible', ' would', ' critical', and ' we'; the text does not match the hypothesis's trigger literally because every sentence opens directly with a noun-phrase subject and no fronted dependent element appears anywhere.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The riverside wool mill operated water-powered carding drums and heavy wooden looms along brick spinning galleries. Apprentices sorted raw fleece by staple length, burr count, grease content, and natural cream shade. Wide cedar vats steamed soapy rinse water above sunken stone drains and cast-iron overflow pipes. Weavers threaded taut warp yarns through brass reeds, wooden heddles, shuttles, and swinging beater frames. A massive oak waterwheel drove leather pulley belts across three timber floors without electric motors. Dye masters stirred crushed indigo cakes, madder root, walnut hulls, and alum crystals inside copper kettles. Checkers carried an old oil can between creaking shafts to lubricate worn bronze sleeve bearings. An iron railing marked a narrow divide between the damp scouring cellar and the dry warping loft. Inspectors flagged loose weft threads near the end of each woven blanket bolt for careful darning. Skilled finishers run thick twill flannel through spinning teasel cylinders during the final nap run. Supervisors knew that cold alpine water kept that pale merino fleece soft without harsh matting. Could a single broken gear tooth halt the entire upper spinning frame for two working days? Boiler attendants shoveled dry coal into riveted fireboxes and watched brass pressure needles hover steadily. Fulling troughs pounded damp cloth beneath weighted oak mallets until dense felt fibers locked tightly. A carpenter patched splintered floorboards using square iron nails, seasoned pine planks, and wooden shims. Mill hands stretched washed yardage across tall wooden tenter frames facing the breezy meadow grass. Shipping clerks weighed folded wool bolts on balance beams and stamped canvas bales with stencil ink. Ledger keepers recorded what raw weight each farmer delivered and calculated what credit would clear accounts. Night watchmen patrolled timber stairwells carrying tin lanterns to spot smoldering lint near hot journals. A stone dam guided river runoff into the narrow millrace beside mossy granite sluice gates. Mule spinners spliced snapping roving strands with practiced thumb twists and never lost steady cadence. Owners debated whether they could upgrade belt guards or widen cramped aisles beside loud shuttle boxes. Wagon teams hauled dyed serge rolls along muddy towpaths toward canal barges waiting downstream. A roof bell signaled shift rotations, lunch pauses, storm closures, and early holiday dismissals reliably. Mechanics measured shaft wobble with chalk pointers and kept spare leather lacing on workshop pegs. Who decides which blended tweed pattern is suitable for heavy winter overcoats in wet coastal markets? Junior helpers swept loose wool lint beneath combing rollers and filled burlap sacks for mattress makers. Engineers note that seasonal drought has slowed wheel rotation and may lower daily yarn output. Sample books preserved tiny fabric swatches showing herringbone checks, plaid stripes, heather grays, and navy worsteds. Quality clerks test critical seam strength because shoppers expect sturdy coats that endure rough weather. Museum guides explain how antique looms work and suggest possible repairs for brittle wooden shuttles. Historic records confirm we still admire durable wool cloth woven inside quiet valley mills.",
+      "rationale": "Tests context-length independence across a second 512+ token genre containing bare sentence-starting Could/Who questions, ' can' (noun), ' divide', ' end', ' run' (verb and noun), 'that' (conjunction and determiner), and continuing triggers; the text does not match the hypothesis's trigger literally because no fronted dependent element precedes any main clause.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Having preheated the cast-iron skillet until faint wisps of smoke appeared, could you sear the marinated sea bass briefly?",
+      "rationale": "Tests clause resumption after a fronted participial phrase ending in a comma with a culinary request opening on ' could'; the text matches the hypothesis's trigger literally.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "If regional governors shifted half the harbor tariffs to coastal rail freight rather than marble arenas would rural shipping rebound quickly?",
+      "rationale": "Tests clause resumption after a fronted if-clause with no comma before a question opening on ' would'; the text matches the hypothesis's trigger literally.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Under low atmospheric pressure at high altitude, is it possible to administer the saline drip without warming the tubing first?",
+      "rationale": "Tests a medical cross-dataset holdout with a fronted prepositional phrase closing at a comma before a possibility question (' is', ' possible'); the text matches the hypothesis's trigger literally.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "When external auditors flag recurring discrepancies across consecutive ledger entries, I suggest freezing discretionary reimbursements until trustees review every receipt carefully.",
+      "rationale": "Tests a legal/accounting cross-dataset holdout with a fronted when-clause closing at a comma before a suggestion clause (' I', ' suggest'); the text matches the hypothesis's trigger literally.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Dr. Evelyn Okafor, the lead seismologist monitoring the volcanic caldera, may issue a mandatory evacuation bulletin before sunrise Tuesday.",
+      "rationale": "Tests clause resumption after a fronted appositive phrase closing at a comma right before the opening modal ' may'; the text matches the hypothesis's trigger literally.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Once airborne, they should confirm cabin pressure readings twice before crossing the steep alpine ridge.",
+      "rationale": "Tests a two-token fronted element and paraphrase holdout without any listed trigger string, resuming after a comma with subject pronoun ' they' and modal ' should'; the text matches the hypothesis's described structural and category trigger literally.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "If the furnace thermocouple drifts beyond three degrees from the calibrated baseline, it must shut down automatically because uniform tempering remains essential for turbine blades.",
+      "rationale": "Tests a paraphrase holdout without any listed trigger string, resuming after an if-clause comma with subject pronoun ' it' and obligation modal ' must'; the text matches the hypothesis's described structural and category trigger literally.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Scene two opens after dusk.\nAlong the flooded canal path who anchored the old wooden footbridge, and what kept the iron chain intact?",
+      "rationale": "Tests unusual position (after a newline) and no-comma closure after a fronted prepositional phrase before a resumed question opening on ' who'; the text matches the hypothesis's trigger literally.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Facing severe aquifer depletion across four arid counties, we can prioritize drip irrigation grants immediately so that critical summer harvests survive prolonged heatwaves ahead.",
+      "rationale": "Tests clause resumption after a fronted participial phrase closing at a comma before subject pronoun ' we' and modal ' can' in a policy context; the text matches the hypothesis's trigger literally.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The desert observatory sits atop a flat basalt plateau above dry juniper slopes and quiet gravel canyons. Engineers built the main dome forty years ago using riveted steel arches, painted aluminum shutters, and concrete anchor piers. The primary mirror rests inside a sturdy cradle with twenty pneumatic support pads beneath the silvered glass disk. Daylight crews scrub dust from the lower louvers and grease the heavy azimuth bearings along the circular steel track. A backup diesel generator supplies steady power for the cooling pumps, server racks, and hallway lamps. Data clerks store raw camera frames on redundant magnetic tapes arranged neatly across three locked metal cabinets. Every evening log records barometric pressure, wind speed, relative humidity, sky transparency, and shutter motor temperature. Two narrow asphalt lanes connect the summit compound to a small supply depot along the county highway. Night assistants inspect the quartz calibration lamps and wipe fingerprints from the brass finder scope eyepieces. The spectrograph room keeps a constant thermal balance through thick foam insulation and quiet chilled glycol pipes. Staff astronomers brew dark coffee inside the break annex beside worn star atlases and stacked paper charts. A mechanical shutter curtain shields the delicate detector chip from accidental flashlight beams during routine instrument swaps. Radio dishes on the western ridge track faint hydrogen signals across distant spiral galaxies without human steering. Local ranchers drive cattle past the locked perimeter gate every autumn and greet the passing maintenance truck. Cloud cameras capture panoramic fish-eye photographs of the horizon every five minutes for the weather archive. The darkroom holds glass photographic plates from early comet surveys wrapped inside acid-free cotton sleeves. Optical bench rails carry precision prisms, narrowband glass filters, shutter blades, and miniature stepping motors. Winter storms coat the outside catwalk railings with thick frost and slow the morning commute from town. Visiting doctoral fellows reserve dormitory bunks months ahead and unpack delicate laptop adapters onto plywood desks. Solitary barn owls perch on the unused weather tower and hunt desert mice across the rocky apron. The basement workshop houses a vintage lathe, calipers, spare circuit boards, brass fasteners, and coiled copper wire. Fiber-optic cables lie buried inside sandy trenches to shield sensitive network traffic from seasonal lightning strikes. Morning sunlight warms the south masonry wall while red-tailed hawks circle silently overhead in rising thermal currents. A digital clock above the control desk displays sidereal time in bright amber numerals for easy reading. Archival ledgers preserve decades of eyepiece sketches, plate exposure durations, and mirror recoating dates. Fuel tankers deliver heating propane twice each quarter and park beside the gravel turnaround loop. Cleanroom stewards wear lint-free coveralls and cotton gloves to protect freshly coated aluminum optical flats. An iron weather vane spins steadily above the roof edge and points toward incoming desert gusts. Whenever stray glare from the eastern valley threatens the spectrograph exposure, is it critical that observers seal the secondary baffle before midnight?",
+      "rationale": "Tests the claim that long prefaces neither help nor hurt by placing a fronted whenever-clause closing at a comma before ' is' and ' critical' at the end of a 512+ token observatory passage with no earlier fronted clauses; the text matches the hypothesis's trigger literally.",
+      "expected_active": true,
+      "rival_expected_active": []
+    }
+  ]
+}

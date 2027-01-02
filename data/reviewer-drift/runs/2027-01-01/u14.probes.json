@@ -1,0 +1,154 @@
+{
+  "probes": [
+    {
+      "text": "The baker placed each sourdough loaf inside a cast-iron pot and dusted the warm crust with a pinch of toasted fennel seed.",
+      "rationale": "Tests the primary verb-phrase-attached adverbial means preposition 'with' followed by 'a' in a novel culinary context; the text literally matches the hypothesis's 'with' + 'a' means trigger.",
+      "expected_active": true
+    },
+    {
+      "text": "Clinicians lowered hospital readmissions across rural counties through scheduling brief follow-up phone calls shortly after each patient returned home.",
+      "rationale": "Tests the claimed preposition 'through' followed by a gerund object ('scheduling') in a healthcare holdout not represented in the top examples; the text literally matches the hypothesis's 'through' + gerund means trigger.",
+      "expected_active": true
+    },
+    {
+      "text": "// Estimate rolling checkout latency percentiles for active storefront queues using an exponential decay window so older spikes fade cleanly.",
+      "rationale": "Tests the claimed preposition 'using' followed by 'an' in an unusual position inside a software code comment; the text literally matches the hypothesis's 'using' + 'an' means trigger.",
+      "expected_active": true
+    },
+    {
+      "text": "Automated control sensors promptly alert overnight technicians via encrypted pager messages whenever boiler temperature climbs past the approved safety margin.",
+      "rationale": "Tests the claimed preposition 'via' with a bare plural noun phrase (no determiner 'a/an/their/his') in an industrial monitoring context; the text literally matches the hypothesis's 'via' means trigger.",
+      "expected_active": true
+    },
+    {
+      "text": "Sixteenth-century merchants frequently dodged highway bandits along steep mountain passes by traveling in armed caravans that shared guards and pack mules.",
+      "rationale": "Tests the claimed preposition 'by' followed by a gerund ('traveling') mid-sentence in a historical genre; the text literally matches the hypothesis's 'by' + gerund means trigger.",
+      "expected_active": true
+    },
+    {
+      "text": "By submission of a signed paper ballot before midnight, union members approve the revised pension plan for the next cycle.",
+      "rationale": "Tests sentence-initial 'By' followed by a nominalized means noun ('submission') paraphrasing the example's 'By payment'; the text literally matches the hypothesis's sentence-initial 'By' means trigger.",
+      "expected_active": true
+    },
+    {
+      "text": "Workshop Notes:\nThe carpenter anchored the warped pine bookshelf to the wall with 4 heavy steel brackets screwed into plaster studs.",
+      "rationale": "Tests the claimed preposition 'with' followed by a numeric digit ('4') positioned right after a newline heading; the text literally matches the hypothesis's 'with' + number means trigger.",
+      "expected_active": true
+    },
+    {
+      "text": "Inside a cramped attic workshop above an old maritime library, Thomas cleared fresh linen cloths across his oak workbench before unfastening the pine shipping crate. Rain drummed softly against dusty dormer panes as afternoon light faded behind heavy slate clouds. The crate held a nineteenth-century brass astronomical regulator built in Geneva for coastal navigation trials. Years of damp harbor air had coated its twin weight pulleys in dull green oxidation, while tiny flakes of brittle dried oil clung around every steel pinion.\n\nThomas lifted the heavy glass front door off its tarnished hinges and rested it vertically against a cork-lined cabinet wall. He recorded serial markings stamped beneath the silvered chapter ring inside a worn leather ledger, noting slight tool scratches left after some forgotten repair decades earlier. A single brass screw had fractured flush inside the lower pillar plate, forcing him to pause and examine the surrounding threads under a tabletop magnifier. He dabbed clear solvent onto the stubborn remnant, waited ten patient minutes, and nudged it counterclockwise until the threaded stub rotated free.\n\nNext he removed the gilded spade hands, lifting each delicate pointer straight upward off the central arbor so the fragile porcelain dial would stay unblemished. Two hairline cracks crossed the Roman numeral six, yet every painted minute track remained crisp and legible. He placed the dial face up inside a shallow cedar tray and pulled a clean muslin sheet over the rim to block drifting sawdust.\n\nFor nearly three hours Thomas inspected gear teeth one quadrant at a time, counting pivots and measuring endshake across the bronze plates. The escapement wheel showed uneven wear along two sloped faces, likely caused after careless reassembly at some provincial harbor shop. Rather than replacing the historic wheel outright, he polished the dulled tips on a flat Arkansas oilstone until light glinted evenly across every tooth. He brushed away gray grit, dipped the cleaned movement parts in warm mineral bath trays, and laid each small brass wheel atop absorbent blotting paper to dry.\n\nHe then checked the varnished mahogany pendulum rod, tightening its lower rating nut half a turn after noting a slight curve near the suspension hook. The brass bob swung cleanly inside the empty mahogany case.\n\nEvening wind rattled the gutters outside while the brass lamp cast long amber shadows along the timber rafters. One fragile hairspring waited at the very back of the cedar box, coiled tightly beside spare blued screws and tiny jewel bearings. Thomas straightened his aching shoulders, took a calm breath, and picked up a pair of nonmagnetic bronze tweezers. The watchmaker eased the delicate balance spring into its ruby jewel socket with remarkable patience as distant thunder rattled the attic skylight. Slowly the escapement resumed its steady ticking cadence beneath the warm brass desk lamp.",
+      "rationale": "Long-context holdout placing the manner preposition 'with' and a bare manner noun ('remarkable patience') past 512 tokens inside a fiction passage with no earlier trigger tokens; the text literally matches the hypothesis's adverbial manner 'with' trigger.",
+      "expected_active": true
+    },
+    {
+      "text": "Supreme Court Reporter Excerpt:\n384 U.S. 436 (1966)\nChief Justice Warren delivered the opinion outlining procedural safeguards during custodial police interrogation.",
+      "rationale": "Tests the separate legal-citation leftover concept using a U.S. Reports citation year directly followed by a newline after a heading; the text literally matches the hypothesis's legal citation year ')\\n' trigger and contains no means preposition.",
+      "expected_active": true
+    },
+    {
+      "text": "847 F.3d 1219 (2017)\nAppellants challenge the federal district order denying preliminary injunctive relief over several disputed municipal zoning ordinances.",
+      "rationale": "Tests the separate legal-citation leftover concept using a Federal Reporter citation year directly followed by a newline at the start of the probe; the text literally matches the hypothesis's legal citation year ')\\n' trigger and contains no means preposition.",
+      "expected_active": true
+    },
+    {
+      "text": "On Saturday morning, Maya walked to the neighborhood farmers market with a friend from her ceramics workshop to buy fresh peaches.",
+      "rationale": "Tests the comitative accompaniment role of 'with' + 'a' explicitly excluded by the hypothesis; although it shares the surface tokens 'with' and 'a', it does not match the adverbial means/manner/circumstance trigger.",
+      "expected_active": false
+    },
+    {
+      "text": "The antique walnut clock with a cracked glass door chimed softly every hour inside the quiet foyer of the old inn.",
+      "rationale": "Tests a subject-noun-modifying 'with a' prepositional phrase explicitly excluded by the hypothesis; although it shares the surface tokens 'with' and 'a', it modifies the noun 'clock' rather than a verb phrase and does not match the trigger.",
+      "expected_active": false
+    },
+    {
+      "text": "Several vintage touring motorcycles with their original chrome fenders occupied the bright front window of the downtown repair garage all week.",
+      "rationale": "Tests a subject-noun-modifying 'with their' phrase explicitly excluded by the hypothesis; although it shares the surface tokens 'with' and 'their', it attaches to the noun 'motorcycles' rather than a verb phrase and does not match the trigger.",
+      "expected_active": false
+    },
+    {
+      "text": "After the evening choir recital ended, Owen sat silently on the wooden porch steps with his older brother awaiting the local bus.",
+      "rationale": "Tests comitative accompaniment 'with' + 'his' in a verb-adjacent slot; although it shares the surface tokens 'with' and 'his', it denotes companionship rather than means/manner/circumstance and does not match the trigger.",
+      "expected_active": false
+    },
+    {
+      "text": "Civic planners began remodeling the northern half of Willow Park during an unusually mild autumn, hoping to turn a neglected gravel lot into a quiet neighborhood plaza. For decades the parcel had served mainly as overflow parking during weekend craft fairs and summer concerts. Compaction from heavy trucks had choked tree roots, while shallow puddles lingered along broken asphalt borders long after each passing storm. Neighbors frequently asked city council members to restore shade, benches, and permeable walkways before another hot season arrived.\n\nLandscape architects surveyed existing oaks first, mapping wide root zones so construction crews would avoid cutting major branches or burying trunks under deep soil. Soil specialists collected core samples across twelve grid locations, discovering dense clay just eight inches beneath the surface. Engineers recommended tearing out the cracked pavement, installing crushed limestone trenches beneath porous stone pavers, and planting native sedges around low rain gardens that could soak up sudden runoff.\n\nDuring early winter, crews set orange fencing around the perimeter and removed corroded chain-link gates that had rusted shut years earlier. Volunteer gardeners spent three chilly Saturdays clearing overgrown ivy from low fieldstone retaining walls and salvaging reusable granite curbs stacked behind the old maintenance shed. Local high school carpentry students fabricated cedar trellis frames inside their shop classroom, finishing each joint cleanly before delivering the panels flat onto pallets.\n\nSpring brought steady progress across the plaza once deep frost finally left the clay subsoil. Masons laid curving paths of pale sandstone blocks across gentle contours that led guests past fragrant lavender beds toward the central clearing. Electricians buried shallow conduit lines beneath the turf to power shielded warm bollards along the eastern steps, keeping night glare minimal for neighboring apartments and migrating birds. Arborists mulched every young redbud sapling generously and rigged simple burlap windbreaks around tender foliage facing open north gusts.\n\nPublic art organizers commissioned a local blacksmith to forge curved bronze handrails along the wheelchair ramp and decorative oak-leaf medallions set directly into the stone wall caps. Residents paused outside the temporary fences each weekday afternoon to inspect progress, photograph blossoming dogwoods, and debate which heirloom roses belonged beside the southern archway once opening ceremonies arrived.\n\nNear late May, city crews filled the stone basin at the center of the clearing and tested a modest recirculating pump hidden inside a locked cedar vault. Clear sheets of water spilled softly down stepped slate ledges into a shallow pebble pool, drawing sparrows and curious toddlers almost immediately. Neighborhood families gathered along the lawn edges at dusk as pale string bulbs flickered to life overhead. A wooden bench with a brass plaque now stands near the courtyard fountain, welcoming visitors every morning of the year.",
+      "rationale": "Long-context hard negative matched in length to the long holdout, placing a noun-modifying 'with a' phrase ('bench with a brass plaque') past 512 tokens; it shares the surface tokens 'with' and 'a' but modifies a subject noun and does not match the hypothesis's verb-phrase means trigger.",
+      "expected_active": false
+    },
+    {
+      "text": "The tall lobby mural inside the civic library atrium was painted by a local muralist during the centennial renovation project last spring.",
+      "rationale": "Tests the passive-agent role of 'by a' explicitly excluded by the hypothesis; although it contains the surface tokens 'by' and 'a', it marks a passive agent rather than means/manner/circumstance and does not match the trigger.",
+      "expected_active": false
+    },
+    {
+      "text": "Exhausted after the steep ridge climb, the tired hikers rested briefly by a mossy granite boulder overlooking the foggy coastal harbor.",
+      "rationale": "Tests the spatial proximity sense of 'by a' (meaning beside); although it contains the surface tokens 'by' and 'a' right after a verb phrase, it expresses location rather than means/manner/circumstance and does not match the trigger.",
+      "expected_active": false
+    },
+    {
+      "text": "All regional roofing contractors must submit finalized cost estimates by Thursday afternoon so the school board can compare bids next week.",
+      "rationale": "Tests the temporal deadline sense of 'by' after a verb phrase; although it contains the surface token 'by', it expresses a due date rather than means/manner/circumstance and does not match the trigger.",
+      "expected_active": false
+    },
+    {
+      "text": "Growers across the lower San Joaquin flats faced consecutive dry winters that left deep wells far below historic levels. Older open earthen ditches lost substantial volumes to hot afternoon evaporation and seepage into porous sandy strata before any stream ever reached distant almond blocks. County hydrologists published stark groundwater balance charts each spring, urging farm cooperatives to modernize conveyance lines and meter every seasonal withdrawal accurately.\n\nInitial engineering studies focused on replacing broad unlined canals running from the main aqueduct turnout toward low alluvial orchards. Buried corrugated plastic pipes promised sharp cuts in wasted moisture while clearing space for narrow access roads and native pollinator strips along ditch edges. Soil crews dug shallow inspection trenches every half mile, checking for buried telephone cables, rocky hardpan lenses, and perched saline layers that might slow heavy trenching machines. Local drainage boards reviewed every preliminary route drawing during open evening meetings, adjusting several lateral turnouts so small organic vegetable plots would retain reliable access during peak summer weeks.\n\nFinancial planning consumed an entire winter before construction crews mobilized. Small family orchards lacked cash reserves for major upfront capital outlays, so cooperative managers drafted tiered repayment schedules linked to annual acreage assessments. State conservation grants covered roughly one third of total material expenses, while low-interest bonds funded booster stations, pressure-regulating valves, and ultrasonic flow gauges mounted at every farm turnout gate. Accountants audited quarterly contractor invoices closely, verifying prevailing labor wages and steel supplier certificates before releasing milestone checks.\n\nWork crews operated in staggered dawn shifts during late autumn to avoid disrupting harvest trucks hauling almonds toward hulling barns. Excavators cut crisp rectangular trenches five feet deep, lined bedding sand evenly along the base, and lowered thick pipe sections into position carefully. Technicians heat-fused each seam, pressurized finished loops overnight to detect leaks, and backfilled excavated dirt in compacted lifts so tractor wheels would not crush the buried conduit later.\n\nParallel upgrades targeted aging pump houses perched atop concrete sump basins along the southern terrace. Decades of sandy grit had worn down bronze impellers and scorched copper motor windings, causing frequent shutdowns during critical July heat waves. Mechanics swapped out corroded electrical panels, installed variable-frequency drives capable of adjusting flow smoothly, and added solar telemetry radios so supervisors could check basin depth from office tablets.\n\nAfter fourteen months of steady construction, valve operators cracked open the primary headgate and filled the newly buried distribution network slowly. Flow meters confirmed stable pressure across thirty-two participating orchards stretching nearly nine miles south of the river turnout. The damaged irrigation pumps were replaced by their municipal water district before summer drought restrictions took effect. Officials later noted lower energy bills, steadier soil moisture across every monitored block, and improved winter aquifer recovery.",
+      "rationale": "Long-context hard negative matched in length to the long holdout, placing a passive-agent 'by their' phrase ('replaced by their municipal water district') past 512 tokens; it contains 'by' and 'their' but marks a passive agent explicitly excluded by the hypothesis and does not match the trigger.",
+      "expected_active": false
+    },
+    {
+      "text": "Before dawn, the heavy freight train rumbled slowly through a narrow granite tunnel carved deep beneath the snow-covered mountain ridge outside town.",
+      "rationale": "Tests the spatial-motion sense of 'through a' rather than abstract means; although it contains 'through' and 'a' after a verb phrase, it describes physical passage through a tunnel and does not match the hypothesis's means/manner/circumstance trigger.",
+      "expected_active": false
+    },
+    {
+      "text": "The municipal botanical conservatory stays open late through November so evening guests can admire rare chrysanthemums blooming under warm glass domes.",
+      "rationale": "Tests the temporal-duration sense of 'through' rather than means; although it contains the surface token 'through' after a verb phrase, it denotes an end month rather than means/manner/circumstance and does not match the trigger.",
+      "expected_active": false
+    },
+    {
+      "text": "Graduate researchers in the basement laboratory are using a new optical microscope to photograph dividing yeast cells during the winter semester.",
+      "rationale": "Tests 'using a' as the main progressive verb phrase ('are using') rather than an adverbial preposition attached to a preceding verb phrase; although it contains 'using' and 'a', it does not match the hypothesis's syntactic role trigger.",
+      "expected_active": false
+    },
+    {
+      "text": "Tourists lingered outside a sunlit espresso shop along the historic Via Giulia while distant church bells echoed softly across central Rome.",
+      "rationale": "Tests the proper-noun street-name sense of 'Via' rather than the adverbial preposition 'via'; although it uses the same word form in a different capitalization and sense, it does not match the hypothesis's preposition trigger.",
+      "expected_active": false
+    },
+    {
+      "text": "The coaches argued heatedly about their defensive rotation for a whole hour while local reporters waited patiently outside the locker room.",
+      "rationale": "Tests the excluded non-means prepositions 'about' and 'for' in the same sports-domain verb-phrase slot paired with claimed object tokens 'their' and 'a'; the text contains none of the hypothesis's means prepositions or legal citation trigger.",
+      "expected_active": false
+    },
+    {
+      "text": "The curator reminded the trustees of his earlier budget estimate in an urgent memo sent hours before the evening auction closed.",
+      "rationale": "Tests the excluded non-means prepositions 'of' and 'in' in verb-phrase slots paired with claimed object tokens 'his' and 'an'; the text contains none of the hypothesis's means prepositions or legal citation trigger.",
+      "expected_active": false
+    },
+    {
+      "text": "The tenant laughed at a billing error after their landlord demanded early payment for the unused basement storage cage last Monday.",
+      "rationale": "Tests the excluded non-means prepositions 'at' and 'after' alongside the claimed tokens 'a', 'their', and 'payment' without 'By'; the text does not match the hypothesis's adverbial means preposition or legal citation trigger.",
+      "expected_active": false
+    },
+    {
+      "text": "Global Freshwater Atlas (2022)\nRegional maps document reservoir storage trends across arid inland basins over the past two decades.",
+      "rationale": "Tests the legal-citation leftover boundary using a non-legal report title ending in a parenthesized year followed directly by a newline; although it contains '(2022)\\n', it is not a legal citation and does not match the hypothesis's trigger.",
+      "expected_active": false
+    },
+    {
+      "text": "In Reynolds v. Cooper, 412 F.2d 785 (1969), the appellate panel reversed an evidentiary ruling regarding business records during civil trial.",
+      "rationale": "Tests the legal-citation leftover boundary with a genuine legal citation year followed by a comma rather than a newline; because it lacks ')\\n' directly after the year, it does not match the hypothesis's trigger.",
+      "expected_active": false
+    },
+    {
+      "text": "Bramwell v. Tidewater Transit, No. 21-308 (S.D. Fla.)\nPlaintiffs filed supplemental exhibits addressing municipal permit deadlines ahead of scheduled oral argument.",
+      "rationale": "Tests the legal-citation leftover boundary using a court abbreviation inside parentheses followed directly by a newline rather than a year; although it contains ')\\n' in legal text, it does not close a citation year and does not match the hypothesis's trigger.",
+      "expected_active": false
+    },
+    {
+      "text": "495 U.S. 207 (1990) \nRespondent requested extended briefing concerning interstate commerce limits prior to the opening session next October.",
+      "rationale": "Tests the legal-citation leftover boundary with a legal citation year followed by a trailing space before the newline; because it is not followed directly by '\\n' to form ')\\n', it does not match the hypothesis's trigger.",
+      "expected_active": false
+    }
+  ]
+}

@@ -1,0 +1,184 @@
+{
+  "probes": [
+    {
+      "text": "The technicians had to run the diagnostic script twice before the backup server cleared the backlog and resumed normal network traffic.",
+      "rationale": "Tests the required POS pair word 'run' used as a mid-sentence verb inside a single sentence starting with a determiner; no content word immediately follows a sentence boundary, so the hypothesis trigger is not matched literally.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "They celebrated a surprisingly smooth run across the steep alpine trail despite bitter gusts and wet slate slowing every final descent.",
+      "rationale": "Tests the required POS pair word 'run' used as a mid-sentence noun inside a single sentence starting with a pronoun; no content word immediately follows a sentence boundary, so the hypothesis trigger is not matched literally.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "However, nobody on the zoning board expected that particular warehouse near the canal to survive three consecutive winter floods without structural repairs.",
+      "rationale": "Tests the required POS pair word 'that' used as a mid-sentence determiner inside a sentence opening with a discourse connective; no content word immediately follows a sentence boundary, so the hypothesis trigger is not matched literally.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "A frequent flaw in the forecast is that analysts assume buyers will pay full price even when household savings shrink quite sharply.",
+      "rationale": "Tests the required POS pair word 'that' used as a mid-sentence subordinating conjunction in a copular 'is that' frame resembling the top examples; no content word immediately follows a sentence boundary, so the hypothesis trigger is not matched literally.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "It was noted in the handbook titled Resorption, Gait, and Milk that licensed Practitioners still disagree about dietary calcium targets for older adults.",
+      "rationale": "Tests the claimed tokens 'Resorption', 'Gait', 'Milk', and 'Practitioners' capitalized mid-sentence and after commas in a sentence opening with 'It'; no content word follows a period, question mark, or line break, so the hypothesis trigger is not matched literally.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Although the bulletin highlighted Walking, Differences, and Competencies across regional Events, enrollment among first-year students dropped slightly compared with the prior autumn term.",
+      "rationale": "Tests the claimed trigger stems 'Walking', 'Differences', 'Compet', and 'Event' capitalized mid-sentence and after a comma in a sentence opening with 'Although'; no content word follows a sentence boundary, so the hypothesis trigger is not matched literally.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "These slides on Intravenous therapy, Stiffness grading, U-shaped catheters, and Vital signs broadened our understanding of pediatric triage inside crowded rural wards.",
+      "rationale": "Tests the claimed trigger stems 'Intra', 'St', 'U', and 'Vital' capitalized mid-sentence and after commas in a sentence opening with 'These'; no content word follows a sentence boundary, so the hypothesis trigger is not matched literally.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The ferry reached the harbor before dusk. However, the cargo remained locked on deck until customs officers cleared the freight manifests.",
+      "rationale": "Tests a period boundary followed by the discourse connective 'However,' which the hypothesis explicitly excludes; no content word immediately follows the period, so the hypothesis trigger is not matched literally.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The dean declined the chance of appealing the ruling. It seemed wiser to accept the panel decision and revise the hiring policy.",
+      "rationale": "Tests a mid-sentence noun-plus-'of'-gerund frame followed by a period and the excluded pronoun 'It'; no content word immediately follows the sentence boundary, so the hypothesis trigger is not matched literally.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "This alternative approach would be to mirror the ledger every hour. The secondary cluster stays idle unless the primary node stops responding.",
+      "rationale": "Tests a mid-sentence 'would be to' infinitive frame followed by a period and the excluded determiner 'The'; no content word immediately follows the sentence boundary, so the hypothesis trigger is not matched literally.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Did the archivist locate the missing ledger before closing? She searched every basement shelf twice before finding it behind the map cabinets.",
+      "rationale": "Tests a question-mark boundary followed by the pronoun 'She' in a prompt opening with the auxiliary 'Did'; no content word immediately follows a sentence boundary, so the hypothesis trigger is not matched literally.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The crew admitted to not having the spare valve\nThis delay forced the plant manager to halt bottling operations until Wednesday morning.",
+      "rationale": "Tests a mid-sentence 'not having' phrase followed by a single newline and the determiner 'This'; no content word immediately follows the line break, so the hypothesis trigger is not matched literally.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The coating endures at least 30 cycles of salt spray testing\n\nThey still rinse the marine fittings every month before dry storage begins.",
+      "rationale": "Tests a mid-sentence 'at least 30 cycles' phrase followed by a paragraph break and the pronoun 'They'; no content word immediately follows the paragraph break, so the hypothesis trigger is not matched literally.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The memo lists three areas needing urgent upgrades: thermal throttling under sustained load, fragile hinge brackets, and erratic battery calibration during cold snaps.",
+      "rationale": "Tests a mid-sentence colon delimiter introducing a noun-phrase list, mirroring the top colon example; colons are not listed as sentence boundaries in the hypothesis, so the trigger is not matched literally.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "In the clinic led by Dr. Morales, 34 of the 62 participants (54.8%) reported milder fatigue after switching from the older U.S. regimen.",
+      "rationale": "Tests non-sentence periods in honorifics, abbreviations, and decimals alongside a parenthetical percentage-plus-verb frame; none of those periods mark a sentence boundary, so the hypothesis trigger is not matched literally.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Nevertheless, of particular interest are the optical sensor array, a brass mounting ring, and dual Bluetooth transmitters fitted inside the waterproof housing.",
+      "rationale": "Tests an inverted 'of particular interest are' copular frame opening with a discourse connective; no content word immediately follows a sentence boundary, so the hypothesis trigger is not matched literally.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The delegates briefed Senator Alvarez in Brussels on Tuesday; they later praised the Nordic Council and booked follow-up sessions for October in Geneva.",
+      "rationale": "Tests mid-sentence capitalized proper nouns and a semicolon delimiter followed by a pronoun; semicolons are not sentence boundaries and no content word follows one, so the hypothesis trigger is not matched literally.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "# the retry helper skips transient timeouts when the upstream queue drops packets, so we keep the backoff capped below twenty seconds",
+      "rationale": "Tests a code-comment genre opening with a determiner and containing no periods, question marks, or line breaks; no content word follows a sentence boundary, so the hypothesis trigger is not matched literally.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Although the municipal advisory council drafted this comprehensive charter to clarify how county agencies coordinate regional public health programs, rural clinics, school cafeterias, senior centers, and mobile triage vans across twelve neighboring valleys without duplicating inspections or delaying emergency grants, the final memorandum remains a single binding mandate that asks every appointed director to track seasonal staffing shortages, equipment calibration logs, cold-storage fuel reserves, ambulance response intervals, and supply chain bottlenecks across coastal towns and mountain townships alike; it further instructs regional coordinators to verify that dairy suppliers deliver pasteurized milk before dawn, that licensed practitioners document changes in walking speed and gait balance during routine intake screenings, and that hospital pharmacies separate intravenous saline bags from oral antibiotics inside locked temperature-controlled cabinets; meanwhile, the legal subcommittee cautioned that municipal procurement rules forbid unfair competition among local contractors, that audited expense ledgers must reconcile quarterly differences between estimated and actual reimbursements, and that community shelters must protect thermal stability during prolonged winter storms when overhead power lines ice over; moreover, the oversight office emphasized that transparent public reporting builds deeper understanding among taxpayers who attend town hall sessions, who question why preventive clinics require vital funding even during mild flu seasons, and who expect clear explanations whenever bone resorption studies or orthopedic rehab trials recruit older volunteers; yet the council secretary noted that voluntary working groups frequently lose momentum after major sporting events or autumn harvests draw volunteers away from committee hearings, leaving archivists to chase unsigned attendance sheets, incomplete vendor disclosures, missing mileage receipts, and belated engineering assessments from county bridge inspectors; nevertheless, the county treasurer confirmed that reserve accounts hold ample liquidity to bridge delayed federal transfers, to reimburse overtime shifts at community vaccination booths, to repaint fading crosswalks outside elementary schools, and to replace aging backup generators stationed beside municipal water towers and fire halls; therefore, the draft charter asks each township clerk to publish plain-language summaries inside local libraries and post offices, to invite feedback from nurses, teachers, bus drivers, librarians, and small business owners, and to maintain accessible paper binders alongside digital records for residents lacking broadband service; in addition, the ethics panel insists that senior officials disclose any consulting relationships with private laboratories, pharmaceutical distributors, or regional insurers before casting votes on multi-year vendor agreements, so that public confidence stays intact regardless of partisan shifts inside the legislature or turnover among appointed department heads; finally, the steering committee pledges to reconvene each spring to weigh measurable outcomes against initial benchmarks, to retire obsolete reporting forms that burden frontline staff with redundant paperwork, and to refine emergency playbooks whenever evolving clinical evidence reveals safer procedures for serving vulnerable neighbors across every season, and the committee expects every county supervisor to confirm compliance before summer budgets close, keeping long-term clinic staffing, mobile outreach routes, and mutual-aid warehouse reserves steady throughout the coming fiscal cycle.",
+      "rationale": "Tests a length-matched 512+-token single sentence opening with 'Although' and containing lowercase trigger words mid-sentence with only commas, semicolons, and a final period; no content word follows a sentence boundary, so the hypothesis trigger is not matched literally.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The chief engineer reviewing the coastal railway restoration dossier asked whether a single timber trestle spanning the brackish estuary could withstand shifting tides, winter gale surges, and heavier freight locomotives without requiring complete reconstruction before the decade closes; her deputy responded that the principal concern is that corrosion eats quietly into submerged iron fasteners whenever warm summer currents mingle with runoff from nearby limestone quarries, making the option of deferring inspection beyond another autumn season reckless given how many commuters rely on that corridor daily; of particular note are the sagging embankments west of Harbourview Junction, a weathered culvert beneath the salt marsh near Beacon Point, and the timber pilings supporting the narrow passing siding where slow coal wagons occasionally wait while express coaches run past toward Portmore; meanwhile, the hydrology team mapped every drainage ditch cutting across the sandy dunes behind Crescent Cove, checking whether a brief run of heavy coastal squalls could saturate the ballast gravel, loosen rail clips, or undermine stone seawalls built during the late Victorian expansion along Cardigan Bay; their preferred mitigation would be to drive at least 40 galvanized steel sleeves deep into the firm clay bed below the mudline, to pour fresh sulfate-resistant concrete collars around each exposed pier footing, and to bolt flexible expansion plates between neighboring spans before autumn storms return; however, the heritage trust insisted that any visible brace or railing retain the slender silhouette of the original nineteenth-century viaduct, arguing that tourists visiting Cedar Island during July and August photograph the sweeping masonry arches from the ferry deck as much as the lighthouse on Osprey Head; furthermore, the freight operator reminded both committees that overnight closure windows last barely five hours between the final mail train and the dawn milk van, leaving work crews scarcely enough time to position hydraulic jacks, align laser gauges, clear stray timbers, and test signal relays safely; consequently, the planners proposed staging cranes and bundled sleepers on an unused gravel yard beside Elm Street: precast barrier blocks, waterproof epoxy drums, spare anchor rods, and portable floodlights would sit ready behind locked gates while flaggers rehearsed switching sequences with dispatchers from Northbridge Control; although the treasury analyst questioned the upfront expense of hiring specialized dive teams from Glasgow, he acknowledged that staged nighttime repairs avoid shutting down the entire peninsula branch during peak harvest weeks, when orchard growers ship crates of apples and pears inland every single morning; and even the skeptical marine biologist agreed to endorse the revised timetable once the contractor pledged to suspend pile driving during salmon spawning runs, to hang silt curtains around every active barge, and to log daily turbidity readings inside a public ledger open to shoreline residents; so that by the time October fog drifts over the outer breakwater, the restored bridge can carry freight and passenger traffic smoothly again without disturbing nesting seabirds or exhausting the modest maintenance reserve set aside by the regional transport board.",
+      "rationale": "Tests a length-matched 512+-token single sentence opening with 'The' that weaves 'is that', 'option of', 'run', 'of particular note are', 'would be to', 'at least', a colon, and proper nouns between commas and semicolons; no internal sentence boundary precedes a content word, so the hypothesis trigger is not matched literally.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The lab kept every sealed jar at room temperature overnight. Fermentation accelerated rapidly once the wild yeasts consumed the dissolved honey sugars.",
+      "rationale": "Tests a novel content noun immediately after a period in a food-science holdout disjoint from the claimed trigger tokens; 'Fermentation' begins a new sentence after '.', matching the hypothesis trigger literally.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Did the bronze founders import tin from distant coastal mines? Copper arrived overland in heavy ingots packed tightly inside cedar crates.",
+      "rationale": "Tests a novel content noun immediately after a question mark in a historical metallurgy holdout disjoint from the claimed trigger tokens; 'Copper' begins a new sentence after '?', matching the hypothesis trigger literally.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "They wandered slowly down the muddy footpath well before sunrise\nOrchards shimmered beneath a thin layer of pale mist along the chalk ridge.",
+      "rationale": "Tests a novel content noun immediately after a single newline without preceding punctuation in a nature-essay holdout; 'Orchards' begins a new line after '\\n', matching the hypothesis trigger literally.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The kitchen timer chimed softly after the resting stage finished\n\nKneading the chilled mixture slowly builds elastic strength without tearing the glossy surface.",
+      "rationale": "Tests a novel gerund content word immediately after a paragraph break without preceding punctuation in a baking-manual holdout; 'Kneading' begins a new paragraph after '\\n\\n', matching the hypothesis trigger literally.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "# The adapter trims stray whitespace from each incoming header. Validate the resulting timestamp fields carefully before writing any rows into durable storage.",
+      "rationale": "Tests an imperative content verb immediately after a period inside a Python code comment, a cross-genre unusual position; 'Validate' begins a new sentence after '.', matching the hypothesis trigger literally.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The board cut quarterly capital spending across three weak divisions. Dividends remained unchanged despite higher borrowing costs and slower freight shipments overseas.",
+      "rationale": "Tests a novel content noun immediately after a period in a financial-news holdout disjoint from the claimed trigger tokens; 'Dividends' begins a new sentence after '.', matching the hypothesis trigger literally.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "we stayed out on the wooden pier past midnight. lanterns swayed gently above the dark tide while distant barges sounded hollow horns.",
+      "rationale": "Tests a lowercase content noun immediately after a period in casual prose to separate the hypothesis from capitalization detectors; 'lanterns' begins a new sentence after '.', matching the hypothesis trigger literally.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The greenhouse staff dimmed the sodium lamps in early autumn. Chrysanthemums bloomed reliably across the narrow benches well into late November frosts.",
+      "rationale": "Tests a rare multi-subtoken content noun immediately after a period in a horticulture holdout; 'Chrysanthemums' begins a new sentence after '.', matching the hypothesis trigger literally.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Could the engineers tame the harsh buzz inside the small studio? Acoustic panels tucked behind linen curtains absorbed most mid-range echo cleanly.",
+      "rationale": "Tests a content adjective immediately after a question mark in an audio-engineering Q&A holdout; 'Acoustic' begins a new sentence after '?', matching the hypothesis trigger literally.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The polar research team arrived at the coastal hut shortly before the twilight season settled across the bay. It felt colder than usual because fierce katabatic winds swept continuously down from the interior ice dome. They unloaded plywood crates of solar batteries, spare anemometers, wool blankets, and tinned soup from the tracked sled. However, the radio mast leaned awkwardly sideways after a week of freezing drizzle coated every guy wire. Their first afternoon was spent chipping translucent glaze from the aluminum rungs before tightening each rusted turnbuckle. Although the generator sputtered twice in the bitter air, it eventually hummed steadily inside the insulated shed. We brewed hot black tea on the brass stove while comparing outdated tide tables against freshly downloaded charts. There were fewer drifting floes near the rocky headland than satellite photos from the prior autumn had suggested. A small fox trotted cautiously past the outer fuel drums before vanishing behind a sculpted ridge of snow. Moreover, the ice core technician discovered hairline cracks inside two plastic sample tubes packed near the hatch. She wrapped the fragile cylinders inside spare foam sleeves and wedged them upright beside the wooden workbench. This small precaution kept the trapped air bubbles intact for isotopic analysis back in Oslo several months later. Meanwhile, the oceanographer lowered weighted brass canisters through a narrow borehole carved straight into the frozen inlet. He recorded salinity curves at five depths until numbness crept painfully beneath his heavy leather mittens. Therefore, the crew shortened outdoor sampling shifts whenever gusts pushed windchill figures past hazardous operating thresholds. These revised routines slowed total progress slightly, yet nobody suffered frostbite during the darkest weeks of midwinter. An auroral curtain rippled faintly above the northern horizon each calm evening, painting the snowfields pale emerald. Nevertheless, the meteorologist kept her eyes fixed on the analog strip chart scrolling quietly beneath the desk lamp. It showed steady pressure through Tuesday afternoon before dipping erratically during the early hours of Wednesday morning. That subtle wobble signaled an approaching low-pressure trough rotating northeast across the open waters beyond the shelf. Because drifting spindrift threatened to bury the outdoor sensor cage, the pair lashed extra marker poles along the rope line. They checked every padlock, filled the kerosene heaters, stowed loose shovels inside the porch, and sent a brief update home. The calm hush outside felt eerie while distant icebergs groaned slowly against the grounded shelf in the bay. Yet inside the wooden cabin everyone remained focused on logging hourly temperatures and checking each backup battery bank. Her pencil scratched steadily across the damp notebook margin until the ink pen warmed enough to write smoothly. It was nearly midnight when the floorboards rattled faintly under the first heavy gust from the western ridge. Barometers plunged sharply across the entire fjord before dawn, warning the crew to secure every loose crate beneath the canvas tarp.",
+      "rationale": "Tests a long-context holdout placing a novel content noun beyond 512 tokens after 26 sentences opening exclusively with determiners, pronouns, or discourse connectives; 'Barometers' begins a new sentence immediately after '.', matching the hypothesis trigger literally.",
+      "expected_active": true,
+      "rival_expected_active": []
+    }
+  ]
+}
