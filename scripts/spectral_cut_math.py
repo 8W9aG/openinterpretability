@@ -190,8 +190,8 @@ def optimal_shrinkage(singular_values: torch.Tensor, rows: int, cols: int) -> to
 
     The shrinker of Gavish and Donoho is for a matrix with unit noise and aspect ratio
     ``beta``. Above the bulk edge ``1 + sqrt(beta)``, it maps ``y`` to
-    ``sqrt((y^2 - beta - 1)^2 - 4 beta) / y``. Below the edge, it gives 0. The noise level comes from the median singular
-    value, as in :func:`dg_hard_threshold`.
+    ``sqrt((y^2 - beta - 1)^2 - 4 beta) / y``. Below the edge, it gives 0.
+    The noise level comes from the median singular value, as in :func:`dg_hard_threshold`.
 
     Args:
         singular_values: 1-D tensor of singular values of the weight change matrix.
