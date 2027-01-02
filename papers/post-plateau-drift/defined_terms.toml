@@ -1,0 +1,35 @@
+[[term]]
+name = 'pole movement'
+pattern = '\bpole movement\b'
+definition = 'We define *pole movement* on an interval as $1 - r_{\text{prev}}$, so larger values mean the pole changed more between the two checkpoints.'
+rivals = ['\bpole drift\b', '\bneuron drift\b', '\bweight drift\b']
+
+[[term]]
+name = 'active share'
+pattern = '\bactive share\b'
+definition = "The *active share* of a pole is the share of tokens whose strength reaches 0.25 of the pole's maximum at that checkpoint."
+rivals = ['\bactivation sparsity\b', '\bactivity share\b', '\bsparsity share\b']
+
+[[term]]
+name = 'tail loss'
+pattern = '\btail loss\b'
+definition = "The *tail loss* of a pole at a checkpoint is the mean next-token cross-entropy on a chosen token set:"
+rivals = ['\brace-token loss\b', '\bper-pole loss\b', '\btail CE\b']
+
+[[term]]
+name = 'integrated learning rate'
+pattern = '(?i)\bintegrated learning rate\b'
+definition = 'The *integrated learning rate* over an interval is the sum of the learning rate at each optimiser step in the interval.'
+rivals = ['\bsummed learning rate\b', '\baccumulated learning rate\b', '\btotal learning rate\b']
+
+[[term]]
+name = 'rotated reference'
+pattern = '\brotated reference\b'
+definition = "The *rotated reference* is the largest correlation between that pole and any unit of a Haar-random rotation of the matched layer. A match above it is a correlation not explained by the layer's activation geometry alone."
+rivals = ['\brotated null\b', '\brotation baseline\b', '\brotated baseline\b']
+
+[[term]]
+name = 'same-index correlation'
+pattern = '\bsame-index correlation\b'
+definition = "Separately, a *same-index correlation* is the Pearson correlation between a neuron's signed activation series in a seed run and that of the same layer and index in the original run"
+rivals = ['\bsame-index pearson\b', '\bindex-aligned correlation\b', '\bsame-index activation correlation\b']

@@ -1,0 +1,36 @@
+# The paper's X thread (labinacan/social/thread.py, #5833). Each blurb gives
+# numbers from the paper only. {link} is the paper's URL.
+- section: Introduction
+  text: >-
+    Pythia-70m's loss looks flat by step 16,000, yet its neurons keep changing for another
+    127,000 steps. Is that hidden rare-token learning, circuit consolidation, or neutral
+    movement? We measured tail loss, active share, learning rate and seed bases. {link}
+  media: [tail]
+- section: Does per-pole tail loss keep falling after the loss plateaus?
+  text: >-
+    Mean loss falls from 3.619 to 3.588 after step 16,000, and median tail loss from 3.698
+    to 3.625. The drop happens by step 32,000; after that tail loss does not keep falling
+    while poles keep moving.
+- section: Does pole movement follow the learning rate?
+  text: >-
+    On the 8,000-step late grid, median movement falls from 0.078 to 0.050 as the integrated
+    learning rate falls from 4.74 to 0.71 (rho = 0.88). A floor remains near 0.05 at the
+    smallest rate.
+  media: [lr]
+- section: Is late movement productive consolidation or neutral drift?
+  text: >-
+    Movement barely tracks tail-loss drop (late pooled rho = 0.013) or active-share gain
+    (rho = -0.049). Active share falls from 0.0312 to 0.0246 and the agreement circuit
+    shrinks from 21 to 2, but movement does not predict either.
+  media: [decomposition]
+- section: Do independent runs share a neuron basis?
+  text: >-
+    Of 145 poles from nine PolyPythias seeds, none matches the same layer and index, and
+    same-index correlations have a median of 0.005. Yet 134 of 145 best matches exceed
+    their rotated reference: features recur at other indices.
+  media: [seeds]
+- section: Conclusion
+  text: >-
+    Late neuron movement is mostly neutral for the loss, with limited circuit consolidation.
+    Training signals aimed at neurons need feature matching, not fixed indices. Read the
+    paper: {link}

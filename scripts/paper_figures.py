@@ -32,6 +32,7 @@ import figures_default_on
 import figures_default_on_decoding
 import figures_depth
 import figures_development
+import figures_development_drift
 import figures_development_late
 import figures_development_llc
 import figures_development_olmo
@@ -223,6 +224,7 @@ def build_all() -> dict[str, str]:  # long-function: one entry for each paper
         "benefit-targeted-copy-gate": figures_copy_bonus_benefit.build(
             _rows("benefit-targeted-copy-gate")
         ),
+        "post-plateau-drift": figures_development_drift.build(_rows("post-plateau-drift")),
         "nonlinear-joint-copy-gate": figures_copy_bonus_nonlinear.build(
             _rows("nonlinear-joint-copy-gate")
         ),
