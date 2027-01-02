@@ -1,0 +1,184 @@
+{
+  "probes": [
+    {
+      "text": "Grandma scrawled her favorite soup steps on index cards: dice onions $\\rightarrow$ simmer stock $\\rightarrow$ fold noodles.",
+      "rationale": "Tests the hypothesis's arrow trigger ('\\rightarrow') outside a mathematical map/function (top example 1 peaked on 'rightarrow'); although the surface token '\\rightarrow' appears literally inside sequential recipe steps, there is no mathematical correspondence between two objects, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Cartographers printed waterproof hiking maps displaying steep ridges, alpine lakes, and unmarked timber trails across Montana.",
+      "rationale": "Tests the claimed activating token ' maps' in its cartographic noun sense rather than as a mathematical map/function; the string ' maps' appears literally but names physical trail maps with no correspondence, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "# TODO: reload offline topographic maps before the rescue helicopter departs under low coastal cloud cover.",
+      "rationale": "Tests the claimed activating token ' maps' in an unusual position (inside a code comment) and in a cartographic sense; the literal token ' maps' occurs without any mathematical map/function or correspondence, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Exhausted rowers hauled muddy canvas duffel bags onto the weathered cedar dock beside a foggy cove.",
+      "rationale": "Tests the claimed activating token ' onto' in a physical motion sense without 'maps' or a mathematical correspondence; the literal preposition ' onto' appears outside a correspondence, which the hypothesis explicitly predicts stays near zero.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Overnight freight barges drifted slowly from depot X to pier Y along the frozen northern canal.",
+      "rationale": "Tests the hypothesis's 'from ... to' trigger using abstract labels X and Y without naming any map or function; although 'from X to Y' appears literally, no mathematical correspondence is present, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Structural inspectors measured a hairline vertical crack between slab A and pillar B after Tuesday's tremor.",
+      "rationale": "Tests the hypothesis's 'between' trigger with abstract symbols A and B but without 'a map' before it; 'between' occurs literally to describe a physical gap with no correspondence, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Backcountry skiers crossed the northern granite range before dusk and pitched winter tents beside frozen pines.",
+      "rationale": "Tests the claimed activating token ' range' (top example 2 attributed nearly all activation to ' range' itself) in a geographic mountain-range sense; the surface string ' range' appears literally with no mathematical map/function, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "This brass kitchen thermometer displays oven temperatures across a 1 - 100 range using bold crimson markings.",
+      "rationale": "Tests the claimed activating token ' range' alongside the '1 - 100' numeric interval pattern from top example 9; although ' range' appears literally, it names a thermometer scale rather than the range of a map/function, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Keep the side mirrors clear, because the delivery van can be reversed cautiously down the brick alley.",
+      "rationale": "Tests the hypothesis's 'reversed' trigger alongside top example 3's attributed context tokens ' can' and ' be'; the literal string ' reversed' describes backing up a vehicle rather than inverting a mathematical map, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Newsroom editors favor an inverse pyramid layout, putting essential facts inside every opening paragraph of breaking stories.",
+      "rationale": "Tests the hypothesis's listed word 'inverse' in an everyday journalism layout sense; the literal string ' inverse' appears without naming a map or its inverse, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Our downtown hotel hosted a formal charity function featuring brass quartets, silent auctions, and plated dinners.",
+      "rationale": "Tests the claimed activating token ' function' (top example 7) in its social-event sense; the literal word ' function' occurs outside any mathematical correspondence, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Marine biologists inspected a blurry satellite image showing algae blooms drifting across shallow turquoise lagoon waters.",
+      "rationale": "Tests the hypothesis's listed word 'image' in its photographic/visual sense; the literal word ' image' appears with no map/function whose image is referenced, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Surveyors completed aerial contour mapping across the flood plain using quiet electric drones during clear mornings.",
+      "rationale": "Tests the claimed activating token ' mapping' in its cartographic land-surveying sense; the literal string ' mapping' occurs with no mathematical map between two objects, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "An elderly relation mailed antique brass photographs from Montreal after emptying a dusty cedar attic trunk.",
+      "rationale": "Tests the claimed activating token ' relation' in its family-kinship sense; the literal word ' relation' appears with no mathematical correspondence (and 'from' has no paired 'to'), so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Warehouse auditors flagged the orphan invoice as a \"non-relation\" entry lacking any attached vendor receipt.",
+      "rationale": "Tests the claimed activating token ' relation' / 'lation' in a non-mathematical \"non-relation\" accounting-record phrasing mirroring top example 8; no mathematical relation or correspondence is stated, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Experienced nurses prefer calm one-to-one conversations during delicate bedside consultations about long-term recovery plans.",
+      "rationale": "Tests the hypothesis's 'one-to-one' term and claimed token '-one' in a personal-communication sense mirroring top example 4; although 'one-to-one' appears literally, it describes private conversation rather than a mathematical bijection, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The hospital pharmacist checked whether the multivalent influenza vaccine required chilled storage inside sealed glass vials.",
+      "rationale": "Tests the claimed activating subword token 'ival' (top example 6 peaked on 'ival' inside MultivaluedMap) using a chemistry/medical word with no map or function; it does not match any part of the hypothesis's mathematical map concept, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Solve f + 7 = 3*u and 4*u = 2*f - 10 for integer unknowns without plotting.",
+      "rationale": "Tests the top example 5 pattern ('Solve' before scalar variable ' f') and mathematical prose without a correspondence; ' f' is an unknown number in linear equations rather than a function or map argument, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Along the rocky cove outside Camden, carpenters spent three quiet winters repairing the weathered wooden boathouse that once sheltered coastal mail boats. Salt fog had softened the lower cedar planks, while decades of heavy snow bent several oak rafters near the eastern gable. Rather than replacing the entire roof frame, local shipwrights steamed fresh white ash ribs over iron kettles and bolted each curved brace beside the older beams. Volunteers scraped flaking grey paint off the tall clapboard siding every crisp Saturday morning, drinking bitter thermos coffee while gulls wheeled overhead above the dark kelp beds. Down inside the dim workshop, an apprentice cataloged hundreds of rusty brass screws, copper washers, square cut nails, and broken oarlocks inside labeled wooden cigar boxes stacked along pine shelves. The harbor committee kept strict ledger notebooks recording cedar board feet, hemp rope coils, linseed oil tins, and daily labor hours without wasting public funds. Neighbors donated spare hurricane lanterns, faded maritime almanacs, wool pea coats, and heavy iron anchors salvaged during autumn low tides. One retired glassblower even repaired two cracked Fresnel lens prisms at no charge, packing the delicate curved glass inside crushed straw crates until calm spring weather allowed a careful dock haul. During soggy April gales, rain leaked under the tin chimney flashing, so two roofers spread thick pine tar along every seam before midnight. When dry June winds finally swept across Penobscot Bay, local painters brushed crisp white primer across the trim boards, porch railings, and louvered attic shutters. A stone mason patched crumbling mortar joints along the shoreline bulkhead using lime plaster mixed carefully with coarse river sand. Heavy granite slabs that had slipped loose during February ice jams were pried upright with long ash levers and iron chains hooked beside an aging tractor. Inside the basement storeroom, electricians snaked braided cloth cables through painted metal conduit pipes, replacing corroded porcelain sockets and fragile brass pull switches that buzzed whenever damp air drifted ashore. Upstairs, a seamstress mended torn signal flags on an antique treadle sewing machine, matching faded indigo canvas patches with sturdy waxed twine stitches. Nearby, dockworkers drove fresh hemlock pilings deep through muddy harbor silt during low slack water, securing heavy timber cleats along the rebuilt walkway so wooden dories could tie up comfortably regardless of shifting tidal swells. Inside the main exhibition hall, librarians unrolled yellowed shipping manifests, dried seaweed specimens, hand-drawn knot charts, and tattered logbooks dated back over a hundred winters. Wooden display benches smelled faintly of beeswax polish and fresh spruce shavings left behind by the cabinetmaker. Late in August, the committee organized an opening afternoon gathering on the gravel wharf where brass band players marched beneath fluttering linen bunting. Children climbed around the retired lobster skiff parked beside a brick seawall while parents chatted quietly near picnic tables covered with checkered cotton cloths. Volunteers boiled chowder inside cast-iron cauldrons and roasted sweet corn kernels inside foil packets buried beneath glowing birch embers. After sunset, everyone toured the finished porch and admired the historic harbor renovations, climbing all twenty-one narrow lighthouse stairs under warm amber beacon light as fishing trawlers drifted past the silent granite breakwater.",
+      "rationale": "Tests a long-context (>512-token) non-mathematical hard negative placing non-map instances of 'kernels' (corn kernels), the claimed token 'ations' ('renovations'), and '-one' ('twenty-one') deep at the end; none matches a mathematical map/function or correspondence, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "A monic cubic polynomial with integer coefficients possesses either three real roots or a single real root accompanied by a complex conjugate pair. Checking potential rational roots requires listing every positive and negative divisor of the constant term, because no reduced fraction whose numerator fails that divisibility condition can yield zero upon substitution. Whenever a synthetic division step leaves a zero remainder, the depressed quadratic factor can be analyzed directly through the discriminant. If that discriminant stays strictly negative, the remaining two roots lie off the real axis as non-real conjugates whose sum equals the negated linear coefficient and whose product matches the constant term. Across higher degrees, finding closed algebraic radicals quickly grows impossible in general, though numerical bisection brackets isolate individual real roots reliably whenever opposite signs appear at two sample endpoints. Meanwhile, the study of infinite real sequences follows separate analytic principles. A monotone bounded sequence always approaches a finite real limit, even when explicit formulas for its terms look hopelessly tangled. Consider a nested radical sequence defined recursively by taking square roots of two plus the preceding term; induction confirms that every entry remains strictly below two while climbing steadily upward. Consequently, the sequence converges monotonically toward two without ever exceeding that ceiling. Alternating infinite series behave similarly when absolute magnitudes shrink steadily toward zero. The partial sums bounce above and below their eventual limit by steadily smaller margins, guaranteeing strict convergence with simple truncation error bounds equal in size to the first omitted term. By contrast, the classical harmonic series diverges slowly past every positive threshold despite having individual summands that vanish asymptotically. Grouping consecutive terms in blocks of doubling length produces partial sums larger than repeated copies of one half, proving unbounded growth with an elementary argument. Prime integers exhibit equally striking asymptotic patterns. Euclid proved that no finite catalog can capture every prime, since adding one to the product of all listed primes leaves a positive integer sharing no prime divisor with the original finite list. Every integer exceeding one splits uniquely up to ordering as a product of prime powers, a cornerstone fact supporting modular congruence arithmetic. When moduli are distinct primes, simultaneous linear congruences always admit unique solutions modulo the full product. In elementary number theory, Fermat's theorem states that raising any integer coprime with an odd prime modulus to the power one less than that prime leaves remainder one upon division, simplifying huge modular powers without long multiplication. Similarly, finite abelian groups satisfy clean structural decompositions as direct products of cyclic subgroups whose orders are prime powers. Near the close of an introductory algebra chapter, students practice routine algebraic identities using paper and pencil. Expanding the symbolic expression (a + b) * (c - d) yields four separate bilinear terms, while comparing quadratic equations with negative discriminants explains why no real zeros exist. In parallel, examining a finite abelian group G of prime order confirms that every non-identity element generates the entire finite group G directly, leaving no proper nontrivial subgroups anywhere inside it.",
+      "rationale": "Tests a long-context (>512-token) passage of mathematical prose stating no correspondence (plus closing-paren math expression from top example 10, claimed token 'ations' in 'equations', and abstract symbol G); it contains no map/function or correspondence anywhere, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Consider the smooth differential operator taking $\\phi \\mapsto \\Delta \\phi$ across every compact Riemannian manifold.",
+      "rationale": "Tests the hypothesis's arrow trigger ('\\mapsto') in a differential-geometry setting rather than a basic 'f:X->Y' example; the probe literally contains '\\mapsto' carrying a mathematical correspondence, so the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "# Verify that linear operator $T: V \\to W$ preserves orthogonality for every vector $v$.",
+      "rationale": "Tests the hypothesis's '\\to' arrow trigger with abstract vector spaces V, W and a vector in an unusual position (inside a code comment); the probe literally contains '\\to' in a linear-map signature, so the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Every continuous quotient projection maps the ambient Banach space $E$ onto the separable Hilbert quotient $Q$.",
+      "rationale": "Tests the hypothesis's 'maps' plus preposition 'onto' trigger with abstract symbolic arguments $E$ and $Q$; the text literally matches both claimed tokens inside a mathematical correspondence, so the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Because the affine coordinate transform is bijective, its action can be reversed cleanly to recover $x$.",
+      "rationale": "Tests the hypothesis's 'reversed' trigger where an invertible mathematical map is inverted (outside the cryptography context of top example 3); the probe literally uses 'reversed' for inverting a bijective transform, so the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "We build a smooth bijective map sending every point from the punctured sphere to the Euclidean plane.",
+      "rationale": "Tests the hypothesis's 'from ... to' trigger once a mathematical map has been named; the probe names a bijective map and literally carries 'from ... to' between two geometric spaces, so the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Theorem 4.2 guarantees a continuous map between any two homeomorphic manifolds preserving local boundary orientation.",
+      "rationale": "Tests the hypothesis's 'between' after 'a map' trigger without arrows or claimed activating tokens like 'maps' or 'function'; the probe literally contains 'a continuous map between' in a topology statement, so the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Each element $x$ in domain $A$ receives a unique partner $y$ in codomain $B$ under $\\psi$.",
+      "rationale": "Tests a paraphrase of the claimed mathematical map/function concept between abstract objects $A$ and $B$ without any claimed activating token or literal trigger string; semantically it states an exact function correspondence, so the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Lab manual note: during calibration, the inverse of the Fourier transform recovers spatial density profiles accurately.",
+      "rationale": "Tests a cross-dataset genre (physics lab manual) and the hypothesis's listed word 'inverse' naming a mathematical map's inverse; 'inverse' literally names the inverse of the Fourier transform, so the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "By rank-nullity, the dimension of the image plus the dimension of the kernel equals the domain dimension.",
+      "rationale": "Tests the hypothesis's listed map-part words 'image' and 'the kernel' inside a linear-algebra theorem without arrows or 'maps'/'function'; the probe literally contains 'image' and 'the kernel' of a linear map, so the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Late nineteenth-century algebraists discovered a startling puzzle whenever they compared infinite collections of numbers instead of finite lists. For everyday finite collections, checking whether two baskets hold the same count is straightforward: remove one pebble at a time from the first basket alongside one pebble from the second until both baskets go empty together. If one basket still contains pebbles after the other runs dry, the first holds strictly more items. Galileo had already noticed centuries earlier that this tidy intuition breaks down once collections grow endless. Every positive whole number has a unique perfect square, yet the squares appear ever more sparsely further along the number line. Ordinary counting suggests that non-square numbers vastly outnumber perfect squares, because gaps widen indefinitely as numbers climb past millions and billions. Still, each whole number produces a distinct square and each square comes from a single positive whole number, leaving zero leftovers on either side. Around 1874, Georg Cantor turned that ancient paradox into a systematic theory of transfinite size. He imagined ordering all positive fractions inside a neat rectangular grid, placing numerators along the horizontal row headers and denominators along the vertical column headers. Reading row by row never finishes the top line, so an impatient student would never even reach denominators like two or three. Instead, walking diagonally across short anti-diagonals visits every cell in a definite finite step number: first one over one, next two over one and one over two, then three over one, two over two, and one over three. Whenever a fraction simplifies down to an earlier ratio already visited, the walker skips it cleanly and records the next fresh reduced fraction. By following those expanding diagonal sweeps, even an endless two-dimensional table collapses neatly as a single numbered queue. Every positive rational number eventually receives a specific queue position, no matter how enormous its numerator or denominator happens to be. Mathematicians later dramatized the same phenomenon with an endless hotel whose infinitely many rooms are numbered consecutively starting at one. Even when every single room already holds a guest, the night clerk accommodates one newly arrived traveler simply by asking each occupant in room k to step forward to room k plus one, opening room one immediately. Even an entire endless busload of newcomers fits easily when every current guest moves to double their previous room number, leaving all odd-numbered rooms vacant simultaneously. Surprisingly, the odd numbers alone, the even numbers alone, and the prime numbers alone share this same countable infinity with the entire collection of whole numbers. Yet Cantor then demonstrated through a clever diagonal argument that real decimals refuse such tidy enumeration. Any proposed numbered table of infinite decimal expansions allows constructing a fresh decimal that differs from the first entry at digit one, from the second entry at digit two, and so onward indefinitely, guaranteeing a missing real number outside the entire table. Summarizing this argument rigorously, Cantor constructed a one-to-one mapping $g$ carrying the positive integers onto the positive rational numbers, while real decimals resist any complete sequential listing.",
+      "rationale": "Tests a long-context (>512-token) positive holdout placing the hypothesis's literal triggers 'one-to-one', 'mapping', and 'onto' deep at the end of a set-theory exposition; the closing clause literally describes a bijective mapping $g$ between two infinite number sets, so the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    }
+  ]
+}

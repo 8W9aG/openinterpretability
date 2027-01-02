@@ -1,0 +1,184 @@
+{
+  "probes": [
+    {
+      "text": "The radiation agency closed the storage vault. After extensive soil testing, regulators sealed that burial facility permanently.",
+      "rationale": "Tests the explicitly inactive temporal connective 'After' in a sentence-initial period-preceded position and Example 4 radiation-facility domain; no claimed activating word appears literally, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Before lifting heavy steel trusses above the terminal roof, riggers inspect wind meters and radio tower supervisors.",
+      "rationale": "Tests the explicitly inactive temporal connective 'Before' at token 0 in an aviation-construction domain contrasting with 'prior'; no claimed activating word appears literally, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Astronomers calibrated the hilltop mirror past midnight, hoping to photograph faint icy comet tails the next morning.",
+      "rationale": "Tests the explicitly inactive temporal modifier 'next' in the cataphoric frame 'the next morning' parallel to 'the following day'; no claimed activating word appears literally, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The pilot earned two aviation medals for bravery overseas. Then he coached amateur hockey teams in Montreal.",
+      "rationale": "Tests the explicitly inactive discourse connective 'Then' in Example 1's military-to-sports domain matching the attribution token ' Then'; no claimed activating word appears literally, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Judges studied section eighteen of the state code.\n\nUpon reading the appellate brief, the court affirmed sentencing.",
+      "rationale": "Tests the explicitly inactive temporal preposition 'Upon' right after a double newline in Example 7's legal domain; no claimed activating word appears literally, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Detectives taped off the warehouse alley near dawn, since a heated dispute erupted between two night-shift machinists.",
+      "rationale": "Tests the explicitly inactive connective 'since' in Example 8's crime-report domain; no claimed activating word appears literally, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Our household avoids shouting or harsh isolation, yet youngsters lose tablet privileges when mischief breaks house rules.",
+      "rationale": "Tests the explicitly inactive temporal connective 'when' in Example 9's parenting-consequence domain; no claimed activating word appears literally, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Local bakers rebuilt their cracked bread oven.\n\nMeanwhile, neighborhood volunteers repainted faded pine shutters along the square.",
+      "rationale": "Tests the explicitly inactive temporal connective 'Meanwhile' immediately after a double newline delimiter; no claimed activating word appears literally, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Particle filters drifted noisily [chen2018]. Therefore, we introduce an alternative schedule for smooth state estimation.",
+      "rationale": "Tests the explicitly inactive discourse connective 'Therefore' after an academic citation bracket echoing Example 10; no claimed activating word appears literally, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Engineers expected rapid battery fade during arctic trials. However, solid electrolytes held steady voltage across every test.",
+      "rationale": "Tests the explicitly inactive discourse connective 'However' in a period-preceded position and battery-engineering domain; no claimed activating word appears literally, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Loyal followers appreciate calm wheel-throwing clips, pushing independent ceramic studios onto popular mobile video feeds every week.",
+      "rationale": "Tests the explicitly inactive derived noun 'followers' in the social-media subscription domain; 'followers' is explicitly excluded rather than matching the hypothesis's active triggers, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Followers of the exiled reformer gathered outside the stone courthouse, waving handwritten banners against steep grain tariffs.",
+      "rationale": "Tests the capitalized token-0 form of the explicitly inactive derived noun 'followers' in a political sense; no claimed activating word appears literally, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The police chairman thanked fellow board members inside the Home Office committee room for drafting fresh rules.",
+      "rationale": "Tests the orthographic near-miss 'fellow' alongside Example 2's attributed tokens ' Home' and ' Office'; no claimed activating word appears literally, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Flowing rainwater carved crooked gullies through the clay orchard, soaking crates of harvested pears beside birch fences.",
+      "rationale": "Tests the capitalized token-0 orthographic near-miss 'Flowing' sharing the 'F-owing' shape of 'Following'; no claimed activating word appears literally, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Curators installed filtered skylights inside the marble wing. Allowing soft daylight indoors protects fragile tapestries from fading.",
+      "rationale": "Tests the period-preceded '-llowing' orthographic near-miss 'Allowing'; no claimed activating word appears literally, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "During the fierce autumn gale, harbor pilots guided three lumber barges safely behind the curved granite breakwater.",
+      "rationale": "Tests the token-0 temporal '-ing' preposition 'During' that shares the syntactic slot of 'Following'; no claimed activating word appears literally, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Pending final certification from regional safety auditors, mechanics locked the yellow elevator switches inside the north stairwell.",
+      "rationale": "Tests the token-0 formal '-ing' preposition 'Pending' plus the '-low' near-miss 'yellow'; no claimed activating word appears literally, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "# NOTE: regarding Friday's patch, the delay is attributed to the fields below: account, region, and timestamp.",
+      "rationale": "Tests the code-comment genre with discourse preposition 'regarding', Example 5's 'attributed to the' context, '-low' word 'below', and a colon list; no claimed activating word appears literally, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "High above the treeline on a limestone ridge, the unmanned weather shelter creaked quietly under steady northern gusts. Aluminum guy wires anchored the steel lattice mast into drilled rock bolts coated against rust with thick gray grease. Solar panels angled steeply south caught fragile winter glare, feeding sealed battery banks tucked inside insulated plywood boxes beneath the floor grating. Fine powder snow curled off the windward eaves and piled across the narrow wooden porch, nearly hiding the bolted brass thermometer housing.\n\nAt sunrise, two forestry technicians climbed the frozen switchback path carrying waterproof notebooks, spare pressure gauges, and insulated thermoses of ginger tea. Their snowshoes crunched steadily over wind-scoured crust scattered with brittle lichen and dwarfed spruce cones. Inside the cramped hut, frost feathered the plexiglass observation window and rimmed the copper antenna connectors. Tomasz unplugged the aging memory cartridge while Priya warmed stiff fingers over a pocket stove, carefully recording wind bearings, barometric readings, and clear sky visibility onto grid paper.\n\nMidmorning breezes drove pale cirrus wisps across the jagged peaks beyond the valley basin. Tomasz climbed carefully up the icy mast rungs using clipped harness lanyards, brushing rime crystals off the spinning anemometer cups and frozen rain bucket funnel. Down on the terrace, Priya calibrated a portable hygrometer beside a shaded radiation shield and checked every soldered terminal for hairline splits. She swapped two swollen fuse holders, snapped waterproof rubber caps over the junction lugs, and logged voltage curves in neat blue ink.\n\nNoon brought brittle glare reflecting harshly off wide glacier bowls east of the camp. Both technicians unpacked rye flatbread, salted cheese, and dried apricots, sheltering behind a curved dry-stone windbreak built decades ago by topographic surveyors. Far below through wispy cloud gaps, timber trucks crept slowly along muddy logging spurs toward the distant sawmill yard. Radio static crackled weakly from the clipped shoulder mic, letting base dispatch confirm clear helicopter lanes across the western pass as gusts dipped beneath thirty knots.\n\nLate afternoon light cast cobalt shadows across jagged talus slopes while temperatures slid steadily below freezing. Priya bolted the hinged outer hatch shut, double-checked the padlock hasp, and wrapped quilted foam blankets around the spare acid cells inside the storage crate. Tomasz coiled extra coaxial cable tightly onto wooden spools and stowed aluminum ladders safely under the leeward overhang. With fresh charts tucked securely inside waxed pouches, the pair strapped crampons onto worn leather boots and descended briskly down the rocky ridge.\n\nTwilight painted the distant valley river dull pewter as cabin lights blinked warmly inside the ranger compound. Tomasz spread wet mittens across the radiator fins and hung damp parkas along cedar hooks near the mudroom entry. Priya copied sensor totals into the regional ledger and locked the archived cartridges inside a dry steel cabinet beside the map rack. Both technicians decided to compare snowfall totals against historic winter averages the next morning inside the headquarters lounge.",
+      "rationale": "Tests long-context processing (>512 tokens) ending with the explicitly inactive cataphoric phrase 'the next morning' and zero active lemmas anywhere in the passage; no claimed activating word appears literally, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "For thirty years the municipal heritage library occupied three cramped floors inside a red-brick townhouse overlooking the canal bridge. Oak shelves sagged beneath boxed tax rolls, folded street atlases, and bound parish ledgers dating back to the earliest iron foundries. Damp plaster flaked behind brass radiators during wet winters, prompting conservators to store fragile glass negatives inside cedar trunks tucked beneath the attic dormer. Patrons climbed narrow squeaking stairs to consult faded microfiche reels under humming fluorescent tube fixtures.\n\nCivic auditors toured the aging building during a rainy Tuesday session, carrying clipboards, moisture meters, and structural sketches drafted by municipal architects. Down in the stone cellar, brick piers showed mineral streaks from seasonal canal seepage along the eastern vault wall. Overhead pipes rattled loudly whenever heating valves cycled open, forcing staff volunteers to drape plastic sheeting across stacks of rare botanical plates. Every council member acknowledged that cramped aisles blocked wheelchair entry and slowed routine catalog lookups across every reading room.\n\nPublic forums opened across four neighborhood schools throughout autumn, gathering input from retired printers, local historians, classroom teachers, and young families. Speakers debated parking layouts, quiet study alcoves, daylight louvers, and acoustic wool panels suited for lively storytelling hours. Several neighborhood guilds proposed keeping the historic carved limestone doorway while adding bright glass annexes along the vacant courtyard parcel. Architects sketched modular reading tables, sunken magazine pits, and humidity-controlled vaults able to house fragile parchment charters without risking mold or warping.\n\nBudget officers tallied construction estimates from regional contractors, comparing timber truss bids against welded steel framing options. Grant applications went out to philanthropic foundations supporting civic literacy, archive preservation, and energy-efficient retrofits. Meanwhile, city archivists cataloged sixty thousand unindexed postcards, sorting sepia streetcar photographs into acid-free folders marked with stamped accession numbers. Student helpers photographed fragile theater playbills onto archival servers using padded wooden cradles and diffused glare-free lamps, double-checking crisp focus across every corner of the glass stage.\n\nWinter council hearings focused heavily on temporary relocation sites capable of sheltering busy lending collections without disrupting school homework clubs. A vacant furniture showroom near the tram depot offered wide floor plates, level loading bays, and sturdy concrete slabs strong enough for heavy steel rolling stacks. Moving crews wrapped delicate oak card catalogs in quilted cotton pads and numbered each brass drawer before strapping crates onto wheeled wooden dollies. Volunteers shelved popular novels quickly so neighborhood borrowers missed barely a weekend.\n\nFinal structural inspections concluded on a crisp Friday morning beneath clear cobalt skies overlooking the newly landscaped plaza. Engineers verified load ratings, fire suppression sprinklers, skylight shading blinds, and silent ventilation fans calibrated for delicate vellum bindings. Town clerks printed laminated signage pointing visitors warmly toward bright reading galleries and sunny courtyard benches lined with young maples.\n\nAfter the panel's final charter review, the municipal library reopened proudly as a modern civic archive serving residents across the entire county.",
+      "rationale": "Tests long-context processing (>512 tokens) in Example 2's institutional-review register containing only explicitly inactive connectives ('Meanwhile', 'before', and paragraph-initial 'After' after a double newline); no claimed activating word appears literally, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Following the sudden hailstorm, cyclists hauled their muddy bicycles inside the drafty brick depot beside the canal.",
+      "rationale": "Tests the FOLLOW lemma token 'Following' at position 0 with no preceding newline or period in a novel weather-and-cycling context; it matches the hypothesis trigger 'Following' literally, so the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "A shivering terrier decided to patiently follow the baker's oaken cart along the cobbled alley at dawn.",
+      "rationale": "Tests the hypothesis's literal-pursuit sense claim in a fiction-narrative genre; it matches the hypothesis trigger 'follow' literally, so the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Millions of teenagers follow amateur pottery makers on that mobile app for calming wheel videos every evening.",
+      "rationale": "Tests the hypothesis's social-media subscription sense claim in casual modern prose; it matches the hypothesis trigger 'follow' literally, so the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The pastry chef summarized her chilled custard recipe as follows: whisk egg yolks with crushed vanilla pods.",
+      "rationale": "Tests the 'as follows' claim and the inflected token 'follows' (absent from the top ten examples) in a recipe genre; it matches the hypothesis trigger 'follows' literally, so the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Salt fog clung to the cedar rafters of Bramwell's boatyard along the northern inlet. Every plank on the workbench had seasoned beneath canvas tarps for nearly two winters, turning from pale honey to muted amber. Iron clamps stood lined along a warped pine shelf beside tin pails of oakum, brass rivets, and coiled hemp rope. Outside the double doors, low tide uncovered slippery kelp beds and barnacle-crusted pilings where herring gulls quarreled loudly over scraps of crab shell left by trawler crews.\n\nBramwell measured the curved spruce ribs twice with wooden calipers, marking tiny pencil ticks along each bevelled edge. His apprentice, Nadia, heated dark pitch inside an iron kettle suspended over glowing peat embers. Thin ribbons of bitter smoke drifted across the gravel apron toward the mooring buoys. Neither worker spoke much while fitting the outer strakes tightly against the oak keel; steady tapping from their wooden mallets echoed across the flat gray water, waking two harbor seals resting near the distant stone breakwater.\n\nAround midday, rain tapped sharply against the skylights, darkening the dusty glass panes above the drafting table. Rolled parchment charts lay pinned down with smooth basalt pebbles and heavy bronze dividers. Bramwell brewed strong black tea on a battered paraffin stove, pouring steaming mugs for himself and Nadia while the downpour rattled across the corrugated roof. They discussed ballast weight, rudder balance, and spare canvas sails stored dry in the loft above the tool chest, checking tide tables printed in a faded almanac.\n\nBy mid-afternoon the squall drifted inland toward the hemlock ridges, leaving cool sunlight across the wet timber dock. A mail launch chugged past the headland marker, its white wake rocking moored skiffs against old rubber tires nailed along the planks. Nadia swept cedar shavings into burlap sacks and wiped linseed oil across every hand plane, chisel blade, and spokeshave. Bramwell inspected the caulked hull seams one final time with a brass lantern, confirming zero dampness anywhere beneath the freshly varnished oak deck.\n\nDusk settled quickly over the narrow fjord, turning the quiet cove into dark slate mirrors punctuated by cottage lamps along the steep hillside. Bramwell latched the heavy timber shutters, banked the peat coals beneath damp ash, and hung his waxed coat beside the doorway peg. Outside, rigging halyards tapped softly against aluminum masts in the shifting breeze. Satisfied that every plank, fastener, and varnish coat had cured properly, the two builders planned to launch the sleek wooden sloop into deep channel water at dawn.\n\nNadia tucked the dry logbook inside her canvas satchel and paused at the top of the cobbled slipway to glance back at the quiet shed. Frost already sparkled faintly along the iron bollards and coiled mooring lines beside the wooden jetty. She walked home past the closed bakery and darkened chandlery, eager for hot broth and wool blankets beside the parlor grate. At the shipyard gate, Bramwell promised to meet her on the slipway the following morning for sea trials.",
+      "rationale": "Tests the cataphoric determiner 'the following morning' placed deep inside a long (>512 token) maritime narrative; it matches the hypothesis trigger 'following' literally, so the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Sparse alpine wildflowers somehow succeed inside jagged granite crevices despite freezing gusts and thin dry mountain soil.",
+      "rationale": "Tests the secondary cluster word 'succeed' in the non-succession thriving/achievement sense; it matches the hypothesis trigger 'succeed' literally, so the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "# NOTE: subsequent migrations must verify column nullability across regional database shards while keeping old indexes intact.",
+      "rationale": "Tests the secondary cluster word 'subsequent' in an unusual Python code-comment position; it matches the hypothesis trigger 'subsequent' literally, so the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Contractors must obtain prior written clearance from airport radar engineers to erect tall steel cranes near runways.",
+      "rationale": "Tests the opposite-direction secondary word 'prior', named in the hypothesis text though omitted from the claimed token list; it matches the hypothesis trigger 'prior' literally, so the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Young hunting hounds rarely obey soft whistle commands as cottontail rabbits dart swiftly across the foggy meadow.",
+      "rationale": "Tests the secondary word 'obey', named in the hypothesis text though omitted from the claimed token list, in a non-temporal compliance sense; it matches the hypothesis trigger 'obey' literally, so the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "A spruce cello will accompany the lyric soprano throughout her quiet evening aria inside the stone chapel.",
+      "rationale": "Tests the secondary cluster word 'accompany' in a non-temporal musical sense; it matches the hypothesis trigger 'accompany' literally, so the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    }
+  ]
+}

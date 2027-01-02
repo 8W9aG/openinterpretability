@@ -1,0 +1,6 @@
+{
+ "run": "2027-01-01",
+ "reviewer": "external/gemini",
+ "n_probes": 30,
+ "first_answers_invalid": 0
+}
