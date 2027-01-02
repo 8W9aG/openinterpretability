@@ -1,0 +1,126 @@
+{
+  "issue": 8112,
+  "seed": 8112,
+  "models": [
+    "EleutherAI/pythia-70m",
+    "openai-community/gpt2"
+  ],
+  "units_per_model": 6,
+  "families": [
+    "deepseek",
+    "groq"
+  ],
+  "budget_usd": 30.0,
+  "corpus": "corpus.jsonl",
+  "scan_tokens": 20000,
+  "units": [
+    {
+      "model": "EleutherAI/pythia-70m",
+      "slug": "EleutherAI--pythia-70m/L3/N1180-positive",
+      "layer": 3,
+      "neuron": 1180,
+      "pole": "positive",
+      "active_share": 0.18978396931152836,
+      "max_activation": 1.9849117994308472
+    },
+    {
+      "model": "EleutherAI/pythia-70m",
+      "slug": "EleutherAI--pythia-70m/L2/N1848-positive",
+      "layer": 2,
+      "neuron": 1848,
+      "pole": "positive",
+      "active_share": 0.02357157278417121,
+      "max_activation": 1.8226791620254517
+    },
+    {
+      "model": "EleutherAI/pythia-70m",
+      "slug": "EleutherAI--pythia-70m/L3/N1853-positive",
+      "layer": 3,
+      "neuron": 1853,
+      "pole": "positive",
+      "active_share": 0.1267918433272764,
+      "max_activation": 1.5991592407226562
+    },
+    {
+      "model": "EleutherAI/pythia-70m",
+      "slug": "EleutherAI--pythia-70m/L4/N1532-positive",
+      "layer": 4,
+      "neuron": 1532,
+      "pole": "positive",
+      "active_share": 0.03891580860084797,
+      "max_activation": 2.4733216762542725
+    },
+    {
+      "model": "EleutherAI/pythia-70m",
+      "slug": "EleutherAI--pythia-70m/L0/N124-positive",
+      "layer": 0,
+      "neuron": 124,
+      "pole": "positive",
+      "active_share": 0.045578437310720775,
+      "max_activation": 0.7680870294570923
+    },
+    {
+      "model": "EleutherAI/pythia-70m",
+      "slug": "EleutherAI--pythia-70m/L4/N678-positive",
+      "layer": 4,
+      "neuron": 678,
+      "pole": "positive",
+      "active_share": 0.010902483343428226,
+      "max_activation": 3.097137212753296
+    },
+    {
+      "model": "openai-community/gpt2",
+      "slug": "openai-community--gpt2/L0/N2312-positive",
+      "layer": 0,
+      "neuron": 2312,
+      "pole": "positive",
+      "active_share": 0.021249747627700384,
+      "max_activation": 2.900946855545044
+    },
+    {
+      "model": "openai-community/gpt2",
+      "slug": "openai-community--gpt2/L0/N47-positive",
+      "layer": 0,
+      "neuron": 47,
+      "pole": "positive",
+      "active_share": 0.017262265293761358,
+      "max_activation": 2.1556644439697266
+    },
+    {
+      "model": "openai-community/gpt2",
+      "slug": "openai-community--gpt2/L10/N466-positive",
+      "layer": 10,
+      "neuron": 466,
+      "pole": "positive",
+      "active_share": 0.008429234807187562,
+      "max_activation": 3.139120578765869
+    },
+    {
+      "model": "openai-community/gpt2",
+      "slug": "openai-community--gpt2/L6/N1042-positive",
+      "layer": 6,
+      "neuron": 1042,
+      "pole": "positive",
+      "active_share": 0.04901070058550373,
+      "max_activation": 1.5081703662872314
+    },
+    {
+      "model": "openai-community/gpt2",
+      "slug": "openai-community--gpt2/L6/N2269-positive",
+      "layer": 6,
+      "neuron": 2269,
+      "pole": "positive",
+      "active_share": 0.015091863517060367,
+      "max_activation": 3.038555145263672
+    },
+    {
+      "model": "openai-community/gpt2",
+      "slug": "openai-community--gpt2/L4/N1333-positive",
+      "layer": 4,
+      "neuron": 1333,
+      "pole": "positive",
+      "active_share": 0.04618413082980012,
+      "max_activation": 1.2257014513015747
+    }
+  ]
+}

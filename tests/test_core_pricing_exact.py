@@ -98,6 +98,17 @@ def test_cost_with_a_time_in_another_zone_uses_its_utc_day() -> None:
     assert cost_usd("gemini-3.8-flash", [T(input_tokens=1_000_000, at=at)]) == 1.5
 
 
+def test_groq_gpt_oss_120b_prices_input_output_and_cached_input() -> None:
+    at = datetime(2027, 1, 2, tzinfo=UTC)
+    request = T(
+        input_tokens=1_000_000,
+        output_tokens=1_000_000,
+        cache_read_tokens=1_000_000,
+        at=at,
+    )
+    assert cost_usd("external/openai/gpt-oss-120b", [request]) == pytest.approx(0.33 + 0.71 + 0.17)
+
+
 def _entry(at: datetime, seed: int, **kw: object) -> DrawEntry:
     return DrawEntry(timestamp=at, seed=seed, kind="explore", model="m", **kw)  # type: ignore[arg-type]
 

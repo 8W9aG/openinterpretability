@@ -1,0 +1,13 @@
+cff-version: 1.2.0
+message: If you use this paper, please cite it as below.
+type: article
+title: DeepSeek passes more neuron explanations per dollar than Groq GPT-OSS on the same units, but most passes fail an independent review
+authors:
+- given-names: Will
+  family-names: Sackfield
+- name: Open Interpretability
+date-released: '2027-01-02'
+version: preprint
+url: https://open-interpretability.com/research/agent-family-comparison/index.html
+repository-code: https://github.com/8W9aG/openinterpretability
+license: CC-BY-4.0
