@@ -1,18 +1,18 @@
 {
  "source": "media/models.svg",
- "sha256": "568b009c1f5faf2e1962a3febd3c6676d6e498648961f2626a74c8248f9f31b8",
+ "sha256": "2c9a23acf9e570c2338db370af4e31dbb65eb93e5b9d583679dedcf09ebbd92c",
  "files": [
   "social.png"
  ],
  "figures": {
   "curve": {
-   "sha256": "2ca47058d9c1baeeb55001781c5cc430ba03d804e1f59f341455e8eb15db68bf",
+   "sha256": "6418c58a019dd7ccc10a67b4c26456b4f9559859de618a0d00fabc90ef9d1861",
    "files": [
     "social-curve.png"
    ]
   },
   "models": {
-   "sha256": "568b009c1f5faf2e1962a3febd3c6676d6e498648961f2626a74c8248f9f31b8",
+   "sha256": "2c9a23acf9e570c2338db370af4e31dbb65eb93e5b9d583679dedcf09ebbd92c",
    "files": [
     "social-models.png"
    ]

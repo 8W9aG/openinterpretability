@@ -1,0 +1,91 @@
+[[term]]
+name = 'pole'
+pattern = '\bpoles?\b'
+definition = "Each explanation describes one pole of one neuron: its positive or its negative activations (Cammarata, 2026)."
+rivals = []
+
+[[term]]
+name = 'maximum'
+pattern = '\bmaximum\b'
+definition = "The maximum of a pole is its largest activation on the scan corpus."
+rivals = ['\bmax\b']
+
+[[term]]
+name = 'threshold'
+pattern = '\bthresholds?\b'
+definition = "The threshold is 0.25 of the pole's maximum."
+rivals = ['(?i)\bthe line\b']
+
+[[term]]
+name = 'active'
+pattern = '\bactive\b'
+definition = "The review counts an input as active when its activation reaches the threshold."
+rivals = ['\bstrong\b']
+
+[[term]]
+name = 'weak'
+pattern = '\bweak\b'
+definition = "We call those activations weak."
+rivals = []
+
+[[term]]
+name = 'peak'
+pattern = '\bpeaks?\b'
+definition = "A window's peak is its largest activation on the pole after the first token, as a share of the pole's maximum."
+rivals = []
+
+[[term]]
+name = 'null'
+pattern = '\bnull\b'
+definition = "We call windows with a peak below 0.05 of the maximum null."
+rivals = ['(?i)\bbaseline\b']
+
+[[term]]
+name = 'permutation null'
+pattern = '\bpermutation nulls?\b'
+definition = "A permutation null shuffles the band of each window within its pole."
+rivals = []
+
+[[term]]
+name = 'flag rate'
+pattern = '\bflag rates?\b'
+definition = "For each band, its flag rate is the share of its windows that the judge accepts."
+rivals = ['\bnull rates?\b', '\bacceptance rates?\b', "\bband's rates?\b", '\bpooled rates?\b']
+
+[[term]]
+name = 'difference over null'
+pattern = '\bdifferences? over null\b'
+definition = "The difference over null of a band is its flag rate minus the same pole's null flag rate, averaged over poles."
+rivals = [
+    '\bweak-minus-null difference\b',
+    '\bactive-minus-null difference\b',
+    '\bwithin-pole differences?\b',
+    '\brate over null\b',
+    '\bpoints over null\b',
+    '\bweak minus null\b',
+    '\bactive minus null\b',
+]
+
+[[term]]
+name = 'lift'
+pattern = '\blifts?\b'
+definition = "The lift of the weak band is the share of the active band's difference over null that the weak band keeps."
+rivals = []
+
+[[term]]
+name = 'weak edge'
+pattern = '\bweak edge\b'
+definition = "We call 0.05 of the maximum the weak edge."
+rivals = []
+
+[[term]]
+name = 'text similarity'
+pattern = '\b[Tt]ext similarity\b'
+definition = "Text similarity is the cosine of two all-MiniLM-L6-v2 embeddings, a MiniLM model (Wang et al., 2020) trained as a sentence encoder (Reimers & Gurevych, 2019)."
+rivals = ['(?i)(?<!text )\bsimilarity\b']
+
+[[term]]
+name = 'AUROC'
+pattern = '\bAUROCs?\b'
+definition = "For the judge's answer and for text similarity, we give the AUROC within each pole, the area under the receiver operating characteristic curve."
+rivals = ['\barea under the ROC\b', '\barea under the curve\b']
