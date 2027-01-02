@@ -187,14 +187,14 @@ def discover_induction_heads(  # pragma: no cover - full model MPS run
 
 
 @torch.no_grad()
-def collect_corpus_split_selective(  # pragma: no cover - full model MPS run
+def collect_corpus_split_selective(  # long-function: batched corpus feature and attention capture
     runner,
     windows: Sequence[Sequence[int]],
     bonus: float,
     ind_top4: Sequence[HeadSpec],
     ind_top8: Sequence[HeadSpec],
     collect_selective: bool = True,
-) -> tuple[torch.Tensor, list[TokenStats], list[SelectivePosition]]:
+) -> tuple[torch.Tensor, list[TokenStats], list[SelectivePosition]]:  # pragma: no cover
     """Collect ``dist_scope`` features, base TokenStats, and SelectivePositions on corpus.
 
     Args:
