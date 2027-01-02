@@ -4,7 +4,7 @@
 
 **Mismatch.** The abstract says the compressed task vectors keep "10% of their original size". Section 5.2 says TSV-C needs "approximately twice the size of the original model, regardless of the number of tasks". The paper doesn't reconcile the two. Table 4's bracketed gains also use different baselines in different rows.
 
-**Status.** Planned. #5298 holds the merge rules of the patch format. This paper gives a merge rule and an interference measure computed from weights alone. No code, skill or protocol here depends on it. The fix campaign (#5220) is the maintainer's, so this page reports evidence and records questions only.
+**Status.** Used. `papers/spectral-cut-narrow/` (#16312) cites its cut of each layer's change. #5298 holds the merge rules of the patch format. This paper gives a merge rule and an interference measure computed from weights alone. No code, skill or protocol here depends on it. The fix campaign (#5220) is the maintainer's, so this page reports evidence and records questions only.
 
 **Read.** On 2026-11-20 a `web-fetch` subagent read the abstract page and the HTML of version 3 for this page's author, a model (Claude Opus 5.5). It read the source's own text in full, in three fetches: Sections 1 to 7, the acknowledgements, the references and Appendices A to E. We didn't see any figure as an image, so the low-rank curves and the per-layer interference appear here only as the text describes them. We didn't read versions 1 and 2, or the code.
 

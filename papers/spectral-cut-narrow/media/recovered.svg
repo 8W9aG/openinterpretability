@@ -1,0 +1,121 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 563" width="760" height="563" role="img">
+<title>Bars for 14 edits. DG-Hard: 5.3 recovered, 6.3 newly broken. smooth shrinkage: 6.0 recovered, 5.0 newly broken. threshold × 2: 14.7 recovered, 9.7 newly broken. threshold × 4: 29.7 recovered, 12.7 newly broken. threshold × 8: 49.7 recovered, 10.0 newly broken. threshold × 16: 70.0 recovered, 8.7 newly broken. top 25% of the energy: 41.3 recovered, 13.0 newly broken. top 15% of the energy: 51.3 recovered, 13.3 newly broken. the other 85% of the energy: 38.7 recovered, 13.3 newly broken. norm-matched random cut: 50.2 recovered, 13.4 newly broken. WiSE-FT, step 0.75: 21.7 recovered, 6.0 newly broken. WiSE-FT, step 0.5: 41.7 recovered, 6.7 newly broken. WiSE-FT, step 0.25: 68.0 recovered, 5.7 newly broken. dropped bulk: 81.7 recovered, 3.0 newly broken.</title>
+<style>:root{--surface:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#6b6a66;--neutral:#8a8985;--wash:#d9d8d2;--grid:#e8e7e2;--axis:#bdbcb5;--c1:#2a78d6;--c2:#eb6834;--c3:#1baf7a}@media (prefers-color-scheme: dark){:root{--surface:#1a1a19;--ink:#f0efec;--ink2:#c3c2b7;--muted:#a3a299;--neutral:#8f8e86;--wash:#3f3f3b;--grid:#2c2c2a;--axis:#55554f;--c1:#3987e5;--c2:#d95926;--c3:#199e70}}
+.bg{fill:var(--surface)}
+text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;fill:var(--ink2);font-size:12px}
+.title{fill:var(--ink);font-size:17px;font-weight:600}
+.sub{font-size:13px}
+.head{fill:var(--ink);font-size:13px;font-weight:600}
+.ink{fill:var(--ink)}
+.small{fill:var(--muted);font-size:11px}
+.grid{stroke:var(--grid);stroke-width:1}
+.axis{stroke:var(--axis);stroke-width:1}
+.dip{stroke:var(--neutral);stroke-width:1}
+.curve{fill:none;stroke:var(--ink);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.line{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.range{stroke-width:2;stroke-linecap:round}
+.ring{stroke:var(--surface);stroke-width:2}
+.open{fill:var(--surface);stroke-width:2}
+.soft{opacity:.25}
+.ridge path{vector-effect:non-scaling-stroke}
+@media (prefers-reduced-motion: reduce){*{animation:none!important}}
+.bg2{fill:var(--surface)}
+.mesh{fill:none;stroke:var(--surface);stroke-width:.7;stroke-opacity:.8}
+.contour{stroke:var(--ink);stroke-width:2;stroke-linecap:round}
+.dipfloor{stroke:var(--ink);stroke-width:1.4;stroke-opacity:.75}
+.fc1{fill:var(--c1)}.fc2{fill:var(--c2)}.fc3{fill:var(--c3)}
+.fneutral{fill:var(--neutral)}.fwash{fill:var(--wash)}
+.sc1{stroke:var(--c1)}.sc2{stroke:var(--c2)}.sc3{stroke:var(--c3)}
+.sneutral{stroke:var(--neutral)}.swash{stroke:var(--wash)}
+</style>
+<rect class="bg" width="760" height="563" rx="10"/>
+<text x="20.0" y="30.0" class="title">DG-Hard recovers 5 of the 91 broken explanations. A threshold 16 times higher</text>
+<text x="20.0" y="53.0" class="title">recovers 70, and a quarter of the fine-tune&#x27;s step 68</text>
+<text x="20.0" y="73.0" class="sub">Right, filled: explanations that the fine-tune breaks and the edit recovers. Left, outlined: explanations</text>
+<text x="20.0" y="91.0" class="sub">that the edit breaks and the fine-tune does not. Each bar is a mean over the fine-tunes.</text>
+<path class="grid" d="M208.6 137.0L208.6 515.0"/>
+<text x="208.6" y="530.0" class="small" text-anchor="middle">20</text>
+<path class="grid" d="M301.7 137.0L301.7 515.0"/>
+<text x="301.7" y="530.0" class="small" text-anchor="middle">0</text>
+<path class="grid" d="M394.8 137.0L394.8 515.0"/>
+<text x="394.8" y="530.0" class="small" text-anchor="middle">20</text>
+<path class="grid" d="M487.9 137.0L487.9 515.0"/>
+<text x="487.9" y="530.0" class="small" text-anchor="middle">40</text>
+<path class="grid" d="M581.0 137.0L581.0 515.0"/>
+<text x="581.0" y="530.0" class="small" text-anchor="middle">60</text>
+<path class="grid" d="M674.1 137.0L674.1 515.0"/>
+<text x="674.1" y="530.0" class="small" text-anchor="middle">80</text>
+<text x="460.0" y="546.0" class="small" text-anchor="middle">explanations</text>
+<text x="295.7" y="129.0" class="small" text-anchor="end">newly broken</text>
+<text x="307.7" y="129.0" class="small">recovered</text>
+<text x="180.0" y="155.0" class="small ink" text-anchor="end">DG-Hard</text>
+<rect class="fc3" x="301.7" y="142.0" width="24.8" height="17.0" rx="1.5"/>
+<text x="332.6" y="155.0" class="small ink">5.3</text>
+<rect class="open sc3" x="272.2" y="142.0" width="29.5" height="17.0" rx="1.5"/>
+<text x="266.2" y="155.0" class="small ink" text-anchor="end">6.3</text>
+<text x="180.0" y="182.0" class="small ink" text-anchor="end">smooth shrinkage</text>
+<rect class="fc3" x="301.7" y="169.0" width="27.9" height="17.0" rx="1.5"/>
+<text x="335.7" y="182.0" class="small ink">6.0</text>
+<rect class="open sc3" x="278.4" y="169.0" width="23.3" height="17.0" rx="1.5"/>
+<text x="272.4" y="182.0" class="small ink" text-anchor="end">5.0</text>
+<text x="180.0" y="209.0" class="small ink" text-anchor="end">threshold × 2</text>
+<rect class="fc3" x="301.7" y="196.0" width="68.3" height="17.0" rx="1.5"/>
+<text x="376.0" y="209.0" class="small ink">14.7</text>
+<rect class="open sc3" x="256.7" y="196.0" width="45.0" height="17.0" rx="1.5"/>
+<text x="250.7" y="209.0" class="small ink" text-anchor="end">9.7</text>
+<text x="180.0" y="236.0" class="small ink" text-anchor="end">threshold × 4</text>
+<rect class="fc3" x="301.7" y="223.0" width="138.1" height="17.0" rx="1.5"/>
+<text x="445.8" y="236.0" class="small ink">29.7</text>
+<rect class="open sc3" x="242.8" y="223.0" width="59.0" height="17.0" rx="1.5"/>
+<text x="236.8" y="236.0" class="small ink" text-anchor="end">12.7</text>
+<text x="180.0" y="263.0" class="small ink" text-anchor="end">threshold × 8</text>
+<rect class="fc3" x="301.7" y="250.0" width="231.2" height="17.0" rx="1.5"/>
+<text x="538.9" y="263.0" class="small ink">49.7</text>
+<rect class="open sc3" x="255.2" y="250.0" width="46.6" height="17.0" rx="1.5"/>
+<text x="249.2" y="263.0" class="small ink" text-anchor="end">10.0</text>
+<text x="180.0" y="290.0" class="small ink" text-anchor="end">threshold × 16</text>
+<rect class="fc3" x="301.7" y="277.0" width="325.9" height="17.0" rx="1.5"/>
+<text x="633.6" y="290.0" class="small ink">70.0</text>
+<rect class="open sc3" x="261.4" y="277.0" width="40.3" height="17.0" rx="1.5"/>
+<text x="255.4" y="290.0" class="small ink" text-anchor="end">8.7</text>
+<text x="180.0" y="317.0" class="small ink" text-anchor="end">top 25% of the energy</text>
+<rect class="fc3" x="301.7" y="304.0" width="192.4" height="17.0" rx="1.5"/>
+<text x="500.1" y="317.0" class="small ink">41.3</text>
+<rect class="open sc3" x="241.2" y="304.0" width="60.5" height="17.0" rx="1.5"/>
+<text x="235.2" y="317.0" class="small ink" text-anchor="end">13.0</text>
+<text x="180.0" y="344.0" class="small ink" text-anchor="end">top 15% of the energy</text>
+<rect class="fc3" x="301.7" y="331.0" width="239.0" height="17.0" rx="1.5"/>
+<text x="546.7" y="344.0" class="small ink">51.3</text>
+<rect class="open sc3" x="239.7" y="331.0" width="62.1" height="17.0" rx="1.5"/>
+<text x="233.7" y="344.0" class="small ink" text-anchor="end">13.3</text>
+<text x="180.0" y="371.0" class="small ink" text-anchor="end">the other 85% of the energy</text>
+<rect class="fc2" x="301.7" y="358.0" width="180.0" height="17.0" rx="1.5"/>
+<text x="487.7" y="371.0" class="small ink">38.7</text>
+<rect class="open sc2" x="239.7" y="358.0" width="62.1" height="17.0" rx="1.5"/>
+<text x="233.7" y="371.0" class="small ink" text-anchor="end">13.3</text>
+<text x="180.0" y="398.0" class="small ink" text-anchor="end">norm-matched random cut</text>
+<rect class="fc2" x="301.7" y="385.0" width="233.8" height="17.0" rx="1.5"/>
+<text x="541.5" y="398.0" class="small ink">50.2</text>
+<rect class="open sc2" x="239.1" y="385.0" width="62.6" height="17.0" rx="1.5"/>
+<text x="233.1" y="398.0" class="small ink" text-anchor="end">13.4</text>
+<text x="180.0" y="425.0" class="small ink" text-anchor="end">WiSE-FT, step 0.75</text>
+<rect class="fc1" x="301.7" y="412.0" width="100.9" height="17.0" rx="1.5"/>
+<text x="408.6" y="425.0" class="small ink">21.7</text>
+<rect class="open sc1" x="273.8" y="412.0" width="27.9" height="17.0" rx="1.5"/>
+<text x="267.8" y="425.0" class="small ink" text-anchor="end">6.0</text>
+<text x="180.0" y="452.0" class="small ink" text-anchor="end">WiSE-FT, step 0.5</text>
+<rect class="fc1" x="301.7" y="439.0" width="194.0" height="17.0" rx="1.5"/>
+<text x="501.7" y="452.0" class="small ink">41.7</text>
+<rect class="open sc1" x="270.7" y="439.0" width="31.0" height="17.0" rx="1.5"/>
+<text x="264.7" y="452.0" class="small ink" text-anchor="end">6.7</text>
+<text x="180.0" y="479.0" class="small ink" text-anchor="end">WiSE-FT, step 0.25</text>
+<rect class="fc1" x="301.7" y="466.0" width="316.6" height="17.0" rx="1.5"/>
+<text x="624.3" y="479.0" class="small ink">68.0</text>
+<rect class="open sc1" x="275.3" y="466.0" width="26.4" height="17.0" rx="1.5"/>
+<text x="269.3" y="479.0" class="small ink" text-anchor="end">5.7</text>
+<text x="180.0" y="506.0" class="small ink" text-anchor="end">dropped bulk</text>
+<rect class="fc2" x="301.7" y="493.0" width="380.2" height="17.0" rx="1.5"/>
+<text x="687.9" y="506.0" class="small ink">81.7</text>
+<rect class="open sc2" x="287.8" y="493.0" width="14.0" height="17.0" rx="1.5"/>
+<text x="281.8" y="506.0" class="small ink" text-anchor="end">3.0</text>
+</svg>

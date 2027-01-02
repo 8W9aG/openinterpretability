@@ -1,0 +1,273 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 527" width="760" height="527" role="img">
+<title>Two scatter plots of the share of explanations that keep. The fine-tune keeps 80.8% at 86.4% SST-2 accuracy, DG-Hard 80.6% at 86.4%, the random cut 88.5% at 86.3%, and WiSE-FT at 0.5 88.1% at 89.5%. The threshold at 16 times DG-Hard&#x27;s keeps 93.7% at 83.7%.</title>
+<style>:root{--surface:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#6b6a66;--neutral:#8a8985;--wash:#d9d8d2;--grid:#e8e7e2;--axis:#bdbcb5;--c1:#2a78d6;--c2:#eb6834;--c3:#1baf7a}@media (prefers-color-scheme: dark){:root{--surface:#1a1a19;--ink:#f0efec;--ink2:#c3c2b7;--muted:#a3a299;--neutral:#8f8e86;--wash:#3f3f3b;--grid:#2c2c2a;--axis:#55554f;--c1:#3987e5;--c2:#d95926;--c3:#199e70}}
+.bg{fill:var(--surface)}
+text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;fill:var(--ink2);font-size:12px}
+.title{fill:var(--ink);font-size:17px;font-weight:600}
+.sub{font-size:13px}
+.head{fill:var(--ink);font-size:13px;font-weight:600}
+.ink{fill:var(--ink)}
+.small{fill:var(--muted);font-size:11px}
+.grid{stroke:var(--grid);stroke-width:1}
+.axis{stroke:var(--axis);stroke-width:1}
+.dip{stroke:var(--neutral);stroke-width:1}
+.curve{fill:none;stroke:var(--ink);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.line{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.range{stroke-width:2;stroke-linecap:round}
+.ring{stroke:var(--surface);stroke-width:2}
+.open{fill:var(--surface);stroke-width:2}
+.soft{opacity:.25}
+.ridge path{vector-effect:non-scaling-stroke}
+@media (prefers-reduced-motion: reduce){*{animation:none!important}}
+.bg2{fill:var(--surface)}
+.mesh{fill:none;stroke:var(--surface);stroke-width:.7;stroke-opacity:.8}
+.contour{stroke:var(--ink);stroke-width:2;stroke-linecap:round}
+.dipfloor{stroke:var(--ink);stroke-width:1.4;stroke-opacity:.75}
+.fc1{fill:var(--c1)}.fc2{fill:var(--c2)}.fc3{fill:var(--c3)}
+.fneutral{fill:var(--neutral)}.fwash{fill:var(--wash)}
+.sc1{stroke:var(--c1)}.sc2{stroke:var(--c2)}.sc3{stroke:var(--c3)}
+.sneutral{stroke:var(--neutral)}.swash{stroke:var(--wash)}
+@keyframes st0{0%{opacity:0}4.0%{opacity:1}100%{opacity:1}}.st0{animation:st0 10s step-end infinite;opacity:1}@keyframes st1{0%{opacity:0}28.0%{opacity:1}100%{opacity:1}}.st1{animation:st1 10s step-end infinite;opacity:1}@keyframes st2{0%{opacity:0}52.0%{opacity:1}100%{opacity:1}}.st2{animation:st2 10s step-end infinite;opacity:1}@keyframes cnt0{0%{opacity:0}4.0%{opacity:1}28.0%{opacity:0}100%{opacity:0}}.cnt0{animation:cnt0 10s step-end infinite;opacity:0}@keyframes cnt1{0%{opacity:0}28.0%{opacity:1}52.0%{opacity:0}100%{opacity:0}}.cnt1{animation:cnt1 10s step-end infinite;opacity:0}@keyframes cnt2{0%{opacity:0}52.0%{opacity:1}100%{opacity:1}}.cnt2{animation:cnt2 10s step-end infinite;opacity:1}</style>
+<rect class="bg" width="760" height="527" rx="10"/>
+<text x="20.0" y="30.0" class="title">DG-Hard keeps no more explanations than the fine-tune. A far higher threshold does,</text>
+<text x="20.0" y="53.0" class="title">but a smaller WiSE-FT step keeps as many and is more accurate</text>
+<text x="20.0" y="73.0" class="sub">Large marks: the mean over 3 fine-tunes. Small dots: each run. Left: up and to the right is better.</text>
+<text x="20.0" y="91.0" class="sub">Right: up and to the left is closer to the base model. The edits appear in three steps.</text>
+<path class="grid" d="M56.0 374.0L374.0 374.0"/>
+<text x="49.0" y="378.0" class="small" text-anchor="end">80</text>
+<path class="grid" d="M56.0 317.8L374.0 317.8"/>
+<text x="49.0" y="321.8" class="small" text-anchor="end">85</text>
+<path class="grid" d="M56.0 261.5L374.0 261.5"/>
+<text x="49.0" y="265.5" class="small" text-anchor="end">90</text>
+<path class="grid" d="M56.0 205.2L374.0 205.2"/>
+<text x="49.0" y="209.2" class="small" text-anchor="end">95</text>
+<path class="grid" d="M56.0 149.0L374.0 149.0"/>
+<text x="49.0" y="153.0" class="small" text-anchor="end">100</text>
+<path class="grid" d="M420.0 374.0L738.0 374.0"/>
+<text x="413.0" y="378.0" class="small" text-anchor="end">80</text>
+<path class="grid" d="M420.0 317.8L738.0 317.8"/>
+<text x="413.0" y="321.8" class="small" text-anchor="end">85</text>
+<path class="grid" d="M420.0 261.5L738.0 261.5"/>
+<text x="413.0" y="265.5" class="small" text-anchor="end">90</text>
+<path class="grid" d="M420.0 205.2L738.0 205.2"/>
+<text x="413.0" y="209.2" class="small" text-anchor="end">95</text>
+<path class="grid" d="M420.0 149.0L738.0 149.0"/>
+<text x="413.0" y="153.0" class="small" text-anchor="end">100</text>
+<path class="grid" d="M56.0 149.0L56.0 419.0"/>
+<text x="56.0" y="434.0" class="small" text-anchor="middle">50</text>
+<path class="grid" d="M128.3 149.0L128.3 419.0"/>
+<text x="128.3" y="434.0" class="small" text-anchor="middle">60</text>
+<path class="grid" d="M200.5 149.0L200.5 419.0"/>
+<text x="200.5" y="434.0" class="small" text-anchor="middle">70</text>
+<path class="grid" d="M272.8 149.0L272.8 419.0"/>
+<text x="272.8" y="434.0" class="small" text-anchor="middle">80</text>
+<path class="grid" d="M345.1 149.0L345.1 419.0"/>
+<text x="345.1" y="434.0" class="small" text-anchor="middle">90</text>
+<text x="215.0" y="450.0" class="small" text-anchor="middle">SST-2 accuracy (%)</text>
+<path class="grid" d="M420.0 149.0L420.0 419.0"/>
+<text x="420.0" y="434.0" class="small" text-anchor="middle">0.001</text>
+<path class="grid" d="M526.0 149.0L526.0 419.0"/>
+<text x="526.0" y="434.0" class="small" text-anchor="middle">0.01</text>
+<path class="grid" d="M632.0 149.0L632.0 419.0"/>
+<text x="632.0" y="434.0" class="small" text-anchor="middle">0.1</text>
+<path class="grid" d="M738.0 149.0L738.0 419.0"/>
+<text x="738.0" y="434.0" class="small" text-anchor="middle">1</text>
+<text x="579.0" y="450.0" class="small" text-anchor="middle">KL divergence from the base model (nats, log scale)</text>
+<text x="56.0" y="139.0" class="small">explanations that keep (%)</text>
+<text x="738.0" y="139.0" class="small cnt0" text-anchor="end">1/3 WiSE-FT</text>
+<text x="738.0" y="139.0" class="small cnt1" text-anchor="end">2/3 + spectral thresholds</text>
+<text x="738.0" y="139.0" class="small cnt2" text-anchor="end">3/3 + controls</text>
+<text x="129.1" y="183.0" class="small ink st2">dropped bulk</text>
+<text x="528.5" y="230.7" class="small ink st0" text-anchor="end">step 0.25</text>
+<text x="598.2" y="295.4" class="small ink st0" text-anchor="end">step 0.5</text>
+<text x="651.5" y="341.2" class="small ink st0" text-anchor="end">step 0.75</text>
+<text x="289.7" y="224.1" class="small ink st1" text-anchor="end">threshold × 16</text>
+<text x="660.7" y="224.1" class="small ink st1">× 16</text>
+<text x="305.0" y="371.7" class="small ink st1" text-anchor="end">DG-Hard</text>
+<path class="line sc1 st0" d="M336.2 217.7L341.7 282.4L333.6 328.2L327.0 350.3L319.3 365.3"/>
+<path class="line sc3 st1" d="M299.7 220.1L304.4 271.4L333.4 325.1L324.0 353.5L321.8 361.4L319.0 367.7L319.8 365.3L319.6 366.1"/>
+<circle class="fc1 st0" cx="322.0" cy="340.8" r="1.8"/>
+<circle class="fc3 st1" cx="317.9" cy="343.2" r="1.8"/>
+<circle class="fc3 st1" cx="321.2" cy="338.5" r="1.8"/>
+<circle class="fc2 st2" cx="119.0" cy="177.4" r="1.8"/>
+<circle class="fc2 st2" cx="341.1" cy="265.1" r="1.8"/>
+<circle class="fc2 st2" cx="334.5" cy="286.4" r="1.8"/>
+<circle class="fc2 st2" cx="351.1" cy="257.9" r="1.8"/>
+<circle class="fc1 st0" cx="355.2" cy="201.1" r="1.8"/>
+<circle class="fc1 st0" cx="346.1" cy="269.8" r="1.8"/>
+<circle class="fc1 st0" cx="336.1" cy="314.8" r="1.8"/>
+<circle class="fc1 st0" cx="328.7" cy="331.4" r="1.8"/>
+<circle class="fc3 st1" cx="322.9" cy="336.1" r="1.8"/>
+<circle class="fc3 st1" cx="322.0" cy="338.5" r="1.8"/>
+<circle class="fc3 st1" cx="317.0" cy="336.1" r="1.8"/>
+<circle class="fc3 st1" cx="322.0" cy="329.0" r="1.8"/>
+<circle class="fc3 st1" cx="331.1" cy="288.7" r="1.8"/>
+<circle class="fc3 st1" cx="259.1" cy="269.8" r="1.8"/>
+<circle class="fc3 st1" cx="279.8" cy="286.4" r="1.8"/>
+<circle class="fc2 st2" cx="336.1" cy="276.9" r="1.8"/>
+<circle class="fc3 st1" cx="322.0" cy="257.9" r="1.8"/>
+<circle class="fc3 st1" cx="313.8" cy="210.6" r="1.8"/>
+<circle class="fc1 st0" cx="317.9" cy="357.4" r="1.8"/>
+<circle class="fc3 st1" cx="318.7" cy="355.1" r="1.8"/>
+<circle class="fc3 st1" cx="322.9" cy="355.1" r="1.8"/>
+<circle class="fc2 st2" cx="125.6" cy="184.5" r="1.8"/>
+<circle class="fc2 st2" cx="341.9" cy="265.1" r="1.8"/>
+<circle class="fc2 st2" cx="311.3" cy="298.2" r="1.8"/>
+<circle class="fc2 st2" cx="340.2" cy="272.2" r="1.8"/>
+<circle class="fc1 st0" cx="326.2" cy="222.4" r="1.8"/>
+<circle class="fc1 st0" cx="347.8" cy="291.1" r="1.8"/>
+<circle class="fc1 st0" cx="339.5" cy="324.3" r="1.8"/>
+<circle class="fc1 st0" cx="331.1" cy="343.2" r="1.8"/>
+<circle class="fc3 st1" cx="317.9" cy="359.8" r="1.8"/>
+<circle class="fc3 st1" cx="318.7" cy="350.3" r="1.8"/>
+<circle class="fc3 st1" cx="325.4" cy="355.1" r="1.8"/>
+<circle class="fc3 st1" cx="326.2" cy="352.7" r="1.8"/>
+<circle class="fc3 st1" cx="337.0" cy="333.7" r="1.8"/>
+<circle class="fc3 st1" cx="310.5" cy="269.8" r="1.8"/>
+<circle class="fc3 st1" cx="335.3" cy="295.8" r="1.8"/>
+<circle class="fc2 st2" cx="350.2" cy="321.9" r="1.8"/>
+<circle class="fc3 st1" cx="269.9" cy="265.1" r="1.8"/>
+<circle class="fc3 st1" cx="302.2" cy="220.1" r="1.8"/>
+<circle class="fc1 st0" cx="317.9" cy="397.7" r="1.8"/>
+<circle class="fc3 st1" cx="320.4" cy="404.8" r="1.8"/>
+<circle class="fc3 st1" cx="321.2" cy="395.3" r="1.8"/>
+<circle class="fc2 st2" cx="106.6" cy="175.1" r="1.8"/>
+<circle class="fc2 st2" cx="321.2" cy="288.7" r="1.8"/>
+<circle class="fc2 st2" cx="314.6" cy="291.1" r="1.8"/>
+<circle class="fc2 st2" cx="211.0" cy="279.3" r="1.8"/>
+<circle class="fc1 st0" cx="327.0" cy="229.5" r="1.8"/>
+<circle class="fc1 st0" cx="331.1" cy="286.4" r="1.8"/>
+<circle class="fc1 st0" cx="325.4" cy="345.6" r="1.8"/>
+<circle class="fc1 st0" cx="321.2" cy="376.4" r="1.8"/>
+<circle class="fc3 st1" cx="317.9" cy="402.4" r="1.8"/>
+<circle class="fc3 st1" cx="318.7" cy="407.2" r="1.8"/>
+<circle class="fc3 st1" cx="322.9" cy="392.9" r="1.8"/>
+<circle class="fc3 st1" cx="323.7" cy="378.7" r="1.8"/>
+<circle class="fc3 st1" cx="332.0" cy="352.7" r="1.8"/>
+<circle class="fc3 st1" cx="80.9" cy="286.4" r="1.8"/>
+<circle class="fc3 st1" cx="263.2" cy="312.4" r="1.8"/>
+<circle class="fc2 st2" cx="174.5" cy="317.2" r="1.8"/>
+<circle class="fc3 st1" cx="321.2" cy="291.1" r="1.8"/>
+<circle class="fc3 st1" cx="283.1" cy="229.5" r="1.8"/>
+<circle class="fc1 ring st0" cx="319.3" cy="365.3" r="5.0"/>
+<path class="open sc2 st2" d="M117.1 185.0L123.1 173.9L111.1 173.9Z"/>
+<path class="fc2 ring st2" d="M318.5 272.2L324.5 283.3L312.5 283.3Z"/>
+<rect class="open sc1 st0" x="331.2" y="212.7" width="10.0" height="10.0" rx="1.5"/>
+<rect class="open sc1 st0" x="336.7" y="277.4" width="10.0" height="10.0" rx="1.5"/>
+<rect class="open sc1 st0" x="328.6" y="323.2" width="10.0" height="10.0" rx="1.5"/>
+<rect class="open sc1 st0" x="322.0" y="345.3" width="10.0" height="10.0" rx="1.5"/>
+<circle class="open sc3 st1" cx="319.6" cy="366.1" r="5.0"/>
+<circle class="open sc3 st1" cx="319.8" cy="365.3" r="5.0"/>
+<circle class="open sc3 st1" cx="321.8" cy="361.4" r="5.0"/>
+<circle class="open sc3 st1" cx="324.0" cy="353.5" r="5.0"/>
+<circle class="open sc3 st1" cx="333.4" cy="325.1" r="5.0"/>
+<rect class="fc3 ring st1" x="211.8" y="270.3" width="10.0" height="10.0" rx="1.5"/>
+<rect class="fc3 ring st1" x="287.8" y="293.2" width="10.0" height="10.0" rx="1.5"/>
+<rect class="open sc2 st2" x="282.0" y="300.3" width="10.0" height="10.0" rx="1.5"/>
+<circle class="open sc3 st1" cx="304.4" cy="271.4" r="5.0"/>
+<circle class="open sc3 st1" cx="299.7" cy="220.1" r="5.0"/>
+<path class="fc3 ring st1" d="M319.0 361.4L325.3 367.7L319.0 373.9L312.8 367.7Z"/>
+<path class="open sc3 st1" d="M321.8 356.7L328.0 362.9L321.8 369.2L315.5 362.9Z"/>
+<path class="line sc1 st0" d="M537.5 217.7L607.2 282.4L660.5 328.2L690.0 350.3L707.8 365.3"/>
+<path class="line sc3 st1" d="M651.7 220.1L683.9 271.4L696.7 325.1L702.7 353.5L704.4 361.4L706.1 367.7L706.9 365.3L707.5 366.1"/>
+<circle class="fc1 st0" cx="704.0" cy="340.8" r="1.8"/>
+<circle class="fc3 st1" cx="702.5" cy="343.2" r="1.8"/>
+<circle class="fc3 st1" cx="701.0" cy="338.5" r="1.8"/>
+<circle class="fc2 st2" cx="438.7" cy="177.4" r="1.8"/>
+<circle class="fc2 st2" cx="656.6" cy="265.1" r="1.8"/>
+<circle class="fc2 st2" cx="671.3" cy="286.4" r="1.8"/>
+<circle class="fc2 st2" cx="637.8" cy="257.9" r="1.8"/>
+<circle class="fc1 st0" cx="533.4" cy="201.1" r="1.8"/>
+<circle class="fc1 st0" cx="602.9" cy="269.8" r="1.8"/>
+<circle class="fc1 st0" cx="656.6" cy="314.8" r="1.8"/>
+<circle class="fc1 st0" cx="686.3" cy="331.4" r="1.8"/>
+<circle class="fc3 st1" cx="703.7" cy="336.1" r="1.8"/>
+<circle class="fc3 st1" cx="703.1" cy="338.5" r="1.8"/>
+<circle class="fc3 st1" cx="700.6" cy="336.1" r="1.8"/>
+<circle class="fc3 st1" cx="698.9" cy="329.0" r="1.8"/>
+<circle class="fc3 st1" cx="692.6" cy="288.7" r="1.8"/>
+<circle class="fc3 st1" cx="648.4" cy="269.8" r="1.8"/>
+<circle class="fc3 st1" cx="658.4" cy="286.4" r="1.8"/>
+<circle class="fc2 st2" cx="626.9" cy="276.9" r="1.8"/>
+<circle class="fc3 st1" cx="680.0" cy="257.9" r="1.8"/>
+<circle class="fc3 st1" cx="652.3" cy="210.6" r="1.8"/>
+<circle class="fc1 st0" cx="706.0" cy="357.4" r="1.8"/>
+<circle class="fc3 st1" cx="704.0" cy="355.1" r="1.8"/>
+<circle class="fc3 st1" cx="702.5" cy="355.1" r="1.8"/>
+<circle class="fc2 st2" cx="448.5" cy="184.5" r="1.8"/>
+<circle class="fc2 st2" cx="638.9" cy="265.1" r="1.8"/>
+<circle class="fc2 st2" cx="653.3" cy="298.2" r="1.8"/>
+<circle class="fc2 st2" cx="630.3" cy="272.2" r="1.8"/>
+<circle class="fc1 st0" cx="536.5" cy="222.4" r="1.8"/>
+<circle class="fc1 st0" cx="606.3" cy="291.1" r="1.8"/>
+<circle class="fc1 st0" cx="658.9" cy="324.3" r="1.8"/>
+<circle class="fc1 st0" cx="688.4" cy="343.2" r="1.8"/>
+<circle class="fc3 st1" cx="705.7" cy="359.8" r="1.8"/>
+<circle class="fc3 st1" cx="705.0" cy="350.3" r="1.8"/>
+<circle class="fc3 st1" cx="702.2" cy="355.1" r="1.8"/>
+<circle class="fc3 st1" cx="700.2" cy="352.7" r="1.8"/>
+<circle class="fc3 st1" cx="693.4" cy="333.7" r="1.8"/>
+<circle class="fc3 st1" cx="644.0" cy="269.8" r="1.8"/>
+<circle class="fc3 st1" cx="656.6" cy="295.8" r="1.8"/>
+<circle class="fc2 st2" cx="629.1" cy="321.9" r="1.8"/>
+<circle class="fc3 st1" cx="679.7" cy="265.1" r="1.8"/>
+<circle class="fc3 st1" cx="643.8" cy="220.1" r="1.8"/>
+<circle class="fc1 st0" cx="712.9" cy="397.7" r="1.8"/>
+<circle class="fc3 st1" cx="711.3" cy="404.8" r="1.8"/>
+<circle class="fc3 st1" cx="710.0" cy="395.3" r="1.8"/>
+<circle class="fc2 st2" cx="449.1" cy="175.1" r="1.8"/>
+<circle class="fc2 st2" cx="646.9" cy="288.7" r="1.8"/>
+<circle class="fc2 st2" cx="670.1" cy="291.1" r="1.8"/>
+<circle class="fc2 st2" cx="646.4" cy="279.3" r="1.8"/>
+<circle class="fc1 st0" cx="542.2" cy="229.5" r="1.8"/>
+<circle class="fc1 st0" cx="612.0" cy="286.4" r="1.8"/>
+<circle class="fc1 st0" cx="665.6" cy="345.6" r="1.8"/>
+<circle class="fc1 st0" cx="694.9" cy="376.4" r="1.8"/>
+<circle class="fc3 st1" cx="712.7" cy="402.4" r="1.8"/>
+<circle class="fc3 st1" cx="712.2" cy="407.2" r="1.8"/>
+<circle class="fc3 st1" cx="709.7" cy="392.9" r="1.8"/>
+<circle class="fc3 st1" cx="708.3" cy="378.7" r="1.8"/>
+<circle class="fc3 st1" cx="703.4" cy="352.7" r="1.8"/>
+<circle class="fc3 st1" cx="658.2" cy="286.4" r="1.8"/>
+<circle class="fc3 st1" cx="669.1" cy="312.4" r="1.8"/>
+<circle class="fc2 st2" cx="640.9" cy="317.2" r="1.8"/>
+<circle class="fc3 st1" cx="691.0" cy="291.1" r="1.8"/>
+<circle class="fc3 st1" cx="658.0" cy="229.5" r="1.8"/>
+<circle class="fc1 ring st0" cx="707.8" cy="365.3" r="5.0"/>
+<path class="open sc2 st2" d="M445.7 185.0L451.7 173.9L439.7 173.9Z"/>
+<path class="fc2 ring st2" d="M652.2 272.2L658.2 283.3L646.2 283.3Z"/>
+<rect class="open sc1 st0" x="532.5" y="212.7" width="10.0" height="10.0" rx="1.5"/>
+<rect class="open sc1 st0" x="602.2" y="277.4" width="10.0" height="10.0" rx="1.5"/>
+<rect class="open sc1 st0" x="655.5" y="323.2" width="10.0" height="10.0" rx="1.5"/>
+<rect class="open sc1 st0" x="685.0" y="345.3" width="10.0" height="10.0" rx="1.5"/>
+<circle class="open sc3 st1" cx="707.5" cy="366.1" r="5.0"/>
+<circle class="open sc3 st1" cx="706.9" cy="365.3" r="5.0"/>
+<circle class="open sc3 st1" cx="704.4" cy="361.4" r="5.0"/>
+<circle class="open sc3 st1" cx="702.7" cy="353.5" r="5.0"/>
+<circle class="open sc3 st1" cx="696.7" cy="325.1" r="5.0"/>
+<rect class="fc3 ring st1" x="645.6" y="270.3" width="10.0" height="10.0" rx="1.5"/>
+<rect class="fc3 ring st1" x="656.7" y="293.2" width="10.0" height="10.0" rx="1.5"/>
+<rect class="open sc2 st2" x="627.7" y="300.3" width="10.0" height="10.0" rx="1.5"/>
+<circle class="open sc3 st1" cx="683.9" cy="271.4" r="5.0"/>
+<circle class="open sc3 st1" cx="651.7" cy="220.1" r="5.0"/>
+<path class="fc3 ring st1" d="M706.1 361.4L712.4 367.7L706.1 373.9L699.9 367.7Z"/>
+<path class="open sc3 st1" d="M704.7 356.7L710.9 362.9L704.7 369.2L698.4 362.9Z"/>
+<rect class="open sc1" x="24.5" y="466.5" width="9.0" height="9.0" rx="1.5"/>
+<text x="39.0" y="475.0" class="small">WiSE-FT</text>
+<circle class="fc1 ring" cx="211.0" cy="471.0" r="4.5"/>
+<text x="221.0" y="475.0" class="small">fine-tune</text>
+<path class="fc3 ring" d="M393.0 465.4L398.6 471.0L393.0 476.6L387.4 471.0Z"/>
+<text x="403.0" y="475.0" class="small">DG-Hard</text>
+<path class="open sc3" d="M575.0 465.4L580.6 471.0L575.0 476.6L569.4 471.0Z"/>
+<text x="585.0" y="475.0" class="small">smooth shrinkage</text>
+<circle class="open sc3" cx="29.0" cy="491.0" r="4.5"/>
+<text x="39.0" y="495.0" class="small">other thresholds</text>
+<rect class="fc3 ring" x="206.5" y="486.5" width="9.0" height="9.0" rx="1.5"/>
+<text x="221.0" y="495.0" class="small">top share of energy</text>
+<rect class="open sc2" x="388.5" y="486.5" width="9.0" height="9.0" rx="1.5"/>
+<text x="403.0" y="495.0" class="small">the rest of the energy</text>
+<path class="fc2 ring" d="M575.0 485.6L580.4 495.6L569.6 495.6Z"/>
+<text x="585.0" y="495.0" class="small">norm-matched random cut</text>
+<path class="open sc2" d="M29.0 516.4L34.4 506.4L23.6 506.4Z"/>
+<text x="39.0" y="515.0" class="small">dropped bulk</text>
+</svg>
