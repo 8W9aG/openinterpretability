@@ -46,16 +46,18 @@ def forward(model, batch, routes, fitted, mask, gains, override=None):
         routes: Subject and request indicators.
         fitted: Gate threshold and reference vectors.
         mask: Original head selection.
-        gains: Learned capital multipliers.
+        gains: Fact multipliers shared by the batch or supplied per request.
         override: Optional request openings and vetoes, still subject to subject matching.
 
     Returns:
         Unedited logits, selected logits, gate scores and decisions.
     """
     clean, donor, _, start = batch
-    subject, capital = routes
+    subject, fact = routes
     final = torch.where(
-        capital[None, :, None, None], gains[:, None, None, :], 3 * mask[:, None, None, :]
+        fact[None, :, None, None],
+        gains[:, None, None, :] if gains.ndim == 2 else gains,
+        3 * mask[:, None, None, :],
     )
     weights = fit.coefficients(clean, mask, final)
     data, end = p.batch(model, clean + donor + clean + clean)

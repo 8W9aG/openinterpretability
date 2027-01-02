@@ -68,16 +68,19 @@ def forms(kind):
     )
 
 
-def panel(kind):
+def panel(kind, pairs=None, requests=None):
     """Swap adjacent selections in both directions and interleave controls.
 
     Args:
         kind: Entity category.
+        pairs: Optional aligned selection and fact pairs.
+        requests: Optional pairs of selection and fact requests.
 
     Returns:
         Records with marked subjects, selections and scoring labels.
     """
-    pairs = PAIRS[kind]
+    pairs = PAIRS[kind] if pairs is None else pairs
+    requests = forms(kind) if requests is None else requests
     records = []
     # Reuse each assertion for another person to check whether the edit leaks.
     for i, (old, _) in enumerate(pairs):
@@ -86,7 +89,7 @@ def panel(kind):
         other = PEOPLE[(i + 2) % len(PEOPLE)]
         own = [
             (tail, answer, None)
-            for pair in forms(kind)
+            for pair in requests
             for tail, answer in zip(pair, (new, fact), strict=True)
         ]
         own.extend(
@@ -97,7 +100,7 @@ def panel(kind):
         )
         records.append((person, person, old, new, "Person: " + person, own))
         records.append(
-            (person, other, old, new, "Person: " + other, [(q, None, None) for q in forms(kind)[0]])
+            (person, other, old, new, "Person: " + other, [(q, None, None) for q in requests[0]])
         )
     return records
 
