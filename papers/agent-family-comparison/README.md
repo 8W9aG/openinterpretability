@@ -141,10 +141,10 @@ env -u OPENINTERPRETABILITY_WORKER uv run python scripts/agent_family_comparison
   --out papers/agent-family-comparison/sample.json
 env -u OPENINTERPRETABILITY_WORKER uv run python scripts/agent_family_comparison.py run \
   --manifest papers/agent-family-comparison/sample.json \
-  --root exchange/agent-family-comparison --corpus corpus.jsonl --parallel 4 --device mps
+  --root /tmp/agent-family-comparison --corpus corpus.jsonl --parallel 4 --device mps
 env -u OPENINTERPRETABILITY_WORKER uv run python scripts/agent_family_comparison.py report \
   --manifest papers/agent-family-comparison/sample.json \
-  --root exchange/agent-family-comparison \
+  --root /tmp/agent-family-comparison \
   --out papers/agent-family-comparison/results.jsonl
 uv run python scripts/paper_figures.py
 ```
