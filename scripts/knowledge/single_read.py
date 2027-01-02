@@ -71,6 +71,7 @@ def fit(model, tok, mask, steps=54, varied=False):
         Capital gains and optimisation trace.
     """
     model.requires_grad_(False)
+    # Start from the shared gain so the first step reproduces the copying baseline.
     values = (3 * mask).requires_grad_()
     optimizer = torch.optim.Adam([values], lr=0.18)
     trace = []
@@ -84,6 +85,7 @@ def fit(model, tok, mask, steps=54, varied=False):
         loss.backward()
         if not values.grad.isfinite().all():
             raise ValueError("Nonfinite gain gradient")
+        # Keep the lower layers fixed to limit changes to later attention reads.
         values.grad[:6] = 0
         optimizer.step()
         with torch.no_grad():
