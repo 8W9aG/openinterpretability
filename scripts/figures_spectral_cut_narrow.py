@@ -39,7 +39,11 @@ STAGE_NAMES = ("1/3 WiSE-FT", "2/3 + spectral thresholds", "3/3 + controls")
 
 
 def kind_of(condition: str) -> str:
-    """The kind of an edit, such as ``threshold`` for ``threshold:4``."""
+    """The kind of an edit, such as ``threshold`` for ``threshold:4``.
+
+    Args:
+        condition: The edit's name.
+    """
     return condition.split(":")[0]
 
 
@@ -74,13 +78,18 @@ def averages(rows: list[dict]) -> dict[str, dict[str, float]]:
 
 
 def _curve(edits: dict[str, dict[str, float]], kind: str) -> list[dict[str, float]]:
-    """The means of one kind's edits in order of KL. The fine-tune ends the WiSE-FT line."""
+    """The means of one kind's edits in order of KL. The fine-tune ends the WiSE-FT line.
+
+    Args:
+        edits: The means of every edit, by its name.
+        kind: ``wise_ft`` or ``threshold``.
+    """
     ends = {"wise_ft": ("fine_tune",), "threshold": ("dg_hard",)}[kind]
     part = [v for n, v in edits.items() if kind_of(n) == kind or n in ends]
     return sorted(part, key=lambda v: v["kl"])
 
 
-def tradeoff(rows: list[dict]) -> Figure:
+def tradeoff(rows: list[dict]) -> Figure:  # long-function: 2 animated panels + legend
     """The explanations that keep against SST-2 accuracy (left) and corpus KL (right).
 
     Args:
@@ -144,7 +153,13 @@ def tradeoff(rows: list[dict]) -> Figure:
              f"small ink {stage['dg_hard']}", "end")  # fmt: skip
 
     def place(panel: Panel, sst2: float, kl: float) -> float:
-        """The pixel of an edit on a panel's x axis."""
+        """The pixel of an edit on a panel's x axis.
+
+        Args:
+            panel: The accuracy panel or the KL panel.
+            sst2: The edit's SST-2 accuracy, in percent.
+            kl: The edit's KL from the base model.
+        """
         return panel.x(sst2) if panel is left else panel.x(math.log10(kl))
 
     for panel in (left, right):
@@ -185,7 +200,7 @@ BARS = (
 )  # fmt: skip
 
 
-def recovered(rows: list[dict]) -> Figure:
+def recovered(rows: list[dict]) -> Figure:  # long-function: bars, axis and labels
     """The explanations that each edit recovers (right) and those that only it breaks (left).
 
     Args:
@@ -239,7 +254,7 @@ def recovered(rows: list[dict]) -> Figure:
     return fig
 
 
-def spectrum(row: dict) -> Figure:
+def spectrum(row: dict) -> Figure:  # long-function: curves, axes and labels
     """The singular values of one matrix's change, before and after each estimator.
 
     Args:

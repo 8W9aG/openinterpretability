@@ -188,9 +188,9 @@ def dg_hard_threshold(
 def optimal_shrinkage(singular_values: torch.Tensor, rows: int, cols: int) -> torch.Tensor:
     """Shrink one matrix's singular values with the optimal shrinker for Frobenius error.
 
-    For a matrix with unit noise and aspect ratio ``beta``, the shrinker of Gavish and Donoho
-    maps ``y`` to ``sqrt((y^2 - beta - 1)^2 - 4 beta) / y`` above the bulk edge
-    ``1 + sqrt(beta)``, and to 0 below it. The noise level comes from the median singular
+    The shrinker of Gavish and Donoho is for a matrix with unit noise and aspect ratio
+    ``beta``. Above the bulk edge ``1 + sqrt(beta)``, it maps ``y`` to
+    ``sqrt((y^2 - beta - 1)^2 - 4 beta) / y``. Below the edge, it gives 0. The noise level comes from the median singular
     value, as in :func:`dg_hard_threshold`.
 
     Args:

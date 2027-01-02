@@ -1,0 +1,13 @@
+cff-version: 1.2.0
+message: If you use this paper, please cite it as below.
+type: article
+title: Does a spectral cut recover the neuron explanations that a narrow fine-tune breaks?
+authors:
+- given-names: Will
+  family-names: Sackfield
+- name: Open Interpretability
+date-released: '2027-01-02'
+version: preprint
+url: https://open-interpretability.com/research/spectral-cut-narrow/index.html
+repository-code: https://github.com/8W9aG/openinterpretability
+license: CC-BY-4.0
