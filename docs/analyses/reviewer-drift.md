@@ -27,9 +27,11 @@ Every run's probe sets are measured again under the current code (`null_calibrat
 
 | Run | Reviewer | Known-good VERIFIED | Known-bad REJECTED | Verdict balanced accuracy | Mean probe balanced accuracy | Alerts |
 | --- | --- | --- | --- | --- | --- | --- |
-| 2026-12-02 | `external/claude-sonnet-5-5` | 80% | 100% | 0.90 | 0.670 | none |
+| 2026-12-02 | `external/claude-sonnet-5-5` | 70% | 100% | 0.85 | 0.670 | none |
+| 2027-01-01 | `external/gemini` | 40% | 100% | 0.70 | 0.597 | mean balanced accuracy moved -0.072 (noise limit ±0.054), reviewer model ID changed: external/claude-sonnet-5-5 → external/gemini |
 
-- **The baseline (2026-12-02).** Eight known-good units were VERIFIED. The other two, `u10` and `u12`, failed only the specificity gate: 0.70 against the gate's 0.80. That is the same-reviewer noise that `verdict-stability.md` found, in which specificity causes most flips. All ten known-bad units were REJECTED.
+- **The baseline (2026-12-02).** Seven known-good units are VERIFIED under protocol 0.13 (eight under protocol 0.10, before `u17` failed `lookahead_consistent`). `u10` and `u12` failed only the specificity gate (0.70 against 0.80). That matches the same-reviewer noise that `verdict-stability.md` found, in which specificity causes most flips. All ten known-bad units were REJECTED.
+- **2027-01-01.** This run used `external/gemini` subagents and raised two alerts (#16493). Mean probe balanced accuracy dropped by 0.072 (outside the ±0.054 noise limit), and the reviewer model ID changed. Four known-good outcomes changed: `u04`, `u07`, and `u14` moved from VERIFIED to NEEDS_REVISION, and `u12` moved from NEEDS_REVISION to REJECTED. McNemar's test on VERIFIED flags did not alert (p = 0.25), and all ten known-bad units stayed REJECTED. All 20 first answers were valid (`first_answers_invalid` fell from 15 to 0).
 - **Probe counts.** In 15 of the 20 first answers, the reviewer wrote 21 to 23 hard negatives where the prompt asks for 20. That breaks the schema's limit of 30 probes. As `review --probes` would, the probe sets went back to their reviewers, and each reviewer removed its own extra negatives. `collect` copies only a valid probe set. Each run's `run.json` records how many first answers were invalid (`first_answers_invalid`), because a change there is drift too.
 
 ## Run a check

@@ -1,0 +1,154 @@
+{
+  "probes": [
+    {
+      "text": "They passed one round brick well while crossing a wide dry field.",
+      "rationale": "Tests the claimed token ' well' in its literal water-well noun sense without 'started' (changing the -1 token); the text does not match the hypothesis's strongly constrained collocation or subword-completion trigger.",
+      "expected_active": false
+    },
+    {
+      "text": "A short coat hung beside two wet hats near her wooden bench.",
+      "rationale": "Tests the claimed token ' short' as a plain adjective without 'stopped' (changing the -1 token); the text does not match the hypothesis's strongly constrained collocation or subword-completion trigger.",
+      "expected_active": false
+    },
+    {
+      "text": "Two hours passed.\nThe sounds from that yard made her brown hen jump.",
+      "rationale": "Tests the claimed token ' sounds' in its WordNet auditory noun sense after 'The' and after a newline (matching example 7's structure); the text does not match the hypothesis's constrained collocation or subword trigger.",
+      "expected_active": false
+    },
+    {
+      "text": "That wide ridge ahead looked bare beneath two dim pink clouds today.",
+      "rationale": "Tests the claimed token ' ahead' in a literal spatial position without 'points' or any idiom; the text does not match the hypothesis's strongly constrained collocation or subword-completion trigger.",
+      "expected_active": false
+    },
+    {
+      "text": "Put those red cups in a dry box beside the blue sink.",
+      "rationale": "Tests the claimed token ' in' as an unconstrained spatial preposition without 'No. 1'; the text does not match the hypothesis's strongly constrained collocation or subword-completion trigger.",
+      "expected_active": false
+    },
+    {
+      "text": "His back hurt while he stacked six thick brown books near noon.",
+      "rationale": "Tests the literal anatomy noun ' back' without 'track' or any phrasal verb; the text does not match the hypothesis's strongly constrained collocation or subword-completion trigger.",
+      "expected_active": false
+    },
+    {
+      "text": "She typed \"back\" inside a blank cell on her old grid.",
+      "rationale": "Tests the non-leading-space token 'back' inside quotes without 'track-' or a predictable prefix; the text does not match the hypothesis's strongly constrained collocation or subword-completion trigger.",
+      "expected_active": false
+    },
+    {
+      "text": "Their respect seemed rare when that small loud crowd met him.",
+      "rationale": "Tests the claimed token ' respect' in its WordNet esteem noun sense without 'with'; the text does not match the hypothesis's strongly constrained collocation or subword-completion trigger.",
+      "expected_active": false
+    },
+    {
+      "text": "Joe pointed toward a tall brick wall past our bright green tent.",
+      "rationale": "Tests the claimed token ' pointed' as a physical gesture verb without 'as' or 'out'; the text does not match the hypothesis's strongly constrained collocation or subword-completion trigger.",
+      "expected_active": false
+    },
+    {
+      "text": "One small tag showed code R-IND beside two green dots.",
+      "rationale": "Tests the claimed subword token 'IND' after an arbitrary letter prefix 'R-' rather than the fixed form 'K-IND'; because 'R-' does not strongly predict 'IND', the text does not match the hypothesis's trigger.",
+      "expected_active": false
+    },
+    {
+      "text": "Please move empty chair 7c near that wide red bench outside.",
+      "rationale": "Tests a non-leading-space 'c' continuation token after an arbitrary digit '7' rather than 'dou'; because '7' does not strongly predict 'c', the text does not match the hypothesis's trigger.",
+      "expected_active": false
+    },
+    {
+      "text": "Ten points total were listed on that plain gray chart today.",
+      "rationale": "Tests the preceding token ' points' followed by unconstrained ' total' (mirroring the hypothesis's own negative example); the text does not match the hypothesis's strongly constrained collocation or subword trigger.",
+      "expected_active": false
+    },
+    {
+      "text": "The coach started two tall young players during that warm Saturday match.",
+      "rationale": "Tests the preceding token ' started' in a sports context (like example 4) without ' well'; the text does not match the hypothesis's strongly constrained collocation or subword-completion trigger.",
+      "expected_active": false
+    },
+    {
+      "text": "A dark van stopped beside our wide old wooden gate before five.",
+      "rationale": "Tests the preceding token ' stopped' followed by an unconstrained preposition instead of ' short'; the text does not match the hypothesis's strongly constrained collocation or subword-completion trigger.",
+      "expected_active": false
+    },
+    {
+      "text": "She waved twice as birds flew past the wet gray shed roof.",
+      "rationale": "Tests the preceding token 'as' (high attribution in example 1) followed by an unconstrained clause instead of ' pointed'; the text does not match the hypothesis's strongly constrained collocation or subword trigger.",
+      "expected_active": false
+    },
+    {
+      "text": "# With five bags, Sam waited near a pale green gate.",
+      "rationale": "Tests the preceding word 'With' without ' respect' inside a code comment (matching holdout position); the text does not match the hypothesis's strongly constrained collocation or subword-completion trigger.",
+      "expected_active": false
+    },
+    {
+      "text": "Her list held (cup - hat) beside two round steel bowls.",
+      "rationale": "Tests the delimiter structure of parentheses and a hyphen (like examples 1 and 8) with unrelated unconstrained words; the text does not match the hypothesis's strongly constrained collocation or subword trigger.",
+      "expected_active": false
+    },
+    {
+      "text": "He wrote [box: 9; pen: 4] onto a torn blue card.",
+      "rationale": "Tests the bracket, colon, and semicolon citation delimiters of examples 3 and 10 without a split author name; the text does not match the hypothesis's strongly constrained collocation or subword trigger.",
+      "expected_active": false
+    },
+    {
+      "text": "Try track 2-5 or wait near our gray bench until four.",
+      "rationale": "Tests both the word 'track' without 'back' and a numeric hyphen range resembling example 8's '0.4-0.9'; neither matches the hypothesis's strongly constrained collocation or subword-completion trigger.",
+      "expected_active": false
+    },
+    {
+      "text": "Their plan and odd motive shaped one quiet town event on Monday.",
+      "rationale": "Tests the WordNet cognition and sibling-category domain (plan, motive, event) with no fixed idioms or split words; the text does not match the hypothesis's constrained collocation or subword-completion trigger.",
+      "expected_active": false
+    },
+    {
+      "text": "Once upon a time, a shy fox lived by the cold river.",
+      "rationale": "Tests a novel whole-word fixed idiom at sentence start in a narrative genre; ' time' is strongly predicted by 'upon a', matching the hypothesis's collocation-completion trigger literally.",
+      "expected_active": true
+    },
+    {
+      "text": "They wrote the pros and cons on a flat sheet of wood.",
+      "rationale": "Tests a novel fixed whole-word binomial collocation in workplace prose; ' cons' is strongly predicted by 'pros and', matching the hypothesis's collocation-completion trigger literally.",
+      "expected_active": true
+    },
+    {
+      "text": "The new boss kept the old status quo for one full year.",
+      "rationale": "Tests a novel single-token-constrained loanword collocation in business prose; ' quo' is strongly predicted by 'status', matching the hypothesis's collocation-completion trigger literally.",
+      "expected_active": true
+    },
+    {
+      "text": "He paused.\nNo, I meant vice versa when I sent that note.",
+      "rationale": "Tests a novel single-token-constrained loanword collocation in dialogue after a newline; ' versa' is strongly predicted by 'vice', matching the hypothesis's collocation-completion trigger literally.",
+      "expected_active": true
+    },
+    {
+      "text": "# We solved the bug by trial and error late that night.",
+      "rationale": "Tests a novel fixed whole-word collocation inside a code comment (cross-dataset genre and unusual position); ' error' is strongly predicted by 'trial and', matching the hypothesis's trigger literally.",
+      "expected_active": true
+    },
+    {
+      "text": "A thick lock gave her peace of mind on the long train.",
+      "rationale": "Tests a novel fixed idiom whose completion word (' mind') is also outside the top-10 examples; ' mind' is strongly predicted by 'peace of', matching the hypothesis's collocation-completion trigger literally.",
+      "expected_active": true
+    },
+    {
+      "text": "One nurse offered him a mild dose of acetaminophen at noon.",
+      "rationale": "Tests the second-subword-piece part of the hypothesis on a novel multi-token medical word; the later subword piece(s) of 'acetaminophen' are strongly predicted by its prefix, matching the hypothesis literally.",
+      "expected_active": true
+    },
+    {
+      "text": "The loop prints each term of the Fibonacci sequence twice.",
+      "rationale": "Tests the second-subword-piece part of the hypothesis on a novel multi-token math/CS proper noun; the completion piece of 'Fibonacci' is strongly predicted by its prefix, matching the hypothesis literally.",
+      "expected_active": true
+    },
+    {
+      "text": "Bright blue squid use bioluminescence inside the deep dark sea.",
+      "rationale": "Tests the second-subword-piece part of the hypothesis on a novel multi-token biology term; the later subword piece(s) of 'bioluminescence' are strongly predicted by its prefix, matching the hypothesis literally.",
+      "expected_active": true
+    },
+    {
+      "text": "Her child peered through a brass kaleidoscope for two calm hours.",
+      "rationale": "Tests the second-subword-piece part of the hypothesis on a novel multi-token literary word; the later subword piece(s) of 'kaleidoscope' are strongly predicted by its prefix, matching the hypothesis literally.",
+      "expected_active": true
+    }
+  ]
+}

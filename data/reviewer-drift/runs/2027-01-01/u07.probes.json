@@ -1,0 +1,184 @@
+{
+  "probes": [
+    {
+      "text": "During Monday's typography seminar, the instructor explained why three lowercase letters, www, occupy slightly more horizontal width than comparable triplets.",
+      "rationale": "Tests the bare 'www' negative clause of the URL bigram claim. No 'http://' or 'https://' scheme precedes 'www' and no other claimed bigram appears, so the hypothesis does not match literally.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Readers seeking downloadable errata sheets or supplementary diagrams can visit www.meadow-press.org directly without registering an account or installing browser plugins.",
+      "rationale": "Tests the missing-scheme negative clause for 'www' in a domain name. Because 'www.' lacks a preceding 'http://' or 'https://' scheme and no other claimed bigram appears, the hypothesis does not match literally.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Legacy mirror scripts still fetch archived checksum bundles from ftp://www.archive-node.org every midnight whenever the primary rsync daemon reports maintenance.",
+      "rationale": "Tests the URL scheme restriction requiring 'http://' or 'https://' before 'www'. Here 'www' follows 'ftp://' rather than 'http://' or 'https://', and no other claimed bigram appears, so the hypothesis does not match literally.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "/*\n * Licensed under the project terms; consult\n * http://docs.riverbank-utils.org/guide for migration notes and changelog entries.\n */",
+      "rationale": "Tests the non-'www' subdomain negative clause ('docs') using the same C-style license comment format as top activating examples. Because 'docs' rather than 'www' follows 'http://' and no other claimed bigram appears, the hypothesis does not match literally.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "<configuration xmlns:svc='https://mail.northwind-transit.example/schema'>\n  <timeoutSeconds>30</timeoutSeconds>\n</configuration>",
+      "rationale": "Tests the non-'www' subdomain negative clause ('mail') inside an XML attribute mirroring top example 9. Because 'mail' rather than 'www' follows 'https://' and no other claimed bigram appears, the hypothesis does not match literally.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Field technicians configure local router firmware through https://lan.workshop-bridge.org after connecting an Ethernet patch cable to diagnostic port four.",
+      "rationale": "Tests both non-'www' subdomains after 'https://' and the unexplained 'lan' entry in the claimed token list absent from the hypothesis prose. Because 'lan' is not in any claimed bigram ('www' after 'http(s)://', ' in'/' inside' after 'look', or 'L' after 'OR'), the hypothesis does not match literally.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Deployment logs indicated that static assets were mirrored under https://storage.harbor-cloud.net/www/releases/v4 rather than served from the root bucket.",
+      "rationale": "Tests the strict adjacency requirement for 'www' right after 'https://'. Here 'www' appears in the URL path after 'storage.harbor-cloud.net/' rather than directly after 'https://', and no other claimed bigram appears, so the hypothesis does not match literally.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "# Platform Deployment Handbook - Revision 14\n# Maintained by the Foundry Operations Group for regional staging clusters.\n\nBefore rolling out a quarterly collector update, release stewards verify schema migrations inside an isolated sandbox container that mirrors production traffic replay rates. Configuration overrides reside in tracked manifest files rather than ad-hoc environment flags injected during manual SSH sessions. Whenever a checksum mismatch stalls artifact promotion, operators consult http://api.foundry-tools.example/checksums to retrieve signed digest tables published automatically by the nightly packaging job.\n\n// Note: Legacy mirror agents still require read-only credentials.\n// Historical tarballs remain mirrored on sftp://www.backup-vault.example/releases until retirement.\n\nService owners reviewing latency histograms should separate cold-start JVM warmup curves from steady-state request queues during peak weekday imports. Memory ceilings specified in container manifests must leave headroom for kernel page caches and diagnostic heap dumps captured during outage drills. Dashboards aggregating five-minute percentile buckets update automatically through https://status.foundry-tools.example/metrics whenever Prometheus scrapers finish polling regional ingress gateways without dropping consecutive heartbeat frames.\n\n/*\n * Network segmentation policy for lab benches and hardware probes:\n * Route internal firmware uploads across https://lan.foundry-tools.example/firmware\n * rather than bridging isolated diagnostic switches onto corporate wireless subnets.\n */\n\nFirewall maintainers audit egress allowlists every alternate Wednesday to revoke stale exception entries tied to decommissioned test runners. Packet capture utilities run strictly on mirrored trunk ports with ring buffers capped at four gigabytes so diagnostic logging never exhausts local NVMe storage quotas during prolonged throughput benchmarks across replicated storage shards.\n\nDocumentation contributors editing markdown tutorials should verify embedded hyperlinks using the automated checker bundled inside continuous integration pipelines. Public onboarding guides often mention www.foundry-tools.example in plain prose without any protocol prefix, whereas automated health monitors insist on explicit scheme declarations like https://docs.foundry-tools.example/onboarding for strict certificate validation. Older integration wikis referencing http://sub.www.foundry-tools.example/legacy must retain temporary reverse-proxy redirects until every downstream partner upgrades its embedded webhook dispatcher to the consolidated gateway hostname currently served across production zones.\n\nWhen rolling back an unstable ingestion worker, never delete queued dead-letter partitions prior to exporting compressed sample records for root-cause inspection. On-call engineers record incident timestamps in UTC, annotate configuration diffs linking the regression commit, and post concise postmortem summaries to http://blog.foundry-tools.example/incidents within forty-eight hours of service recovery. Follow-up tickets categorize preventive safeguards into static validation rules, synthetic canary probes, capacity headroom alerts, or runbook clarifications reviewed jointly by database administrators and platform reliability leads.\n\n# Appendix C: Hardware Burn-In Checklist\n# Confirm ambient rack temperature remains below twenty-four degrees Celsius.\n\nStorage shelves arriving from assembly vendors undergo forty-eight hours of sequential write verification followed by randomized forty-kilobyte reads across every bay. Failed drives emit amber bezel indicators alongside serial telemetry strings logged as ARL4, BRL2, or ORC9 depending on controller lane position. Supervisors archive vendor replacement invoices alongside calibrated torque certificates before certifying newly racked enclosures ready for distributed replica scheduling across secondary data halls.\n\nQuarterly readiness reviews confirm every disaster recovery drill completes cleanly within promised restoration budgets. Teams updating contact escalations submit pull requests referencing http://wiki.foundry-tools.example/oncall before Friday afternoon change freezes take effect across core infrastructure clusters.",
+      "rationale": "Long-context hard negative (matching the long holdout length) testing URL delimiters, comment markers, other subdomains ('api', 'status', 'lan', 'docs', 'blog', 'wiki'), 'sftp://www.', bare 'www.', 'http://sub.www.', and non-'ORL' codes ('ARL4', 'BRL2', 'ORC9'). No claimed bigram appears anywhere in the passage, so the hypothesis does not match literally.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "From the outside looking at the revised budget spreadsheet, several quarterly travel estimates still appear optimistic given rising regional airfare.",
+      "rationale": "Tests the weak 'look at' contrast using the exact 'From the outside looking' framing from top example 8. Because ' at' rather than ' in' or ' inside' follows 'looking' and no other claimed bigram appears, the hypothesis does not match literally.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Municipal engineers promised to look into the drainage complaint on Elm Street before autumn storms saturate the lower retaining wall.",
+      "rationale": "Tests the explicitly excluded 'look into' pair against the ' in'/' inside' after 'look' claim. Because ' into' rather than ' in' or ' inside' follows 'look' and no other claimed bigram appears, the hypothesis does not match literally.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "A curious raccoon kept peeking inside the unlocked recycling bin until the porch motion floodlight clicked on above the steps.",
+      "rationale": "Tests the verb-identity requirement of the ' in'/' inside' after 'look' claim using a synonym of 'looking'. Because ' inside' follows 'peeking' rather than a form of 'look', the hypothesis does not match literally.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "While rushing toward platform nine, Devon paused briefly, glancing in the storefront window to double-check his crooked wool necktie.",
+      "rationale": "Tests the verb-identity requirement for ' in' after 'look' using another vision verb. Because ' in' follows 'glancing' rather than a form of 'look', the hypothesis does not match literally.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The watchmaker lifted his brass loupe and looked carefully in each dusty tray beneath the workbench for the tiny escapement screw.",
+      "rationale": "Tests strict bigram adjacency requiring ' in' immediately after a form of 'look'. Because 'carefully' intervenes between 'looked' and ' in', the hypothesis does not match literally.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Dozens of commuters stood patiently inside the crowded depot waiting in line to look at the newly restored locomotive clock.",
+      "rationale": "Tests word-order and co-occurrence sensitivity for the 'look' + ' in'/' inside' claim. Although ' inside', ' in', and 'look' all appear, ' in' and ' inside' precede 'look' and 'look' is followed by ' at', so the hypothesis does not match literally.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Heavy salt fog clung to the headland cliffs as conservation architect Nora Halvorsen unlocked the iron door at the base of Cape Alder's abandoned lighthouse. For ninety years keepers had climbed the spiral stairway carrying brass oil cans, spare wicks, and weatherproof logbooks describing winter gales. Today Nora paused briefly, looking at the flaking limewash curving overhead, before unpacking her moisture meter, soft bristle brushes, and folded structural sketches beneath the chilly granite threshold.\n\nAscending the first landing, her assistant Tomas spent several minutes peering inside a recessed storage niche once used for kerosene funnels and tin measures. Dry plaster flakes littered the slate shelf, yet the arched brick lintel showed surprisingly little spalling despite decades of damp easterly winds. Tomas sketched the masonry joints carefully, glancing inside an adjacent ventilation shaft to verify that jackdaw nests had not blocked airflow upward toward the watch room gallery.\n\nHalfway up the tower, curved casement windows opened onto choppy slate-gray swells breaking hard against barnacled ledges below. Nora stepped carefully across the iron grating, looking through tarnished panes toward the distant shipping buoy bobbing beside submerged kelp beds. She asked Tomas to look into historical procurement receipts back at the parish archive so the committee could confirm whether the original copper flashing came from coastal foundries or imported Welsh sheet stock.\n\nIn the former lantern deck, brass prism frames rotated sluggishly when Tomas nudged the counterweight drum by hand. Reaching inside the wooden gear cabinet, he lifted out dried grease rags and inspected hardened teeth along the bevel pinion. From the outside looking across the stone parapet, the glass cupola appeared nearly intact, yet kneeling beside the sill revealed rusted bolts, cracked putty beads, and fine crystalline salt creeping along every bronze mullion.\n\nWhile measuring lens curvature, Nora noticed faint pencil tallies scratched behind the service hatch by long-forgotten assistants tracking coal deliveries and lamp trim schedules. She looked carefully inside her waterproof satchel for a magnifying glass and tracing vellum, taking painstaking rubbings before fading graphite vanished under future conservation coats. Outside, gulls wheeled silently above stunted hawthorn shrubs leaning inland against persistent Atlantic gusts sweeping continuously over the narrow pebble causeway linking shore to headland.\n\nBy late afternoon, sunlight broke through low cloud banks and pooled brightly across worn basalt treads spiralling downward to the courtyard. Both visitors spent twenty minutes searching in every stone gutter around the oil shed for buried drain tiles clogged with windblown sand and lichen. Standing beside the cistern wall, Tomas remarked that living in such exposed quarters required steady nerves during November storms when spray hammered the shutters until dawn. Even rusted hinge pins revealed careful hand-forging marks preserved beneath flaking charcoal paint layered thickly during wartime blackouts across coastal counties.\n\nBefore locking the outer wicket gate, Nora promised to look over her compiled field notes over the weekend and draft repair priorities for Monday's trust meeting. She turned once more, gazing inside the quiet stone archway, before starting down the gravel track.",
+      "rationale": "Long-context hard negative (matching the long holdout length) testing non-qualifying 'look' pairings ('looking at', 'looking through', 'look into', 'looking across', 'looked carefully inside', 'look over') and ' in'/' inside' after other verbs ('peering inside', 'glancing inside', 'Reaching inside', 'searching in', 'living in', 'gazing inside'). No claimed bigram appears anywhere in the passage, so the hypothesis does not match literally.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Pharmacological assays measuring mu and kappa receptor coupling frequently annotate the nociceptin gene locus as OPRL1 alongside NK1, CCK2, and CB1 controls.",
+      "rationale": "Tests the 'L' right after 'OR' claim inside the exact opioid receptor domain of top example 1 using the gene symbol 'OPRL1'. Because 'L' is preceded by 'OPR' rather than 'OR', the hypothesis does not match literally.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Bioinformatics pipelines cross-referenced expression peaks for ORM1, ORC1, and ORF1 across cultured liver hepatocytes treated with synthetic kinase inhibitors.",
+      "rationale": "Tests the second token of the 'OR' + 'L' bigram claim using parallel gene symbols ending in '1'. Because 'OR' is followed by 'M', 'C', and 'F' rather than 'L', the hypothesis does not match literally.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Vascular biology studies occasionally contrast OLR1 signaling transcripts with CCK2 and CB1 expression profiles sampled from endothelial cell monolayers.",
+      "rationale": "Tests order sensitivity of the 'OR' + 'L' bigram claim using the anagram 'OLR1' in a receptor context. Because 'L' precedes 'R' instead of following 'OR', the hypothesis does not match literally.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Boolean validation rules accept grade flags matching K OR L before exporting student attendance ledgers to the district archive table.",
+      "rationale": "Tests strict adjacency and leading-space tokenization for 'L' right after 'OR'. Because a space separates 'OR' and 'L', producing ' L' rather than 'L' directly after 'OR', the hypothesis does not match literally.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Travel agents in Orlando tracked worldwide cargo routes labeled ARL1 and BRL2 throughout November while updating regional freight tariff manuals.",
+      "rationale": "Tests case sensitivity of 'OR' + 'L' ('Orlando', 'worldwide') and non-'OR' prefixes before 'L' ('ARL1', 'BRL2'). No uppercase 'OR' immediately precedes 'L', so the hypothesis does not match literally.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "City librarians confirmed that digital archives migrated over the weekend to https://www.metro-collections.org, eliminating broken redirects that frustrated researchers last autumn.",
+      "rationale": "Tests the 'www' right after 'https://' positive case in plain news prose without code comment markers. The text literally contains 'https://' followed immediately by 'www', so the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "{\"mirror_endpoint\": \"http://www:8080/health\", \"retry_seconds\": 15, \"verify_tls\": false, \"region\": \"eu-west\"}",
+      "rationale": "Tests 'www' right after 'http://' without a trailing dot domain separator inside a JSON configuration snippet. The text literally contains 'http://' followed immediately by 'www', so the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Hospital intake records for Thursday show two pediatric patients referred to ORL for routine audiometry screening before the afternoon clinic closes.",
+      "rationale": "Tests the 'L' right after 'OR' positive case in an unrelated otorhinolaryngology clinic context without any trailing digit or opioid terminology. The text literally contains 'ORL' ('OR' followed by 'L'), so the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Chef's note:\nLook inside the wooden pantry drawer before ordering fresh nutmeg, cardamom pods, or dried bay leaves for tomorrow's stew.",
+      "rationale": "Tests ' inside' right after capitalized 'Look' in an unusual position immediately after a newline inside a culinary note. The text literally contains a form of 'look' followed immediately by ' inside', so the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Before boarding the ferry, Marta nervously looked in her canvas satchel twice to confirm that her passport and brass compass remained zipped shut.",
+      "rationale": "Tests ' in' right after the past-tense form 'looked' in narrative fiction, unlike the progressive 'looking in' example. The text literally contains a form of 'look' followed immediately by ' in', so the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Whenever a foraging chickadee lands near a hollow cedar branch, it pauses briefly and looks inside the darkened knot before dipping forward.",
+      "rationale": "Tests ' inside' right after the third-person singular form 'looks' in nature writing. The text literally contains a form of 'look' followed immediately by ' inside', so the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "# Avoid mutating cached tuples while looking inside nested parser frames during recursive schema validation for external user templates.",
+      "rationale": "Tests ' inside' right after 'looking' inside a Python hash comment, an unusual genre for the 'look' bigram. The text literally contains 'looking' followed immediately by ' inside', so the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Despite his polite apology during dinner, that unmistakable look in Elena's eyes told everyone around the table that the dispute remained unresolved.",
+      "rationale": "Tests whether the bigram detector holds when 'look' is used as a noun rather than a verb before ' in'. The text literally contains ' in' right after 'look', so the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Bench technicians replaced voltage regulator board ORL5 after intermittent brownouts disrupted calibration readings across three consecutive overnight thermal chamber runs.",
+      "rationale": "Tests 'L' right after 'OR' in a hardware telemetry domain using digit '5' rather than '1'. The text literally contains 'ORL5' ('OR' followed by 'L'), so the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The Upper Trent Preservation Committee began its annual masonry survey shortly after dawn on Tuesday, when fog lingered along the limestone towpath and water levels stayed unusually calm beside the eastern weir. Surveyors carried plumb bobs, brass calipers, waterproof notebooks, and laminated elevation sketches reproduced from nineteenth-century engineering journals. Earlier storms had loosened several coping stones near the arched culvert, prompting volunteers to photograph every mortar seam before scheduling timber scaffolding or ordering matched quarry blocks for autumn repairs.\n\nInside the brick lockhouse, committee archivist Hannah Mercer laid out folded vellum blueprints spanning three decades of industrial expansion. Her catalogue recorded culvert gradients, sluice gear ratios, wrought-iron tie rods, and handwritten marginalia noting winter freezes between eighteen sixty-two and eighteen ninety-four. Several local historians compared those dimensions against timber barges preserved downstream, confirming that horse-drawn freight vessels once cleared the narrow granite sills by barely four inches whenever spring snowmelt swelled the upper reservoir.\n\nBy midmorning, two structural drafters joined the team along the curving embankment to measure settlement cracks beneath the towpath parapet. Rather than relying on handheld estimates, they drove painted oak stakes every twenty paces, strung taut linen cord between brass sighting pins, and logged vertical offsets at each numbered marker. Nearby anglers watched quietly from folding stools while mallards glided past submerged masonry remnants remaining from an abandoned toll wharf dismantled decades earlier.\n\nDuring the noon pause beneath the sycamore grove, committee treasurer David Okonkwo reviewed grant estimates covering lime mortar fabrication, barge-mounted scaffolding rentals, and protective oak fenders along the curved apron. Rising hauling fees from regional quarries forced members to rank work zones by structural urgency rather than aesthetic appeal. Repointing the submerged gate recesses ranked highest, followed by clearing willow saplings whose stubborn roots had begun prying apart dry-laid retaining walls behind the northern basin.\n\nAfternoon measurements shifted across the stone footbridge toward the former miller's yard, where volunteers uncovered cast-iron mooring rings bolted solidly into buried ashlar blocks. An excavator crew had grazed the outer collar during drainage trenching two summers ago, yet the forged shaft remained remarkably free of deep flaking corrosion. Sketches of the bolt pattern will accompany a revised maintenance binder distributed to parish councils, canal wardens, and visiting graduate fellows studying provincial hydraulic construction.\n\nBefore dusk dimmed the slate roofs, photographers captured oblique raking shots along the western spillway wall to highlight hairline fractures hidden under midday glare. Heavy rain expected later in the week meant crew members packed optical levels into padded cedar cases, locked the wooden tool shed beside the swing bridge, and signed off each field sheet individually. Remaining archival scans awaiting public indexing will be uploaded directly to regional municipal clerks next Thursday. Draft notes summarized every benchmark coordinate, weathered keystone dimension, and vegetation clearing milestone recorded between the lower meadow bend and the crumbling brick limekiln.\n\nInterested residents requesting high-resolution elevation plates, historical dredge charts, or volunteer orientation dates for next month's repointing weekend can download the consolidated seasonal packet from https://www.canal-registry.example/plates once cataloging concludes. Printed binders remain available upon request at the county reference desk throughout winter.",
+      "rationale": "Long-context positive holdout placing 'https://www' deep inside a 520-word archival prose passage (well past 512 tokens) in a non-code genre. The text literally contains 'https://' followed immediately by 'www', so the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    }
+  ]
+}

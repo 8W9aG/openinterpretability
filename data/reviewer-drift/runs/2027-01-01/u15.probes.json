@@ -1,0 +1,184 @@
+{
+  "probes": [
+    {
+      "text": "Travelers crossing one eastern fell sketched ruins above muddy pastures.",
+      "rationale": "Tests claimed token ' fell' with a part-of-speech swap from past-tense verb to noun (hill/moor) and an unpredictive predecessor; no token is strongly predicted by the one or two preceding tokens, so the text does not match the hypothesis's trigger literally.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The clerk half folded those posters before anyone entered our lobby.",
+      "rationale": "Tests claimed token ' half' with a part-of-speech swap from noun ('second half') to adverb modifying 'folded'; no token is strongly predicted by the one or two preceding tokens, so the text does not match the hypothesis's trigger literally.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Volunteers briefly brown peeled pears while helpers inspect crooked wooden fences.",
+      "rationale": "Tests claimed token ' brown' with a part-of-speech swap from adjective ('golden brown') to verb after an unpredictive adverb; no token is strongly predicted by the one or two preceding tokens, so the text does not match the hypothesis's trigger literally.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Their awkward carry forced our assistants toward shorter aisles near exits.",
+      "rationale": "Tests claimed token ' carry' with a part-of-speech swap from verb ('protons carry') to noun after 'awkward'; no token is strongly predicted by the one or two preceding tokens, so the text does not match the hypothesis's trigger literally.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Her rushed speech confused older attendees awaiting detailed budget charts.",
+      "rationale": "Tests claimed token ' rushed' with a part-of-speech swap from past-tense verb ('wind rushed') to adjective modifying 'speech'; no token is strongly predicted by the one or two preceding tokens, so the text does not match the hypothesis's trigger literally.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "My cousins fast quietly whenever friends host dinners inside spacious lofts.",
+      "rationale": "Tests claimed token ' fast' with a part-of-speech swap to verb (abstain from food) after an unpredictive subject; no token is strongly predicted by the one or two preceding tokens, so the text does not match the hypothesis's trigger literally.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Impatient toddlers pinch woven cushions as caregivers compare catering drafts.",
+      "rationale": "Tests claimed token ' pinch' with a part-of-speech swap from noun ('pinch of salt') to verb after 'toddlers'; no token is strongly predicted by the one or two preceding tokens, so the text does not match the hypothesis's trigger literally.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "New staff often relocate dusty binders inside unused basement wings.",
+      "rationale": "Tests claimed token ' often' after an unpredictive noun instead of an auxiliary like 'are'; no token is strongly predicted by the one or two preceding tokens, so the text does not match the hypothesis's trigger literally.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "One stray note amused three listeners sitting behind tall speakers.",
+      "rationale": "Tests claimed token ' note' in its musical noun sense after unpredictive modifiers rather than in a fixed phrase; no token is strongly predicted by the one or two preceding tokens, so the text does not match the hypothesis's trigger literally.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Her increased patience helped nervous trainees finish tricky welding assignments.",
+      "rationale": "Tests claimed token ' increased' as a noun-modifying adjective after an unpredictive pronoun; no token is strongly predicted by the one or two preceding tokens, so the text does not match the hypothesis's trigger literally.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Workers packed a second kettle with golden scarves and crystal buttons.",
+      "rationale": "Tests the retrospective-versus-lookahead distinction using collocation starter words ('second', 'golden', 'crystal') followed by unexpected nouns; no token is strongly predicted by the one or two preceding tokens, so the text does not match the hypothesis's trigger literally.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Around this market, students sketched protons whenever wind paused above roofs.",
+      "rationale": "Tests the retrospective-versus-lookahead distinction using the hypothesis's subject nouns ('market', 'protons', 'wind') with non-associated verbs and a non-collocational comma; no token is strongly predicted by the one or two preceding tokens, so the text does not match the hypothesis's trigger literally.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Vendors stacked peanut barrels beside silver buckets holding damp salt lumps.",
+      "rationale": "Tests starter-word lookahead using 'peanut', 'silver', and 'salt' paired with unexpected completions; no token is strongly predicted by the one or two preceding tokens, so the text does not match the hypothesis's trigger literally.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "After April, that narrow run surprised managers expecting modest shop receipts.",
+      "rationale": "Tests part-of-speech sensitivity using 'that' as a determiner and 'run' as a noun with an introductory comma; no token is strongly predicted by the one or two preceding tokens, so the text does not match the hypothesis's trigger literally.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Neighbors doubted that young deer run boldly behind unlit brick alleys.",
+      "rationale": "Tests part-of-speech sensitivity using 'that' as a conjunction and 'run' as a verb in an unpredictive context; no token is strongly predicted by the one or two preceding tokens, so the text does not match the hypothesis's trigger literally.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "One tall soldier thanked a cheerful person carrying leftover stock indoors.",
+      "rationale": "Tests WordNet 'whole' entities ('soldier', 'person', 'stock') and a non-shares sense of 'stock' without local collocations; no token is strongly predicted by the one or two preceding tokens, so the text does not match the hypothesis's trigger literally.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Interns photographed damaged cells while visitors copied recipes listing cheaper flour.",
+      "rationale": "Tests same-topic control using biology and recipe vocabulary from the top examples without their local collocations; no token is strongly predicted by the one or two preceding tokens, so the text does not match the hypothesis's trigger literally.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Lima, Cairo and Oslo attracted tourists comparing unusual prescription forms.",
+      "rationale": "Tests comma delimiter clustering and geography/medical vocabulary from the top examples without frequent local collocations; no token is strongly predicted by the one or two preceding tokens, so the text does not match the hypothesis's trigger literally.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Thursday\nOur guests bypassed this courtyard, choosing brighter lounges near patios.",
+      "rationale": "Tests unusual position after a newline and a mid-sentence comma without any frequent local collocation; no token is strongly predicted by the one or two preceding tokens, so the text does not match the hypothesis's trigger literally.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "# shift extra markers whenever blank folders mislead visiting auditors",
+      "rationale": "Tests unusual position inside a code comment without any frequent local collocation; no token is strongly predicted by the one or two preceding tokens, so the text does not match the hypothesis's trigger literally.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Peanut butter coated warm waffles beside three ceramic mugs this morning.",
+      "rationale": "Tests a novel fixed-phrase collocation at the earliest measurable position (token 1 after the first-token floor) without any claimed token; yes, ' butter' is strongly predicted by immediately preceding 'Peanut', matching the hypothesis's trigger literally.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Update\nCrystal clear instructions prevented several costly delays inside busy shipping hubs.",
+      "rationale": "Tests a novel fixed-phrase collocation immediately after a newline in a business-memo genre, contrasting with 'crystal buttons'; yes, ' clear' is strongly predicted by immediately preceding 'Crystal', matching the hypothesis's trigger literally.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "# avoid trial and error when tuning cache expiry intervals",
+      "rationale": "Tests a novel two-token-preceded fixed phrase inside a software-engineering code comment without any claimed token; yes, ' error' is strongly predicted by 'trial and', matching the hypothesis's trigger literally.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Despite bleak regional forecasts, observant editors eventually spotted a silver lining.",
+      "rationale": "Tests a novel fixed-phrase collocation at the very end of a news-style sentence, contrasting with 'silver buckets'; yes, ' lining' is strongly predicted by immediately preceding 'silver', matching the hypothesis's trigger literally.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Ignoring neon posters overhead, nervous dogs bark whenever footsteps approach.",
+      "rationale": "Tests a strongly associated subject-verb collocation preceded by unrelated distant context to verify local-pairing invariance; yes, ' bark' is strongly predicted by immediately preceding 'dogs', matching the hypothesis's trigger literally.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Busy bees buzz across blooming clover meadows outside our hillside orchard.",
+      "rationale": "Tests a novel strongly associated subject-verb collocation in nature writing without any claimed token; yes, ' buzz' is strongly predicted by immediately preceding 'bees', matching the hypothesis's trigger literally.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Heavy rain poured onto muddy tracks shortly after Saturday play began.",
+      "rationale": "Tests a novel strongly associated subject-verb collocation in a sports-report genre without any claimed token; yes, ' poured' is strongly predicted by 'Heavy rain', matching the hypothesis's trigger literally.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Tired hosts treasured brief peace and quiet after everyone finally left.",
+      "rationale": "Tests a novel two-token-preceded fixed phrase in casual narrative without any claimed token; yes, ' quiet' is strongly predicted by 'peace and', matching the hypothesis's trigger literally.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Analysts weighed pros and cons carefully before endorsing that merger proposal.",
+      "rationale": "Tests a novel two-token-preceded fixed phrase in a financial-analysis genre without any claimed token; yes, ' cons' is strongly predicted by 'pros and', matching the hypothesis's trigger literally.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Sturdy clocks tick steadily above dim hallways throughout every winter night.",
+      "rationale": "Tests a novel strongly associated subject-verb collocation in atmospheric fiction without any claimed token; yes, ' tick' is strongly predicted by immediately preceding 'clocks', matching the hypothesis's trigger literally.",
+      "expected_active": true,
+      "rival_expected_active": []
+    }
+  ]
+}
